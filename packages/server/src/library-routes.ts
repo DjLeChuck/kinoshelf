@@ -393,7 +393,9 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       mode: library.mode ?? null,
       threshold: library.threshold ?? null,
       watch: library.watch ?? false,
-      lastScan: last ? { jobId: last.id, status: last.status } : null,
+      lastScan: last
+        ? { jobId: last.id, status: last.status, leftOut: jobs.leftOut(last.id).length }
+        : null,
       scanning: jobs.scanPending(library.id, library.source),
     };
   };

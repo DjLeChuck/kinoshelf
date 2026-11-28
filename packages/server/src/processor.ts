@@ -20,7 +20,7 @@ import { tmdbUsageOf } from './tmdb-usage.js';
 import { imdbRatingsOf, withImdbRatings } from './imdb-ratings.js';
 import { RequestPool, SqliteHttpCache, tmdbFromEnv } from '@kinoshelf/provider-tmdb';
 import { CollectionStore } from './collections.js';
-import type { Job, ProcessedJob } from './jobs.js';
+import type { Job, LeftOutVideo, ProcessedJob } from './jobs.js';
 import {
   probePictureSize,
   probeTraits,
@@ -150,6 +150,7 @@ async function process(
   // A scan of a whole source holds releases side by side; a path sent by hand (or by the watcher)
   // is one release itself.
   const splitReleases = library !== undefined && resolve(job.path) === resolve(library.source);
+  const leftOut: LeftOutVideo[] = [];
   const files = await discoverVideos(
     job.path,
     undefined,
@@ -161,7 +162,10 @@ async function process(
       // A folder of the library read alone is parsed as it would be inside a scan of the source.
       ...(library && job.rescan && { parserRoot: library.source }),
       ...(deps.onUnreadable && { onUnreadable: deps.onUnreadable }),
-      ...(deps.onSkipped && { onSkipped: deps.onSkipped }),
+      onSkipped: (video) => {
+        leftOut.push({ file: video.displayPath, size: video.size, largest: video.largest });
+        deps.onSkipped?.(video);
+      },
       ...(signal && { signal }),
     },
   );
@@ -202,6 +206,7 @@ async function process(
   }
   return {
     analysis,
+    leftOut,
     settings: {
       profile: libraryProfile(library, deps.config),
       mode: settings.mode,

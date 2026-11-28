@@ -2543,6 +2543,7 @@ export interface paths {
                             lastScan: {
                                 /** Format: uuid */
                                 jobId: string;
+                                leftOut: number;
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed" | "cancelled";
                             } | null;
@@ -2644,6 +2645,7 @@ export interface paths {
                             lastScan: {
                                 /** Format: uuid */
                                 jobId: string;
+                                leftOut: number;
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed" | "cancelled";
                             } | null;
@@ -2999,6 +3001,7 @@ export interface paths {
                             lastScan: {
                                 /** Format: uuid */
                                 jobId: string;
+                                leftOut: number;
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed" | "cancelled";
                             } | null;
@@ -3124,6 +3127,14 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             path: string;
+                            leftOut: {
+                                /** @description Path from the scanned folder. */
+                                file: string;
+                                /** @description Bytes. */
+                                size: number;
+                                /** @description Bytes of the largest video beside it. */
+                                largest: number;
+                            }[];
                             libraryId: string | null;
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -3319,6 +3330,14 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             path: string;
+                            leftOut: {
+                                /** @description Path from the scanned folder. */
+                                file: string;
+                                /** @description Bytes. */
+                                size: number;
+                                /** @description Bytes of the largest video beside it. */
+                                largest: number;
+                            }[];
                             libraryId: string | null;
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -8550,6 +8569,14 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             path: string;
+                            leftOut: {
+                                /** @description Path from the scanned folder. */
+                                file: string;
+                                /** @description Bytes. */
+                                size: number;
+                                /** @description Bytes of the largest video beside it. */
+                                largest: number;
+                            }[];
                             libraryId: string | null;
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -8733,6 +8760,14 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             path: string;
+                            leftOut: {
+                                /** @description Path from the scanned folder. */
+                                file: string;
+                                /** @description Bytes. */
+                                size: number;
+                                /** @description Bytes of the largest video beside it. */
+                                largest: number;
+                            }[];
                             libraryId: string | null;
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -8891,6 +8926,14 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             path: string;
+                            leftOut: {
+                                /** @description Path from the scanned folder. */
+                                file: string;
+                                /** @description Bytes. */
+                                size: number;
+                                /** @description Bytes of the largest video beside it. */
+                                largest: number;
+                            }[];
                             libraryId: string | null;
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed" | "cancelled";

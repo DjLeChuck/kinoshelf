@@ -273,6 +273,7 @@ export function jobPresenter(
     // The transfer going on (whoever's it is) while this job waits behind it.
     transfer: job.status === 'queued' ? (ctx.progress.runningTransfer() ?? null) : null,
     settings: ctx.jobs.settings(job.id) ?? null,
+    leftOut: ctx.jobs.leftOut(job.id),
     // Only while it runs: in memory, never stored.
     progress: ctx.progress.of(job.id) ?? null,
   });

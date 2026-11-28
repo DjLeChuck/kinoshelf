@@ -17,6 +17,7 @@ interface JobBody {
   error: { code: string; params?: Record<string, unknown> } | null;
   summary: Record<string, number> | null;
   settings: { profile: unknown; mode: string } | null;
+  leftOut: { file: string; size: number; largest: number }[];
   batchId: string | null;
 }
 
@@ -49,6 +50,21 @@ describe('POST /api/jobs', () => {
       },
     );
     expect(refused.statusCode).toBe(400);
+  });
+
+  it('tells which videos it left out for their size, and does not read them', async () => {
+    const h = await harness();
+    const source = await makeDir();
+    await put(join(source, 'Dune.2021.mkv'), 'x'.repeat(10_000));
+    await put(join(source, 'Teaser.mkv'), 'x'.repeat(100));
+
+    const created = await h.request('POST', '/api/jobs', { path: source });
+    await h.app.jobs.idle();
+    const id = created.json<JobBody>().id;
+    const job = (await h.request('GET', `/api/jobs/${id}`)).json<JobBody>();
+    expect(job.leftOut).toEqual([{ file: 'Teaser.mkv', size: 100, largest: 10_000 }]);
+    // Only the feature is a file of the analysis.
+    expect(jobEntries<EntryBody>(h, id)).toHaveLength(1);
   });
 
   it('queues a job and analyzes it without touching the disk', async () => {

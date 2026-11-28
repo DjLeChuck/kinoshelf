@@ -23,9 +23,20 @@ export interface PlanSettings {
   readonly destinationRoot: DestinationRoots;
 }
 
+/** A video an analysis left out for its size: its path from the scanned folder, and the sizes compared. */
+export interface LeftOutVideo {
+  readonly file: string;
+  readonly size: number;
+  readonly largest: number;
+}
+
+/** What is kept of them: a folder of thousands of trailers must not fill a row. */
+export const LEFT_OUT_KEPT = 500;
+
 export interface ProcessedJob {
   readonly analysis: Analysis;
   readonly settings: PlanSettings;
+  readonly leftOut?: readonly LeftOutVideo[];
 }
 
 export interface Job {
@@ -187,6 +198,14 @@ export class JobStore {
     );
   }
 
+  /** The videos the analysis of a job left out for their size, in the order they were met. */
+  leftOut(id: string): LeftOutVideo[] {
+    const row = this.database
+      .prepare<[string], { skipped: string | null }>('SELECT skipped FROM jobs WHERE id = ?')
+      .get(id);
+    return row?.skipped ? (JSON.parse(row.skipped) as LeftOutVideo[]) : [];
+  }
+
   settings(id: string): PlanSettings | undefined {
     const row = this.database
       .prepare<[string], { settings: string | null }>('SELECT settings FROM jobs WHERE id = ?')
@@ -219,8 +238,17 @@ export class JobStore {
     this.database.transaction(() => {
       this.entries.insertAll(job.id, processed.analysis.entries);
       this.database
-        .prepare("UPDATE jobs SET status = 'done', finished_at = ?, settings = ? WHERE id = ?")
-        .run(new Date().toISOString(), JSON.stringify(processed.settings), job.id);
+        .prepare(
+          "UPDATE jobs SET status = 'done', finished_at = ?, settings = ?, skipped = ? WHERE id = ?",
+        )
+        .run(
+          new Date().toISOString(),
+          JSON.stringify(processed.settings),
+          processed.leftOut?.length
+            ? JSON.stringify(processed.leftOut.slice(0, LEFT_OUT_KEPT))
+            : null,
+          job.id,
+        );
       if (job.apply) {
         this.executions.create(job.id);
       }

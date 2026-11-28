@@ -30,7 +30,7 @@ interface LibraryBody {
   mode: string | null;
   threshold: number | null;
   watch: boolean;
-  lastScan: { jobId: string; status: string } | null;
+  lastScan: { jobId: string; status: string; leftOut: number } | null;
   scanning: boolean;
 }
 
@@ -192,7 +192,11 @@ describe('libraries', () => {
       threshold: 80,
       watch: false,
       // A library organized in place is scanned as it is made.
-      lastScan: { jobId: expect.any(String) as string, status: expect.any(String) as string },
+      lastScan: {
+        jobId: expect.any(String) as string,
+        status: expect.any(String) as string,
+        leftOut: 0,
+      },
       scanning: expect.any(Boolean) as boolean,
     });
     expect(await h.file()).toContain('id: films-4k');
@@ -485,7 +489,7 @@ describe('scanning a library', () => {
     const library = (await h.request('GET', '/api/libraries'))
       .json<LibraryBody[]>()
       .find((l) => l.id === 'downloads');
-    expect(library?.lastScan).toEqual({ jobId, status: 'done' });
+    expect(library?.lastScan).toEqual({ jobId, status: 'done', leftOut: 0 });
 
     // Only the chosen files are transferred.
     const chosen = dune?.id ?? '';

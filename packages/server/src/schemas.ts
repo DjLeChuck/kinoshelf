@@ -125,10 +125,24 @@ export const jobSchema = {
     'summary',
     'settings',
     'progress',
+    'leftOut',
   ],
   properties: {
     id: { type: 'string', format: 'uuid' },
     path: { type: 'string' },
+    /** Videos the analysis did not read because they are far smaller than the others of their folder. */
+    leftOut: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['file', 'size', 'largest'],
+        properties: {
+          file: { type: 'string', description: 'Path from the scanned folder.' },
+          size: { type: 'integer', description: 'Bytes.' },
+          largest: { type: 'integer', description: 'Bytes of the largest video beside it.' },
+        },
+      },
+    },
     /** The library this job scans, or a release of its watched folder. */
     libraryId: { type: 'string', nullable: true },
     status: { type: 'string', enum: ['queued', 'running', 'done', 'failed', 'cancelled'] },
@@ -1512,9 +1526,11 @@ export const librarySchema = {
     lastScan: {
       type: 'object',
       nullable: true,
-      required: ['jobId', 'status'],
+      required: ['jobId', 'status', 'leftOut'],
       properties: {
         jobId: { type: 'string', format: 'uuid' },
+        /** How many videos that scan left out for their size. */
+        leftOut: { type: 'integer' },
         status: { type: 'string', enum: ['queued', 'running', 'done', 'failed', 'cancelled'] },
       },
     },

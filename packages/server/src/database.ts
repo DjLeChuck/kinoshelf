@@ -315,6 +315,15 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
       ALTER TABLE job_entries ADD COLUMN duplicate_forced INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    // The videos an analysis left out for being far smaller than their siblings (a sample with a
+    // plain name), as a JSON list, so the job's page can say what it did not read. Forgotten with
+    // the job.
+    name: 'server:005-skipped-videos',
+    sql: `
+      ALTER TABLE jobs ADD COLUMN skipped TEXT;
+    `,
+  },
 ];
 
 /** Opens the single SQLite file of the config directory, shared with the CLI and the cache. */
