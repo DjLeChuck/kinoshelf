@@ -21,7 +21,9 @@ below), metadata included for a library that is already organized. Releases: see
 
 Samples are skipped by name (`sample.*`, a `Sample` folder) and by size (`tooSmall`, `discover.ts`: under 5 % of
 the largest video of their folder and under 256 MiB, two videos at least, never the loose files of a root that holds
-releases); each size skip goes to `DiscoverOptions.onSkipped`: the `scan` log and a CLI notice, not yet the web.
+releases); each size skip goes to `DiscoverOptions.onSkipped`: the `scan` log, a CLI notice, and the job (`jobs.skipped`, migration
+`server:005`, at most 500 kept; `leftOut` of `GET /api/jobs/{id}`, listed by `JobDetail`; `lastScan.leftOut` of a library, a note
+in `LibraryView` linking to the job).
 
 Backlog, not built: reading completion from a download client's own API (see "Getting downloads in").
 

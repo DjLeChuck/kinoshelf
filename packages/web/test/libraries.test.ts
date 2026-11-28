@@ -7,7 +7,7 @@ import {
   type Library,
 } from '../src/lib/libraries.js';
 
-const lastScan = { jobId: 'j1', status: 'done' as const };
+const lastScan = { jobId: 'j1', status: 'done' as const, leftOut: 0 };
 const films: Library = {
   id: 'films',
   name: 'Films',

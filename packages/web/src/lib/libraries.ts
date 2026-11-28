@@ -69,6 +69,8 @@ export interface Library {
   readonly lastScan: {
     readonly jobId: string;
     readonly status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+    /** Videos that scan left out for being far smaller than their siblings. */
+    readonly leftOut: number;
   } | null;
   /** A scan of the whole source is queued or running. */
   readonly scanning: boolean;

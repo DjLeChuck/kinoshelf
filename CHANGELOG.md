@@ -10,8 +10,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 - A video far smaller than the others in its folder (under 5 % of the largest and under 256 MiB: a sample or a
   trailer with an ordinary name) is left out of a scan, an analysis and the CLI, and each one is told: a line in
-  the System logs (`scan`) and a notice from `kinoshelf scan` and `process`. Loose files of an arrival folder
-  are never compared with each other (#19).
+  the System logs (`scan`), a notice from `kinoshelf scan` and `process`, a list on the job's page in the
+  History, and a note on the library page after a scan. Loose files of an arrival folder are never compared
+  with each other (#19).
 - Arrivals tells when a file is already in its destination library, under another name: the same file (a
   hard link) or one of the same size is listed under a new **Already in the library** state, never ready and
   never taken by "Transfer all". The same work in a file of another size waits in "To validate" with the
@@ -27,13 +28,13 @@ All notable changes to Kinoshelf are written here. The format follows
 - Arrivals ignores in bulk: **Ignore all the files already in the library** in one click, and tick boxes to
   ignore or transfer several releases together (`POST /api/entries/ignore`) (#32).
 
-## [1.1.1] - 2026-11-21
 ### Fixed
 
 - A file of an organized library that you validate by hand (choosing its work in "To validate") was taken
   for a duplicate of itself and set aside as already in the library: it stayed under "To organize" but a
   rename answered "This selection has nothing left to do". A library file is never its own duplicate now.
 
+## [1.1.1] - 2026-11-21
 
 ### Fixed
 

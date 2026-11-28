@@ -822,6 +822,9 @@ export const en = {
   'web.library.never.body': 'Update from the source to list what it holds.',
   'web.library.failed': 'The last scan of {name} failed.',
   'web.library.failed.link': 'See the history',
+  'web.library.left-out':
+    'The last scan of {name} left out {count} video(s) far smaller than the others in their folder (samples?).',
+  'web.library.left-out.link': 'See which',
   'web.library.filter.all': 'All',
   'web.library.todo.label': 'To handle',
   'web.library.nothing': 'Nothing to handle',
@@ -1635,6 +1638,10 @@ export const en = {
   'web.history.job.settings': 'Open the settings',
   'web.history.job.tech.show': 'Show the technical detail',
   'web.history.job.tech.hide': 'Hide the technical detail',
+  'web.history.job.left-out': 'Left out for their size',
+  'web.history.job.left-out.hint':
+    'These videos are far smaller than the others in their folder (under 5 % of the largest and under 256 MiB), so they were taken for samples or trailers and not read. Nothing was moved or deleted.',
+  'web.history.job.left-out.size': '{size} against {largest}',
   'web.history.job.used': 'Settings used',
   'web.history.job.used.mode': 'Mode',
   'web.history.job.used.destination': 'Destination',

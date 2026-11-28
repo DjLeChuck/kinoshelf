@@ -856,6 +856,9 @@ export const fr: Record<keyof typeof en, string> = {
   'web.library.never.body': 'Mettez à jour depuis la source pour lister ce qu’elle contient.',
   'web.library.failed': 'Le dernier scan de {name} a échoué.',
   'web.library.failed.link': 'Voir l’historique',
+  'web.library.left-out':
+    'Le dernier scan de {name} a laissé de côté {count} vidéo(s) bien plus petites que les autres de leur dossier (des samples ?).',
+  'web.library.left-out.link': 'Voir lesquelles',
   'web.library.filter.all': 'Tout',
   'web.library.todo.label': 'À traiter',
   'web.library.nothing': 'Rien à traiter',
@@ -1688,6 +1691,10 @@ export const fr: Record<keyof typeof en, string> = {
   'web.history.job.settings': 'Ouvrir les réglages',
   'web.history.job.tech.show': 'Afficher le détail technique',
   'web.history.job.tech.hide': 'Masquer le détail technique',
+  'web.history.job.left-out': 'Laissées de côté pour leur taille',
+  'web.history.job.left-out.hint':
+    'Ces vidéos sont bien plus petites que les autres de leur dossier (moins de 5 % de la plus grosse et moins de 256 Mio) : elles ont été prises pour des samples ou des bandes-annonces et n’ont pas été lues. Rien n’a été déplacé ni supprimé.',
+  'web.history.job.left-out.size': '{size} contre {largest}',
   'web.history.job.used': 'Réglages utilisés',
   'web.history.job.used.mode': 'Mode',
   'web.history.job.used.destination': 'Destination',

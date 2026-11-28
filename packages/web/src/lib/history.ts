@@ -42,6 +42,12 @@ export interface JobDetail {
     readonly progress?: { readonly done: number; readonly total: number } | null;
   } | null;
   readonly summary: Readonly<Record<string, number>> | null;
+  /** Videos the analysis did not read for being far smaller than their siblings (bytes). */
+  readonly leftOut: readonly {
+    readonly file: string;
+    readonly size: number;
+    readonly largest: number;
+  }[];
   readonly settings: {
     readonly profile: { readonly naming: Naming; readonly metadata: Metadata };
     readonly mode: Mode;

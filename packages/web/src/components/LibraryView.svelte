@@ -432,6 +432,13 @@
     </p>
   {/if}
 
+  {#if !library.scanning && library.lastScan && library.lastScan.status === 'done' && library.lastScan.leftOut > 0}
+    <p class="alert alert-info" role="note">
+      {t('web.library.left-out', { name: library.name, count: library.lastScan.leftOut })}
+      <Link href={`/history/${library.lastScan.jobId}`}>{t('web.library.left-out.link')}</Link>
+    </p>
+  {/if}
+
   {#if page?.scan}<ScanProgress progress={page.scan.progress} transfer={page.scan.transfer} />{/if}
 
   {#if page?.transfer && !page.scan}

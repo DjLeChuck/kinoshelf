@@ -1,6 +1,6 @@
 <script lang="ts">
   import Link from './Link.svelte';
-  import { describeError } from '@kinoshelf/i18n';
+  import { describeError, formatBytes } from '@kinoshelf/i18n';
   import { api } from '../lib/api.js';
   import { messageOf } from '../lib/errors.js';
   import { resource } from '../lib/resource.svelte.js';
@@ -142,6 +142,28 @@
       </section>
     {/each}
 
+    {#if job.leftOut.length > 0}
+      <section aria-labelledby="left-out-title-{job.id}">
+        <h3 id="left-out-title-{job.id}">
+          {t('web.history.job.left-out')} · {job.leftOut.length}
+        </h3>
+        <p class="muted">{t('web.history.job.left-out.hint')}</p>
+        <ul class="left-out">
+          {#each job.leftOut as video (video.file)}
+            <li>
+              <span class="mono">{video.file}</span>
+              <span class="muted"
+                >{t('web.history.job.left-out.size', {
+                  size: formatBytes(video.size, locale.value),
+                  largest: formatBytes(video.largest, locale.value),
+                })}</span
+              >
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
     {#if job.settings && roots}
       <section aria-labelledby="settings-title-{job.id}">
         <h3 id="settings-title-{job.id}">{t('web.history.job.used')}</h3>
@@ -194,6 +216,20 @@
 {/if}
 
 <style>
+  .left-out {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1, 0.25rem);
+  }
+  .left-out li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   .transfer progress {
     width: 100%;
     accent-color: var(--accent);
