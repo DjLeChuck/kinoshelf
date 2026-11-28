@@ -15,7 +15,7 @@ VERSION ?= 1.0.0-dev
 .DEFAULT_GOAL := help
 
 .PHONY: help hooks install build build-web dev-server dev-web typecheck lint format format-check test test-corpus \
-        docs-dev docs-build docs-preview test-e2e test-live corpus-report corpus-record check docker-build ffprobe sea sea-run test-sea sea-archive smoke-sea players-up players-down players-seed seed-duplicates players-kodi22-up players-kodi22-down flake-check clean
+        docs-dev docs-build docs-preview test-e2e test-live corpus-report corpus-record check docker-build ffprobe sea sea-run test-sea sea-archive smoke-sea players-up players-down players-seed seed-duplicates seed-samples players-kodi22-up players-kodi22-down flake-check clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -120,6 +120,9 @@ players-kodi22-down: ## Stop it (its state in .work/players/kodi22 is kept)
 
 seed-duplicates: ## Libraries and a downloads folder in .work/seed-duplicates, one file per case of "Already in the library"
 	./scripts/seed-duplicates.sh
+
+seed-samples: ## Libraries and a downloads folder in .work/seed-samples, one video far smaller than its siblings per case of "left out for their size"
+	./scripts/seed-samples.sh
 
 players-seed: ## Put tiny clips named like releases in .work/media/arrivals, for Kinoshelf to organize
 	nix run ./dev/players -- seed
