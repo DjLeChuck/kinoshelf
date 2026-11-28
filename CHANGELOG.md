@@ -28,6 +28,12 @@ All notable changes to Kinoshelf are written here. The format follows
   ignore or transfer several releases together (`POST /api/entries/ignore`) (#32).
 
 ## [1.1.1] - 2026-11-21
+### Fixed
+
+- A file of an organized library that you validate by hand (choosing its work in "To validate") was taken
+  for a duplicate of itself and set aside as already in the library: it stayed under "To organize" but a
+  rename answered "This selection has nothing left to do". A library file is never its own duplicate now.
+
 
 ### Fixed
 

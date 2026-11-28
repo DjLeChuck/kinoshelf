@@ -68,6 +68,11 @@ export class DuplicateFinder {
     let sameSize: LibraryItem | undefined;
     let other: LibraryItem | undefined;
     for (const item of same) {
+      // A file of the library validated in place (or read again) is the library's row itself: it
+      // is not a copy of itself, and would be left "present" with nothing to do.
+      if (item.path === entry.path) {
+        continue;
+      }
       const there = await stat(item.path, { bigint: true }).catch(() => undefined);
       // The file went since the scan: it is not there to be a duplicate of.
       if (!there) {

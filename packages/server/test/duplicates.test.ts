@@ -109,6 +109,20 @@ describe('DuplicateFinder, for a movie', () => {
     });
   });
 
+  it('never takes a file of the library for a duplicate of itself', async () => {
+    const { store, finder, library } = await setup();
+    const there = await put(join(library, 'Short (2020).mkv'), 'a short film');
+    store.put(row(there, {}));
+    expect(await finder.verdict(arrival(there), 'films', 438631)).toBeNull();
+    // Its own version of the work is still told apart.
+    const other = await put(join(library, 'Short (2020) - 2160p.mkv'), 'a much bigger remux of it');
+    store.put(row(other, {}));
+    expect(await finder.verdict(arrival(there), 'films', 438631)).toMatchObject({
+      kind: 'other-version',
+      path: other,
+    });
+  });
+
   it('says nothing when the arrival itself is gone', async () => {
     const { store, finder, library, inbox } = await setup();
     store.put(row(await put(join(library, 'Dune (2021).mkv'), 'dune'), {}));
