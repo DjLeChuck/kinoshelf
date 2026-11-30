@@ -374,7 +374,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
   );
 
-  api.get<{ Querystring: Paging & { state?: ArrivalState } }>(
+  api.get<{ Querystring: Paging & { state?: ArrivalState; source?: string } }>(
     '/api/arrivals',
     {
       schema: {
@@ -387,10 +387,12 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           '(matched with confidence, but the analysis did not transfer it: `apply` is off; ' +
           '`POST /api/plans/{id}/execute` starts it). Each file says where it would go (`destination`) and the libraries it could go to instead. `total` counts ' +
           'every file of the filter, for the badge of the navigation, and `counts` every state; `limit` ' +
-          'and `offset` count releases.',
+          'and `offset` count releases. `source` (the id of an arrival folder) lists that folder alone, ' +
+          '`total` and `counts` included; an id that is not an arrival folder lists nothing.',
         querystring: {
           type: 'object',
           properties: {
+            source: { type: 'string' },
             state: { type: 'string', enum: ['ready', 'review', 'unrecognized', 'present'] },
             ...paging,
           },
@@ -399,7 +401,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       },
     },
     (request) => {
-      const { state, limit, offset } = request.query;
+      const { state, source, limit, offset } = request.query;
       // The files of a page share a handful of jobs: each is read once.
       const known = new Map<string, Job | undefined>();
       const jobOf = (id: string): Job | undefined => {
@@ -413,11 +415,17 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       const presentOf = presentEpisodesOf(releases);
       const sources = service.arrivalFolders();
       const arrivalIds = sources.map(({ id }) => id);
-      const page = entries.arrivals({ arrivalIds, ...(state && { state }), limit, offset });
+      const page = entries.arrivals({
+        arrivalIds,
+        ...(source !== undefined && { source }),
+        ...(state && { state }),
+        limit,
+        offset,
+      });
       const states = entries.statesOf(page.entries.map(({ id }) => id));
       return {
         total: page.total,
-        counts: entries.arrivalCounts(arrivalIds),
+        counts: entries.arrivalCounts(arrivalIds, source),
         sources: sources.map(({ id, name, source }) => ({ id, name, path: source })),
         items: page.entries.map((entry) =>
           presentArrival(entry, service, jobOf, unknownOf, presentOf, states),
@@ -619,14 +627,15 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
   );
 
-  api.post<{ Body: { ids?: string[]; state?: ArrivalState } }>(
+  api.post<{ Body: { ids?: string[]; state?: ArrivalState; source?: string } }>(
     '/api/entries/ignore',
     {
       schema: {
         summary: 'Set many files aside at once',
         description:
           'Either `ids` (files, each with the rest of its release) or `state` (every file of that ' +
-          'Arrivals state, the ones the page has not loaded included): both or neither is a 422. ' +
+          'Arrivals state, the ones the page has not loaded included, of one arrival folder when `source` ' +
+          'is given): both or neither is a 422. ' +
           'Files a transfer waiting or running holds are left alone and counted in `held`. One ' +
           'write, one `arrivals` event.',
         body: {
@@ -635,6 +644,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           properties: {
             ids: { type: 'array', items: { type: 'string' }, maxItems: 100000 },
             state: { type: 'string', enum: ['ready', 'review', 'unrecognized', 'present'] },
+            source: { type: 'string' },
           },
         },
         response: {
@@ -649,12 +659,14 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       },
     },
     (request) => {
-      const { ids, state } = request.body;
+      const { ids, state, source } = request.body;
       if ((ids === undefined) === (state === undefined)) {
         throw new ApiError(422, 'request.invalid', { detail: 'send either ids or state' });
       }
       const result = service.ignoreMany(
-        ids === undefined ? { state: state ?? 'present' } : { ids },
+        ids === undefined
+          ? { state: state ?? 'present', ...(source !== undefined && { source }) }
+          : { ids },
       );
       if (result.ignored > 0) {
         events.emit('arrivals');

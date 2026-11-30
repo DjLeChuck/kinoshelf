@@ -1219,6 +1219,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.arrivals.title': 'Arrivées',
   'web.arrivals.intro':
     'Les téléchargements qui vous attendent : lancez le transfert de ceux que Kinoshelf a identifiés, ou choisissez l’œuvre et la bibliothèque des autres.',
+  'web.arrivals.source.label': 'Dossier d’arrivée',
+  'web.arrivals.source.all': 'Tous les dossiers',
   'web.arrivals.filter.label': 'Filtrer par état',
   'web.arrivals.filter.all': 'Tout',
   'web.arrivals.filter.ready': 'Prêts à transférer',

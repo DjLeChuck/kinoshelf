@@ -792,7 +792,7 @@ export class Service {
    * or running holds (or a validation is rewriting) is left alone and counted apart. The write is
    * one statement: a state of several hundred files is not as many requests or events.
    */
-  ignoreMany(target: { ids: readonly string[] } | { state: ArrivalState }): {
+  ignoreMany(target: { ids: readonly string[] } | { state: ArrivalState; source?: string }): {
     ignored: number;
     held: number;
   } {
@@ -805,6 +805,7 @@ export class Service {
             : {
                 state: target.state,
                 arrivalIds: this.arrivalFolders().map(({ id }) => id),
+                ...(target.source !== undefined && { source: target.source }),
               },
         ),
       ),

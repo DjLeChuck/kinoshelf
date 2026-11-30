@@ -84,6 +84,28 @@ const STATES: Record<ArrivalState, string> = {
 
 const ANY_STATE = `(${Object.values(STATES).join(' OR ')})`;
 
+/**
+ * The jobs whose files Arrivals lists: those of the arrival folders and of paths sent by hand
+ * (no library), or of one folder alone. A `source` that is not an arrival folder matches nothing,
+ * so it can never list a typed library's own scan.
+ */
+function arrivalScope(
+  arrivalIds: readonly string[],
+  source?: string,
+): { sql: string; params: string[] } {
+  if (source !== undefined) {
+    return arrivalIds.includes(source)
+      ? { sql: 'job_id IN (SELECT id FROM jobs WHERE library_id = ?)', params: [source] }
+      : { sql: '0', params: [] };
+  }
+  const marks = arrivalIds.map(() => '?').join(', ');
+  return {
+    sql: `job_id IN (
+      SELECT id FROM jobs WHERE library_id IS NULL${marks ? ` OR library_id IN (${marks})` : ''})`,
+    params: [...arrivalIds],
+  };
+}
+
 /** What a bulk action needs to know of a file before it is read whole. */
 export interface EntrySeed {
   readonly id: string;
@@ -312,20 +334,20 @@ export class EntryStore {
    */
   arrivals(options: {
     arrivalIds: readonly string[];
+    source?: string;
     state?: ArrivalState;
     limit: number;
     offset: number;
   }): { total: number; entries: Entry[] } {
-    const marks = options.arrivalIds.map(() => '?').join(', ');
+    const scope = arrivalScope(options.arrivalIds, options.source);
     const state = options.state ? STATES[options.state] : ANY_STATE;
-    const where = `${state} AND job_id IN (
-      SELECT id FROM jobs WHERE library_id IS NULL${marks ? ` OR library_id IN (${marks})` : ''})`;
+    const where = `${state} AND ${scope.sql}`;
     const total =
       this.database
         .prepare<string[], { total: number }>(
           `SELECT COUNT(*) AS total FROM job_entries WHERE ${where}`,
         )
-        .get(...options.arrivalIds)?.total ?? 0;
+        .get(...scope.params)?.total ?? 0;
     // The page counts releases, not files: a release is never cut between two pages.
     const group = "job_id || '|' || COALESCE(release, path)";
     const keys = this.database
@@ -333,7 +355,7 @@ export class EntryStore {
         `SELECT ${group} AS key FROM job_entries WHERE ${where}
          GROUP BY key ORDER BY MIN(seq) LIMIT ? OFFSET ?`,
       )
-      .all(...options.arrivalIds, options.limit, options.offset)
+      .all(...scope.params, options.limit, options.offset)
       .map(({ key }) => key);
     const entries =
       keys.length === 0
@@ -343,7 +365,7 @@ export class EntryStore {
               `SELECT ${COLUMNS} FROM job_entries
                WHERE ${where} AND ${group} IN (${keys.map(() => '?').join(', ')}) ORDER BY seq`,
             )
-            .all(...options.arrivalIds, ...keys)
+            .all(...scope.params, ...keys)
             .map(toEntry);
     return { total, entries };
   }
@@ -366,7 +388,9 @@ export class EntryStore {
    * holds: either these ids (open ones only) or everything of an Arrivals state.
    */
   seeds(
-    target: { ids: readonly string[] } | { state: ArrivalState; arrivalIds: readonly string[] },
+    target:
+      | { ids: readonly string[] }
+      | { state: ArrivalState; arrivalIds: readonly string[]; source?: string },
   ): EntrySeed[] {
     let where: string;
     const params: string[] = [];
@@ -374,10 +398,9 @@ export class EntryStore {
       where = `id IN (SELECT value FROM json_each(?)) AND ${openEntry()}`;
       params.push(JSON.stringify(target.ids));
     } else {
-      const marks = target.arrivalIds.map(() => '?').join(', ');
-      where = `${STATES[target.state]} AND job_id IN (
-        SELECT id FROM jobs WHERE library_id IS NULL${marks ? ` OR library_id IN (${marks})` : ''})`;
-      params.push(...target.arrivalIds);
+      const scope = arrivalScope(target.arrivalIds, target.source);
+      where = `${STATES[target.state]} AND ${scope.sql}`;
+      params.push(...scope.params);
     }
     return this.database
       .prepare<string[], SeedRow>(
@@ -432,32 +455,29 @@ export class EntryStore {
     after: number,
     limit: number,
   ): { entries: Entry[]; last: number } {
-    const marks = arrivalIds.map(() => '?').join(', ');
+    const scope = arrivalScope(arrivalIds);
     const rows = this.database
       .prepare<(string | number)[], EntryRow & { seq: number }>(
         `SELECT seq, ${COLUMNS} FROM job_entries
          WHERE seq > ? AND resolution IS NULL AND classification NOT IN ('unrecognized', 'compliant')
-           AND job_id IN (
-             SELECT id FROM jobs WHERE library_id IS NULL${marks ? ` OR library_id IN (${marks})` : ''})
+           AND ${scope.sql}
          ORDER BY seq LIMIT ?`,
       )
-      .all(after, ...arrivalIds, limit);
+      .all(after, ...scope.params, limit);
     return { entries: rows.map(toEntry), last: rows.at(-1)?.seq ?? after };
   }
 
   /** Files waiting in each state of Arrivals, for the badges. */
-  arrivalCounts(arrivalIds: readonly string[]): Record<ArrivalState, number> {
-    const marks = arrivalIds.map(() => '?').join(', ');
-    const where = `job_id IN (
-      SELECT id FROM jobs WHERE library_id IS NULL${marks ? ` OR library_id IN (${marks})` : ''})`;
+  arrivalCounts(arrivalIds: readonly string[], source?: string): Record<ArrivalState, number> {
+    const scope = arrivalScope(arrivalIds, source);
     const counts = {} as Record<ArrivalState, number>;
     for (const [name, sql] of Object.entries(STATES) as [ArrivalState, string][]) {
       counts[name] =
         this.database
           .prepare<string[], { total: number }>(
-            `SELECT COUNT(*) AS total FROM job_entries WHERE ${sql} AND ${where}`,
+            `SELECT COUNT(*) AS total FROM job_entries WHERE ${sql} AND ${scope.sql}`,
           )
-          .get(...arrivalIds)?.total ?? 0;
+          .get(...scope.params)?.total ?? 0;
     }
     return counts;
   }

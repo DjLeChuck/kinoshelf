@@ -8,6 +8,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- With several arrival folders, Arrivals lets you list one folder at a time (`?source=<id>`): the badges
+  and "Set aside all" follow the folder chosen. With a single folder nothing changes on screen (#28).
 - A video far smaller than the others in its folder (under 5 % of the largest and under 256 MiB: a sample or a
   trailer with an ordinary name) is left out of a scan, an analysis and the CLI, and each one is told: a line in
   the System logs (`scan`), a notice from `kinoshelf scan` and `process`, a list on the job's page in the

@@ -41,25 +41,40 @@
   let releases = $state(PAGE);
   // In the URL (`?state=review`), like the libraries' filter.
   const filter = $derived<Filter>(oneOf(router.query.get('state'), FILTERS) ?? 'all');
-  let shown = untrack(() => filter);
+  // The arrival folder listed (`?source=<id>`), all of them when absent. Only meaningful with
+  // several folders, which is the only time the choice is offered.
+  const source = $derived(router.query.get('source') ?? '');
+  let shown = untrack(() => `${filter}|${source}`);
   $effect(() => {
-    const current = filter;
+    const current = `${filter}|${source}`;
     if (current !== shown) {
       shown = current;
       releases = PAGE;
       untrack(() => void load());
     }
   });
+  const sourceParam = $derived(source === '' ? '' : `&source=${encodeURIComponent(source)}`);
   // A slow answer (the other filter's, or an older event's) is dropped by the resource's ticket.
   const loaded = resource(() => {
     const state = filter === 'all' ? '' : `&state=${filter}`;
     return readArrivals(releases, (limit, offset) =>
-      api.get<ArrivalPage>(`/api/arrivals?limit=${limit}&offset=${offset}${state}`),
+      api.get<ArrivalPage>(`/api/arrivals?limit=${limit}&offset=${offset}${state}${sourceParam}`),
     );
   }, ['arrivals', 'jobs', 'settings', 'ready']);
   const page = $derived(loaded.value);
   const failure = $derived(loaded.failure);
   const load = loaded.reload;
+  // A link to a folder that is gone (or to the only one left) would list nothing, with no way
+  // to see why: back to every folder.
+  $effect(() => {
+    if (
+      page &&
+      source !== '' &&
+      !(page.sources.length > 1 && page.sources.some(({ id }) => id === source))
+    ) {
+      router.setQuery({ source: undefined });
+    }
+  });
 
   let chosen = $state<string | undefined>(undefined);
   let notice = $state<string | undefined>(undefined);
@@ -101,7 +116,9 @@
         ? ready
         : (
             await readArrivals(MAX_SELECTION, (limit, offset) =>
-              api.get<ArrivalPage>(`/api/arrivals?limit=${limit}&offset=${offset}&state=ready`),
+              api.get<ArrivalPage>(
+                `/api/arrivals?limit=${limit}&offset=${offset}&state=ready${sourceParam}`,
+              ),
             )
           ).items.filter(({ state }) => state === 'ready');
       // A file being validated is held by that validation: asking for it too would be refused.
@@ -154,7 +171,9 @@
       ? t('web.arrivals.ignored.held', { ignored, held })
       : t('web.arrivals.ignored', { ignored });
 
-  async function ignoreMany(body: { ids: string[] } | { state: ArrivalState }): Promise<void> {
+  async function ignoreMany(
+    body: { ids: string[] } | { state: ArrivalState; source?: string },
+  ): Promise<void> {
     acting = true;
     try {
       const result = await api.post<{ ignored: number; held: number }>('/api/entries/ignore', body);
@@ -307,6 +326,25 @@
     </div>
   </div>
 
+  {#if page && page.sources.length > 1}
+    <div class="source">
+      <label for="arrivals-source">{t('web.arrivals.source.label')}</label>
+      <select
+        id="arrivals-source"
+        class="input"
+        value={source}
+        onchange={(event) => {
+          router.setQuery({ source: event.currentTarget.value || undefined });
+        }}
+      >
+        <option value="">{t('web.arrivals.source.all')}</option>
+        {#each page.sources as option (option.id)}
+          <option value={option.id}>{option.name}</option>
+        {/each}
+      </select>
+    </div>
+  {/if}
+
   <div class="filters" role="group" aria-label={t('web.arrivals.filter.label')}>
     {#each FILTERS as option (option)}
       <button
@@ -360,7 +398,7 @@
       onclose={() => {
         confirmingPresent = false;
       }}
-      onconfirm={() => void ignoreMany({ state: 'present' })}
+      onconfirm={() => void ignoreMany({ state: 'present', ...(source !== '' && { source }) })}
     />
   {/if}
 
@@ -539,6 +577,12 @@
     gap: 8px;
     /* Pushed right beside the text; on a line of its own it starts at the left, like the filters. */
     margin-left: auto;
+  }
+
+  .source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .filters {

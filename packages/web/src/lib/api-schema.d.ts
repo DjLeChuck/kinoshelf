@@ -9081,11 +9081,12 @@ export interface paths {
         };
         /**
          * Files that wait for a destination or a choice
-         * @description What the arrival folders (and paths sent by hand) hold that waits for a human: `review` (candidates to choose from, a conflict, a failed transfer, or a work the library holds in another version), `unrecognized`, `present` (already in the destination library: the same file or one of the same size; `duplicate` says which) and `ready` (matched with confidence, but the analysis did not transfer it: `apply` is off; `POST /api/plans/{id}/execute` starts it). Each file says where it would go (`destination`) and the libraries it could go to instead. `total` counts every file of the filter, for the badge of the navigation, and `counts` every state; `limit` and `offset` count releases.
+         * @description What the arrival folders (and paths sent by hand) hold that waits for a human: `review` (candidates to choose from, a conflict, a failed transfer, or a work the library holds in another version), `unrecognized`, `present` (already in the destination library: the same file or one of the same size; `duplicate` says which) and `ready` (matched with confidence, but the analysis did not transfer it: `apply` is off; `POST /api/plans/{id}/execute` starts it). Each file says where it would go (`destination`) and the libraries it could go to instead. `total` counts every file of the filter, for the badge of the navigation, and `counts` every state; `limit` and `offset` count releases. `source` (the id of an arrival folder) lists that folder alone, `total` and `counts` included; an id that is not an arrival folder lists nothing.
          */
         get: {
             parameters: {
                 query?: {
+                    source?: string;
                     state?: "ready" | "review" | "unrecognized" | "present";
                     limit?: number;
                     offset?: number;
@@ -10042,7 +10043,7 @@ export interface paths {
         put?: never;
         /**
          * Set many files aside at once
-         * @description Either `ids` (files, each with the rest of its release) or `state` (every file of that Arrivals state, the ones the page has not loaded included): both or neither is a 422. Files a transfer waiting or running holds are left alone and counted in `held`. One write, one `arrivals` event.
+         * @description Either `ids` (files, each with the rest of its release) or `state` (every file of that Arrivals state, the ones the page has not loaded included, of one arrival folder when `source` is given): both or neither is a 422. Files a transfer waiting or running holds are left alone and counted in `held`. One write, one `arrivals` event.
          */
         post: {
             parameters: {
@@ -10057,6 +10058,7 @@ export interface paths {
                         ids?: string[];
                         /** @enum {string} */
                         state?: "ready" | "review" | "unrecognized" | "present";
+                        source?: string;
                     };
                 };
             };

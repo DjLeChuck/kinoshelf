@@ -179,6 +179,72 @@ describe('GET /api/arrivals', () => {
     expect((await arrivals(h)).total).toBe(0);
   });
 
+  describe('with several arrival folders', () => {
+    /** Two files in the downloads and one in a second folder, a path sent by hand besides. */
+    async function twoFolders() {
+      const world = await setup();
+      const other = await makeDir();
+      const created = await world.h.request('POST', '/api/libraries', {
+        name: 'Other',
+        source: other,
+        into: { movie: 'films' },
+      });
+      expect(created.statusCode, created.body).toBe(201);
+      await put(join(world.downloads, 'Mystery.Home.Video.mkv'));
+      await put(join(world.downloads, 'Dune.2021.mkv'));
+      await put(join(other, 'Another.Mystery.Film.mkv'));
+      await scanDownloads(world.h);
+      expect((await world.h.request('POST', '/api/libraries/other/scan')).statusCode).toBe(202);
+      await world.h.app.jobs.idle();
+      return world;
+    }
+
+    it('lists one folder alone, with its own total and counts', async () => {
+      const { h } = await twoFolders();
+      const all = await arrivals(h);
+      expect(all.total).toBe(3);
+      expect(all.sources.map(({ id }) => id)).toEqual(['downloads', 'other']);
+
+      const downloads = await arrivals(h, '?source=downloads');
+      expect(downloads.items.map(({ file }) => file).sort()).toEqual([
+        'Dune.2021.mkv',
+        'Mystery.Home.Video.mkv',
+      ]);
+      expect(downloads.total).toBe(2);
+      expect(downloads.counts).toMatchObject({ ready: 1, unrecognized: 1 });
+      // The folders stay all listed, so the choice can be changed.
+      expect(downloads.sources).toHaveLength(2);
+
+      const other = await arrivals(h, '?source=other&state=unrecognized');
+      expect(other.items.map(({ file }) => file)).toEqual(['Another.Mystery.Film.mkv']);
+      expect(other.counts).toMatchObject({ ready: 0, unrecognized: 1 });
+    });
+
+    it('lists nothing for an id that is not an arrival folder, a library never', async () => {
+      const { h, roots } = await twoFolders();
+      await put(join(roots.films, 'Mystery.In.Place.mkv'));
+      expect((await h.request('POST', '/api/libraries/films/scan')).statusCode).toBe(202);
+      await h.app.jobs.idle();
+
+      for (const source of ['films', 'nowhere']) {
+        const found = await arrivals(h, `?source=${source}`);
+        expect([found.total, found.items]).toEqual([0, []]);
+        expect(Object.values(found.counts)).toEqual([0, 0, 0, 0]);
+      }
+    });
+
+    it('sets aside a state of one folder only', async () => {
+      const { h } = await twoFolders();
+      const answer = await h.request('POST', '/api/entries/ignore', {
+        state: 'unrecognized',
+        source: 'downloads',
+      });
+      expect(answer.json()).toEqual({ ignored: 1, held: 0 });
+      expect((await arrivals(h, '?source=other')).counts.unrecognized).toBe(1);
+      expect((await arrivals(h, '?source=downloads')).counts.unrecognized).toBe(0);
+    });
+  });
+
   it('shows a path sent by hand: it belongs to no folder', async () => {
     const { h } = await setup();
     const source = await makeDir();

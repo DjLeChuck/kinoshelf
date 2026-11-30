@@ -1179,6 +1179,8 @@ export const en = {
   'web.arrivals.title': 'Arrivals',
   'web.arrivals.intro':
     'Downloads waiting for you: start the transfer of those Kinoshelf matched, or choose the work and library of the others.',
+  'web.arrivals.source.label': 'Arrival folder',
+  'web.arrivals.source.all': 'All folders',
   'web.arrivals.filter.label': 'Filter by state',
   'web.arrivals.filter.all': 'All',
   'web.arrivals.filter.ready': 'Ready to transfer',
