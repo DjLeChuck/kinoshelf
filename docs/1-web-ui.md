@@ -109,9 +109,10 @@ place never lands here. The files are in four states:
   aside only those and keep the others to transfer.
 
 With **several arrival folders**, an **Arrival folder** menu above the states lists one folder at a time
-(**All folders** by default). The choice is kept in the address, and the counts, **Transfer all the files
-that are ready** and **Ignore all the files already in the library** then apply to that folder alone. With
-a single folder the menu is not shown.
+(**All folders** by default). The choice is kept in the address, and the counts and every action of the tab
+then apply to that folder alone: **Transfer all the files that are ready**, **Ignore all the files already in
+the library**, **Check now**, **Analyse everything again** and **Detect the files already in the libraries**
+(which reads only the libraries that folder sends to). With a single folder the menu is not shown.
 
 Tick the box of one or more releases (or **Select all** for the page) to **Ignore** them together, or to
 **Transfer** them when every one is ready. A release counts for all its files; one a transfer is still
