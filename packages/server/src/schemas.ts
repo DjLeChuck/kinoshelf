@@ -1,5 +1,5 @@
 /** JSON Schemas of the API: they validate requests, shape responses and feed the OpenAPI file. */
-import { METADATAS, NAMINGS } from '@kinoshelf/core';
+import { BATCH_TYPES, METADATAS, NAMINGS } from '@kinoshelf/core';
 import { HDR_FORMATS } from './probe.js';
 
 const namings = NAMINGS;
@@ -478,6 +478,8 @@ export const activitySchema = {
     'modes',
     'error',
     'routine',
+    'type',
+    'content',
   ],
   properties: {
     id: {
@@ -503,6 +505,27 @@ export const activitySchema = {
       type: 'boolean',
       description:
         'A job that finished and moved nothing: only listed with `all`, never deleted by it.',
+    },
+    type: {
+      type: 'string',
+      enum: [...BATCH_TYPES],
+      nullable: true,
+      description:
+        'What a batch mostly did, the first that applies: `tidy`, `transfer`, `nfo` (an NFO ' +
+        'rewritten), `images` (an image replaced), `metadata` (files that were missing written). ' +
+        '`null` for a job, and for a batch that failed before writing anything.',
+    },
+    content: {
+      type: 'object',
+      nullable: true,
+      required: ['transfers', 'nfo', 'images', 'removed'],
+      description: 'How many operations of each sort a batch holds; `null` as `type` is.',
+      properties: {
+        transfers: { type: 'integer' },
+        nfo: { type: 'integer' },
+        images: { type: 'integer' },
+        removed: { type: 'integer' },
+      },
     },
   },
 } as const;

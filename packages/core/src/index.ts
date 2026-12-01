@@ -7,6 +7,7 @@ export type * from './types/profile.js';
 export type * from './types/operation.js';
 export type * from './types/plan.js';
 export type * from './types/journal.js';
+export { BATCH_TYPES } from './types/journal.js';
 export type * from './types/errors.js';
 export { ERROR_CODES, type ErrorCode } from './error-codes.js';
 export { errnoCode, KinoshelfError, throwIfCancelled } from './errors.js';

@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import type { PlanItem } from '@kinoshelf/core';
+import { BATCH_TYPES, type BatchType, type PlanItem } from '@kinoshelf/core';
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
@@ -8,7 +8,7 @@ import { workKindOf, type ArrivalState, type Entry, type EntryStore } from './en
 import { resolutionOf } from './library-items.js';
 import type { EventBus } from './events.js';
 import type { Execution, ExecutionStore } from './executions.js';
-import type { History } from './history.js';
+import type { Activity, History } from './history.js';
 import type { Job, JobStore } from './jobs.js';
 import type { ProgressTracker } from './progress.js';
 import type { UndoTasks } from './undo-tasks.js';
@@ -770,7 +770,15 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
   );
 
-  api.get<{ Querystring: Paging & { all?: boolean } }>(
+  api.get<{
+    Querystring: Paging & {
+      all?: boolean;
+      type?: BatchType;
+      status?: Activity['status'];
+      since?: string;
+      until?: string;
+    };
+  }>(
     '/api/history',
     {
       schema: {
@@ -778,10 +786,23 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
         description:
           'A batch is a line of its own (the CLI makes some too, without a job); a job is one only ' +
           'when it has no batch yet: still waiting, running, or failed. A job that finished and ' +
-          'moved nothing is `routine`: left out unless `all` is set, and never deleted by that.',
+          'moved nothing is `routine`: left out unless `all` is set, and never deleted by that. ' +
+          '`type` keeps the batches of that type (a job has none, so it leaves jobs out), `status` ' +
+          'the lines in that state, `since` (included) and `until` (excluded) the lines made in a ' +
+          'period.',
         querystring: {
           type: 'object',
-          properties: { ...paging, all: { type: 'boolean', default: false } },
+          properties: {
+            ...paging,
+            all: { type: 'boolean', default: false },
+            type: { type: 'string', enum: [...BATCH_TYPES] },
+            status: {
+              type: 'string',
+              enum: ['queued', 'running', 'done', 'undone', 'failed', 'cancelled'],
+            },
+            since: { type: 'string', format: 'date-time' },
+            until: { type: 'string', format: 'date-time' },
+          },
         },
         response: {
           200: {
@@ -801,6 +822,10 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
         all: request.query.all ?? false,
         limit: request.query.limit,
         offset: request.query.offset,
+        ...(request.query.type !== undefined && { type: request.query.type }),
+        ...(request.query.status !== undefined && { status: request.query.status }),
+        ...(request.query.since !== undefined && { since: request.query.since }),
+        ...(request.query.until !== undefined && { until: request.query.until }),
       }),
   );
 

@@ -1,4 +1,11 @@
-import type { Journal, JournalBatch, TransferMode } from '@kinoshelf/core';
+import type {
+  BatchContent,
+  BatchFilter,
+  BatchType,
+  Journal,
+  JournalBatch,
+  TransferMode,
+} from '@kinoshelf/core';
 import type { StoredError } from './entries.js';
 import type { Execution, ExecutionStore } from './executions.js';
 import type { Job, JobStatus, JobStore } from './jobs.js';
@@ -29,6 +36,10 @@ export interface BatchSummary {
   readonly origin: BatchOrigin | null;
   /** The error shared by the failed files, when the whole batch failed. */
   readonly error: StoredError | null;
+  /** What the batch mostly did; `null` for one that failed before writing anything. */
+  readonly type: BatchType | null;
+  /** What it holds, by sort of operation; `null` as `type` is. */
+  readonly content: BatchContent | null;
 }
 
 export interface BatchOperation {
@@ -71,6 +82,20 @@ export interface Activity {
    * organized library. It stays in the database and in `all`, but a default view leaves it out.
    */
   readonly routine: boolean;
+  /** A batch's `type`; `null` for a job, which is not one. */
+  readonly type: BatchType | null;
+  /** A batch's `content`, for a line that says what it did; `null` for a job. */
+  readonly content: BatchContent | null;
+}
+
+/** Which lines of the history a read keeps. */
+export interface ActivityFilter {
+  readonly type?: BatchType;
+  readonly status?: Activity['status'];
+  /** From this instant on (ISO 8601, included). */
+  readonly since?: string;
+  /** Up to this instant (ISO 8601, excluded). */
+  readonly until?: string;
 }
 
 /** What a history read looks up per line, fetched once per request instead of once per line. */
@@ -99,7 +124,7 @@ export class History {
    * its own (its batch is its line, and says where it came from); `all` keeps the jobs that
    * finished without moving anything, which a default view hides.
    */
-  activity(options: { all: boolean; limit: number; offset: number }): {
+  activity(options: { all: boolean; limit: number; offset: number } & ActivityFilter): {
     total: number;
     items: Activity[];
   } {
@@ -121,7 +146,18 @@ export class History {
     const unfinished = this.executions.unfinished();
     // A line of the page is one of the newest of its own kind: only that many batches are read.
     const wanted = options.offset + options.limit;
-    const journaled = this.journal.batches(wanted);
+    // What the journal can narrow down by itself is asked of it, so the page still reads only its
+    // own batches. A status it does not hold (a batch that failed before writing, a job) is not
+    // among its batches at all, and one it holds but may override (running) is only in the newest.
+    const journalFilter: BatchFilter = {
+      ...(options.type !== undefined && { type: options.type }),
+      ...(options.since !== undefined && { since: options.since }),
+      ...(options.until !== undefined && { until: options.until }),
+      ...((options.status === 'done' || options.status === 'undone') && {
+        undone: options.status === 'undone',
+      }),
+    };
+    const journaled = this.journal.batches(wanted, journalFilter);
     const lines = [
       ...this.batches(lookups, journaled).map((batch): Activity => ({
         id: batch.id,
@@ -134,6 +170,8 @@ export class History {
         modes: batch.modes,
         error: batch.error,
         routine: false,
+        type: batch.type,
+        content: batch.content,
       })),
       ...jobs
         .filter((job) => !batched.has(job.id))
@@ -151,13 +189,20 @@ export class History {
             modes: mode ? [mode] : [],
             error: job.error,
             routine: job.status === 'done' && !executed.has(job.id),
+            type: null,
+            content: null,
           };
         }),
     ]
       .filter((line) => options.all || !line.routine)
+      .filter((line) => keeps(line, options))
       .sort((a, b) => b.at.localeCompare(a.at));
-    // Batches left unread would all be listed (none is routine), so they only add to the count.
-    const unread = this.journal.countBatches() - journaled.length;
+    // Batches left unread would all be listed (none is routine), so they only add to the count,
+    // unless the status asked for is one a finished batch never has.
+    const unread =
+      options.status === undefined || options.status === 'done' || options.status === 'undone'
+        ? this.journal.countBatches(journalFilter) - journaled.length
+        : 0;
     return {
       total: lines.length + unread,
       items: lines.slice(options.offset, options.offset + options.limit),
@@ -243,6 +288,8 @@ export class History {
       failed: execution?.summary?.failed ?? 0,
       origin: originOf(execution, lookups),
       error: null,
+      type: batch.type,
+      content: batch.content,
     };
   }
 
@@ -257,8 +304,24 @@ export class History {
       failed: execution.summary?.failed ?? execution.failures.length,
       origin: originOf(execution, lookups),
       error: execution.error ?? execution.failures[0]?.error ?? null,
+      type: null,
+      content: null,
     };
   }
+}
+
+/**
+ * Whether a line passes the filter. A job is no batch, so it has no type and a type leaves it out;
+ * the journal has already narrowed its own batches, the rest (jobs, failed executions, a status the
+ * journal overrides) is judged here.
+ */
+function keeps(line: Activity, filter: ActivityFilter): boolean {
+  return (
+    (filter.type === undefined || line.type === filter.type) &&
+    (filter.status === undefined || line.status === filter.status) &&
+    (filter.since === undefined || line.at >= filter.since) &&
+    (filter.until === undefined || line.at < filter.until)
+  );
 }
 
 /** `queued` or `running` while the transfer is not over, so a line never says "done" too soon. */

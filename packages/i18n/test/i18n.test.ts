@@ -94,6 +94,9 @@ describe('catalogs', () => {
       'web.collections.source.tmdb',
       'web.collections.source.tmdb.short',
       'web.collections.image.tab.tmdb',
+      'web.history.filter.type',
+      'web.history.content.nfo',
+      'web.history.content.images',
     ];
     const identical = (Object.keys(en) as (keyof typeof en)[]).filter(
       (key) => fr[key] === en[key] && !key.startsWith('entry.') && !SAME_IN_BOTH.includes(key),

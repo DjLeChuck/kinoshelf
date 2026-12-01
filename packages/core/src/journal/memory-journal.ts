@@ -1,4 +1,11 @@
-import type { FileIdentity, Journal, JournalBatch, JournalEntry } from '../types/journal.js';
+import type {
+  BatchFilter,
+  BatchType,
+  FileIdentity,
+  Journal,
+  JournalBatch,
+  JournalEntry,
+} from '../types/journal.js';
 
 /** Journal kept in memory: for tests and throw-away runs. */
 export class MemoryJournal implements Journal {
@@ -58,11 +65,11 @@ export class MemoryJournal implements Journal {
     return this.batches().length > 0;
   }
 
-  countBatches(): number {
-    return this.batches().length;
+  countBatches(filter?: BatchFilter): number {
+    return this.batches(undefined, filter).length;
   }
 
-  batches(limit?: number): readonly JournalBatch[] {
+  batches(limit?: number, filter?: BatchFilter): readonly JournalBatch[] {
     const byBatch = new Map<string, { entry: JournalEntry; undone: boolean; index: number }[]>();
     this.entries.forEach((stored, index) => {
       const { batchId } = stored.entry;
@@ -74,15 +81,45 @@ export class MemoryJournal implements Journal {
     const started = (stored: { entry: JournalEntry }[]): string => stored[0]?.entry.at ?? '';
     return [...byBatch.entries()]
       .sort(([, a], [, b]) => started(b).localeCompare(started(a)) || latest(b) - latest(a))
-      .map(([batchId, stored]) => ({
-        batchId,
-        at: stored[0]?.entry.at ?? '',
-        operations: stored.length,
-        modes: [
-          ...new Set(stored.flatMap((s) => (s.entry.kind === 'transfer' ? [s.entry.mode] : []))),
-        ],
-        undone: stored.every((s) => s.undone),
-      }))
+      .map(([batchId, stored]): JournalBatch => {
+        const entries = stored.map((s) => s.entry);
+        const isNfo = (e: JournalEntry): boolean => e.destination.toLowerCase().endsWith('.nfo');
+        const count = (keep: (e: JournalEntry) => boolean): number => entries.filter(keep).length;
+        const replaced = count((e) => e.kind === 'replaced');
+        const type: BatchType =
+          count((e) => e.kind === 'removed') > 0
+            ? 'tidy'
+            : count((e) => e.kind === 'transfer') > 0
+              ? 'transfer'
+              : count((e) => e.kind === 'replaced' && isNfo(e)) > 0
+                ? 'nfo'
+                : replaced > 0
+                  ? 'images'
+                  : 'metadata';
+        return {
+          batchId,
+          at: stored[0]?.entry.at ?? '',
+          operations: stored.length,
+          modes: [
+            ...new Set(stored.flatMap((s) => (s.entry.kind === 'transfer' ? [s.entry.mode] : []))),
+          ],
+          undone: stored.every((s) => s.undone),
+          type,
+          content: {
+            transfers: count((e) => e.kind === 'transfer'),
+            nfo: count((e) => e.kind === 'generated' || (e.kind === 'replaced' && isNfo(e))),
+            images: count((e) => e.kind === 'downloaded' || (e.kind === 'replaced' && !isNfo(e))),
+            removed: count((e) => e.kind === 'removed'),
+          },
+        };
+      })
+      .filter(
+        (batch) =>
+          (filter?.type === undefined || batch.type === filter.type) &&
+          (filter?.undone === undefined || batch.undone === filter.undone) &&
+          (filter?.since === undefined || batch.at >= filter.since) &&
+          (filter?.until === undefined || batch.at < filter.until),
+      )
       .slice(0, limit);
   }
 

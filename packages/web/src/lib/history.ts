@@ -9,6 +9,17 @@ export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 export type BatchStatus = 'done' | 'undone' | 'failed' | 'queued' | 'running';
 export type { Mode };
 
+/** What a batch mostly did (`GET /api/history`'s `type`). */
+export type BatchType = 'transfer' | 'metadata' | 'nfo' | 'images' | 'tidy';
+
+/** How many operations of each sort a batch holds. */
+export interface BatchContent {
+  readonly transfers: number;
+  readonly nfo: number;
+  readonly images: number;
+  readonly removed: number;
+}
+
 /** One line of `GET /api/history`: a batch, or a job that has none yet. */
 export interface Activity {
   /** A batch id or a job id, according to `kind`. */
@@ -23,6 +34,9 @@ export interface Activity {
   readonly error: ErrorBody | null;
   /** A job that finished and moved nothing: only listed when asked for. */
   readonly routine: boolean;
+  /** `null` for a job, and for a batch that failed before writing anything. */
+  readonly type: BatchType | null;
+  readonly content: BatchContent | null;
 }
 
 /** What `GET /api/jobs/:id` returns, as far as the history reads it. */

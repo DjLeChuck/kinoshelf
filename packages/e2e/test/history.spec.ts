@@ -80,3 +80,38 @@ test('opens a line linked to even when the list does not show it', async ({ page
   await expect(page.getByRole('heading', { name: /history-linked/ })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/history/${id}$`));
 });
+
+test('narrows the list by filters kept in the address, and folds a day', async ({
+  page,
+  request,
+}) => {
+  const path = '/no/such/history-filters';
+  const created = await request.post('/api/jobs', { headers: AUTH_HEADERS, data: { path } });
+  expect(created.status()).toBe(202);
+  const line = page.getByRole('button', { name: new RegExp(path) });
+
+  // A job is no batch: a type leaves it out, and the page says why the list is empty.
+  await signInAt(page, '/history?type=tidy');
+  await expect(page.getByText('No line matches these filters.')).toBeVisible();
+  await expect(line).toHaveCount(0);
+
+  await page.getByLabel('Type').selectOption('');
+  await expect(line.first()).toBeVisible();
+  await expect(page).not.toHaveURL(/type=/);
+
+  await page.getByLabel('Status').selectOption('failed');
+  await expect(page).toHaveURL(/status=failed/);
+  await expect(line.first()).toBeVisible();
+  await page.getByLabel('Status').selectOption('undone');
+  await expect(line).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear the filters' }).click();
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(line.first()).toBeVisible();
+
+  // The lines of a day fold under its header.
+  const day = page.getByRole('button', { name: /^Show or hide/ }).first();
+  await day.click();
+  await expect(line).toHaveCount(0);
+  await day.click();
+  await expect(line.first()).toBeVisible();
+});

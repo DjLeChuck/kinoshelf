@@ -8,6 +8,11 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- The History is easier to navigate when it holds many lines: each batch says what it did (“3 NFO · 2 images”)
+  and carries a type (transfer, metadata written, NFO rewritten, images replaced, tidy-up) that the **Type**
+  menu filters on, next to **Status** and a **From** / **To** period. The lines are grouped by day under headers
+  that fold, and the filters live in the address, so a link opens the page already filtered. `GET /api/history`
+  takes `type`, `status`, `since` and `until`, and gives each line its `type` and `content` (#30).
 - The System › Logs page can reach lines older than the first page: it shows 25 lines (50 or 100 from the **Lines per
   page** menu), **Show older lines** adds the next page under the list (following pauses, filters stay), and the status says "25 of 1,240 matching lines"
   while the list is cut. `GET /api/logs` takes a `before` cursor and answers `total` and `older` (#34).

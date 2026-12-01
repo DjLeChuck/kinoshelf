@@ -427,6 +427,14 @@ the job: cause, frozen settings, "Send again"). A batch made by the CLI has no j
   second request is a 409 `batch.undo-in-progress`, a batch already undone a 409 `batch.already-undone`. The page, reloaded
   or opened in another tab, finds the bar and locks the buttons; a task already over when it opens is not shown again. The
   final steps (pruning folders, the library snapshot) are one "Finishing…" line: they are not counted.
+- **Reading a long list** (`BatchType`, `BatchFilter`, `history-filters.ts`): a batch has a `type`, the first that applies
+  (`tidy`, `transfer`, `nfo` for an NFO replaced, `images` for an image replaced, else `metadata`), and a `content`
+  (operations by sort), both computed by the journal in one `GROUP BY` (`SqliteJournal` and `MemoryJournal` hold the same
+  rule). `GET /api/history` takes `type`, `status`, `since` (included) and `until` (excluded); the journal narrows what it can
+  (type, done/undone, period) so a page still reads only its own batches, and the rest (jobs, failed executions) is judged in
+  memory. A type leaves the jobs out, since a job is no batch. The web keeps `type`, `status`, `from`, `to` (local days) and
+  `all` in the address, groups the lines by local day under headers that fold, and says what a batch did instead of a bare
+  count. **Not built**: a search by work or file name (it means reading the files of the batches).
 - Nothing scans on its own: a job comes from a click (scan, `POST /api/jobs`), from the watcher (one per
   release found) or from `kinoshelf submit`.
 - The selected line is in the path (`/history/<id>`, a batch or a job id); `/jobs/:id` no longer exists.

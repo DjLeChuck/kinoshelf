@@ -1,5 +1,6 @@
 <script lang="ts">
   import { describeError } from '@kinoshelf/i18n';
+  import { SvelteSet } from 'svelte/reactivity';
   import BatchDetail from '../components/BatchDetail.svelte';
   import JobDetail from '../components/JobDetail.svelte';
   import { api } from '../lib/api.js';
@@ -8,13 +9,33 @@
   import { locale, t } from '../lib/i18n.svelte.js';
   import { router } from '../lib/router.svelte.js';
   import { historyIdOf } from '../lib/routes.js';
-  import { STATUS_CHIP, formatDate, type Activity } from '../lib/history.js';
+  import { STATUS_CHIP, type Activity } from '../lib/history.js';
+  import {
+    HISTORY_STATUSES,
+    HISTORY_TYPES,
+    activeFilters,
+    contentParts,
+    dayOf,
+    filtersFromQuery,
+    filtersToParams,
+    formatLocalDay,
+    formatTime,
+    groupByDay,
+    historyQuery,
+    type HistoryFilters,
+  } from '../lib/history-filters.js';
+  import { oneOf } from '../lib/routes.js';
 
   const PAGE = 50;
 
   let items = $state<readonly Activity[] | undefined>(undefined);
   let total = $state(0);
-  let all = $state(false);
+  // The filters are in the address, so a link, a reload and the back button keep them.
+  const filters = $derived(filtersFromQuery(router.query));
+  const narrowed = $derived(activeFilters(filters));
+  const groups = $derived(groupByDay(items ?? []));
+  // A day folded by hand; a filter or a reload does not unfold it.
+  const folded = new SvelteSet<string>();
   let failure = $state<unknown>(undefined);
   let notice = $state<string | undefined>(undefined);
 
@@ -57,7 +78,7 @@
     limit: number,
   ): Promise<{ total: number; items: Activity[] }> {
     return api.get<{ total: number; items: Activity[] }>(
-      `/api/history?limit=${limit}&offset=${offset}&all=${all}`,
+      `/api/history?${historyQuery(filters, limit, offset)}`,
     );
   }
 
@@ -109,10 +130,29 @@
     }
   }
 
-  function toggle(): void {
-    all = !all;
-    items = undefined;
-    void load();
+  const change = (next: Partial<HistoryFilters>): void => {
+    router.setQuery(filtersToParams(next));
+  };
+
+  // Another view is another list: it is read from its first page, not appended to the old one.
+  let shownFor: string | undefined;
+  $effect(() => {
+    const view = JSON.stringify(filters);
+    const first = shownFor === undefined;
+    if (view !== shownFor) {
+      shownFor = view;
+      // The first read is `refetchOn`'s.
+      if (!first) {
+        items = undefined;
+        void load();
+      }
+    }
+  });
+
+  function toggleDay(day: string): void {
+    if (!folded.delete(day)) {
+      folded.add(day);
+    }
   }
 
   const select = (line: Activity): void => {
@@ -138,58 +178,178 @@
   {:else if items === undefined}
     <p class="muted" role="status">{t('web.loading')}</p>
   {:else}
+    <div class="bar" role="group" aria-label={t('web.history.filters.label')}>
+      <div class="field">
+        <label for="history-type">{t('web.history.filter.type')}</label>
+        <select
+          id="history-type"
+          class="input"
+          value={filters.type ?? ''}
+          onchange={(event) => {
+            change({ type: oneOf(event.currentTarget.value, HISTORY_TYPES) });
+          }}
+        >
+          <option value="">{t('web.history.filter.type.all')}</option>
+          {#each HISTORY_TYPES as type (type)}
+            <option value={type}>{t(`web.history.type.${type}`)}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="field">
+        <label for="history-status">{t('web.history.filter.status')}</label>
+        <select
+          id="history-status"
+          class="input"
+          value={filters.status ?? ''}
+          onchange={(event) => {
+            change({ status: oneOf(event.currentTarget.value, HISTORY_STATUSES) });
+          }}
+        >
+          <option value="">{t('web.history.filter.status.all')}</option>
+          {#each HISTORY_STATUSES as status (status)}
+            <option value={status}>{t(`web.history.status.${status}`)}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="field">
+        <label for="history-from">{t('web.history.filter.from')}</label>
+        <input
+          id="history-from"
+          class="input"
+          type="date"
+          value={filters.from ?? ''}
+          max={filters.to}
+          onchange={(event) => {
+            change({ from: dayOf(event.currentTarget.value) });
+          }}
+        />
+      </div>
+      <div class="field">
+        <label for="history-to">{t('web.history.filter.to')}</label>
+        <input
+          id="history-to"
+          class="input"
+          type="date"
+          value={filters.to ?? ''}
+          min={filters.from}
+          onchange={(event) => {
+            change({ to: dayOf(event.currentTarget.value) });
+          }}
+        />
+      </div>
+      {#if narrowed > 0}
+        <button
+          type="button"
+          class="btn"
+          onclick={() => {
+            change({ type: undefined, status: undefined, from: undefined, to: undefined });
+          }}
+        >
+          {t('web.history.filter.reset')}
+        </button>
+      {/if}
+    </div>
+
     <label class="all">
-      <input type="checkbox" checked={all} onchange={toggle} />
+      <input
+        type="checkbox"
+        checked={filters.all}
+        onchange={(event) => {
+          change({ all: event.currentTarget.checked });
+        }}
+      />
       <span>{t('web.history.show-all')}</span>
       <span class="muted">{t('web.history.show-all.hint')}</span>
     </label>
 
     {#if items.length === 0}
-      <p class="card muted">{t('web.history.empty')}</p>
+      <p class="card muted">
+        {narrowed > 0 ? t('web.history.filtered-empty') : t('web.history.empty')}
+      </p>
     {:else}
       <div class="layout">
         <div class="side">
-          <ul class="list" aria-label={t('web.history.list.label')}>
-            {#each items as line (line.id)}
-              <li>
-                <button
-                  type="button"
-                  class:current={open?.id === line.id}
-                  aria-current={open?.id === line.id ? 'true' : undefined}
-                  onclick={() => {
-                    select(line);
-                  }}
-                >
-                  <span class="top">
-                    <strong>{formatDate(line.at, locale.value)}</strong>
-                    <span class="chip {STATUS_CHIP[line.status]}"
-                      >{t(`web.history.status.${line.status}`)}</span
+          <div class="days" aria-label={t('web.history.list.label')}>
+            {#each groups as group (group.day)}
+              {@const hidden = folded.has(group.day)}
+              {@const day = formatLocalDay(group.day, locale.value)}
+              <section>
+                <h2 class="day">
+                  <button
+                    type="button"
+                    aria-expanded={!hidden}
+                    aria-label={t('web.history.day.toggle', { day })}
+                    onclick={() => {
+                      toggleDay(group.day);
+                    }}
+                  >
+                    <span class="chevron" aria-hidden="true">{hidden ? '▸' : '▾'}</span>
+                    <span>{day}</span>
+                    <span class="muted"
+                      >{t('web.history.day.count', { count: group.lines.length })}</span
                     >
-                  </span>
-                  <span class="muted mono where">{line.path ?? t('web.history.origin.cli')}</span>
-                  {#if line.kind === 'batch'}
-                    <span class="muted">
-                      {t('web.history.files', { count: line.operations })}
-                      {#if line.failed > 0}· {t('web.history.failed-files', {
-                          count: line.failed,
-                        })}{/if}
-                      {#if line.modes.length > 0}
-                        · {line.modes
-                          .map((mode) => t(`web.settings.processing.mode.${mode}`))
-                          .join(', ')}
-                      {/if}
-                    </span>
-                  {:else}
-                    <span class="muted">
-                      {t('web.history.kind.job')}
-                      {#if line.error}· {describeError(t, line.error)}{/if}
-                      {#if line.routine}· {t('web.history.routine')}{/if}
-                    </span>
-                  {/if}
-                </button>
-              </li>
+                  </button>
+                </h2>
+                {#if !hidden}
+                  <ul class="list">
+                    {#each group.lines as line (line.id)}
+                      <li>
+                        <button
+                          type="button"
+                          class:current={open?.id === line.id}
+                          aria-current={open?.id === line.id ? 'true' : undefined}
+                          onclick={() => {
+                            select(line);
+                          }}
+                        >
+                          <span class="top">
+                            <strong>
+                              {formatTime(line.at, locale.value)}
+                              {#if line.type !== null}· {t(`web.history.type.${line.type}`)}{/if}
+                            </strong>
+                            <span class="chip {STATUS_CHIP[line.status]}"
+                              >{t(`web.history.status.${line.status}`)}</span
+                            >
+                          </span>
+                          <span class="muted mono where"
+                            >{line.path ?? t('web.history.origin.cli')}</span
+                          >
+                          {#if line.kind === 'batch'}
+                            {@const parts = contentParts(line.content)}
+                            <span class="muted">
+                              {#if parts.length > 0}
+                                {parts
+                                  .map(({ key, count }) =>
+                                    t(`web.history.content.${key}`, { count }),
+                                  )
+                                  .join(' · ')}
+                              {:else}
+                                {t('web.history.files', { count: line.operations })}
+                              {/if}
+                              {#if line.failed > 0}· {t('web.history.failed-files', {
+                                  count: line.failed,
+                                })}{/if}
+                              {#if line.modes.length > 0}
+                                · {line.modes
+                                  .map((mode) => t(`web.settings.processing.mode.${mode}`))
+                                  .join(', ')}
+                              {/if}
+                            </span>
+                          {:else}
+                            <span class="muted">
+                              {t('web.history.kind.job')}
+                              {#if line.error}· {describeError(t, line.error)}{/if}
+                              {#if line.routine}· {t('web.history.routine')}{/if}
+                            </span>
+                          {/if}
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+              </section>
             {/each}
-          </ul>
+          </div>
           {#if items.length < total}
             <button type="button" class="btn" onclick={() => void more()}>
               {t('web.library.more', { shown: items.length, total })}
@@ -237,6 +397,42 @@
     grid-template-columns: minmax(260px, 380px) 1fr;
     gap: 16px;
     align-items: start;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .days {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .day {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .day button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .chevron {
+    width: 1em;
   }
 
   .all {

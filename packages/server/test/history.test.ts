@@ -54,6 +54,9 @@ interface Line {
   failed: number;
   error: { code: string } | null;
   routine: boolean;
+  at: string;
+  type: string | null;
+  content: { transfers: number; nfo: number; images: number; removed: number } | null;
 }
 
 const view = async (h: Harness, query = ''): Promise<{ total: number; items: Line[] }> =>
@@ -152,6 +155,92 @@ describe('GET /api/history', () => {
     }>();
     expect(page.items).toHaveLength(1);
     expect(page.total).toBe(3);
+  });
+});
+
+describe('GET /api/history, filters', () => {
+  /** Journals batches made by something else than a rename, as a refresh or a tidy-up would. */
+  function journalBatches(h: Harness): void {
+    const journal = new SqliteJournal(h.database);
+    const base = { source: 'tmdb', createdDirectories: [] };
+    journal.record({
+      ...base,
+      kind: 'generated',
+      id: 'g1',
+      batchId: 'refresh',
+      destination: '/lib/movie.nfo',
+      at: '2026-10-02T09:00:00.000Z',
+    });
+    journal.record({
+      ...base,
+      kind: 'replaced',
+      id: 'r1',
+      batchId: 'collection',
+      destination: '/lib/movie.nfo',
+      backup: '/cfg/replaced/r1',
+      at: '2026-10-03T09:00:00.000Z',
+    });
+    journal.record({
+      ...base,
+      kind: 'removed',
+      id: 'x1',
+      batchId: 'tidy',
+      destination: '/cfg/replaced/x1',
+      backup: '/cfg/replaced/x1',
+      at: '2026-10-05T09:00:00.000Z',
+    });
+  }
+  const ids = (lines: Line[]): string[] => lines.map((line) => line.id);
+
+  it('says what a line did, and nothing for a job', async () => {
+    const h = await harness();
+    journalBatches(h);
+    await h.request('POST', '/api/jobs', { path: '/no/such/one' });
+    await h.app.jobs.idle();
+    const lines = await list(h);
+    expect(lines.find((line) => line.id === 'collection')).toMatchObject({
+      type: 'nfo',
+      content: { transfers: 0, nfo: 1, images: 0, removed: 0 },
+    });
+    expect(lines.find((line) => line.kind === 'job')).toMatchObject({ type: null, content: null });
+  });
+
+  it('keeps one type, and leaves the jobs out', async () => {
+    const h = await harness();
+    journalBatches(h);
+    await run(h);
+    await h.request('POST', '/api/jobs', { path: '/no/such/one' });
+    await h.app.jobs.idle();
+
+    expect(ids(await list(h, '?type=tidy'))).toEqual(['tidy']);
+    expect(ids(await list(h, '?type=nfo'))).toEqual(['collection']);
+    expect((await list(h, '?type=transfer')).map((line) => line.type)).toEqual(['transfer']);
+    expect((await view(h, '?type=metadata')).total).toBe(1);
+  });
+
+  it('keeps one status', async () => {
+    const h = await harness();
+    journalBatches(h);
+    new SqliteJournal(h.database).markUndone('collection');
+    await h.request('POST', '/api/jobs', { path: '/no/such/one' });
+    await h.app.jobs.idle();
+
+    expect(ids(await list(h, '?status=undone'))).toEqual(['collection']);
+    expect(ids(await list(h, '?status=done'))).toEqual(['tidy', 'refresh']);
+    const failed = await view(h, '?status=failed');
+    expect(failed.items.map((line) => line.kind)).toEqual(['job']);
+    expect(failed.total).toBe(1);
+  });
+
+  it('keeps a period, its start included and its end not', async () => {
+    const h = await harness();
+    journalBatches(h);
+    const lines = await view(
+      h,
+      '?since=2026-10-02T09:00:00.000Z&until=2026-10-05T09:00:00.000Z&limit=1',
+    );
+    expect(ids(lines.items)).toEqual(['collection']);
+    expect(lines.total).toBe(2);
   });
 });
 

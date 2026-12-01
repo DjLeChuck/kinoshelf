@@ -72,6 +72,37 @@ export interface RemovedJournalEntry extends JournalEntryBase {
 export type JournalEntry =
   TransferJournalEntry | CreatedJournalEntry | ReplacedJournalEntry | RemovedJournalEntry;
 
+/**
+ * What a batch mostly did, the first that applies: `tidy` set files aside, `transfer` moved,
+ * copied or linked a video, `nfo` rewrote an NFO (a collection, a rating), `images` replaced an
+ * image, `metadata` only wrote files that were missing.
+ */
+export type BatchType = 'transfer' | 'metadata' | 'nfo' | 'images' | 'tidy';
+
+export const BATCH_TYPES: readonly BatchType[] = ['transfer', 'metadata', 'nfo', 'images', 'tidy'];
+
+/** How many operations of each sort a batch holds, for a line that says what it did. */
+export interface BatchContent {
+  readonly transfers: number;
+  /** NFO written or rewritten. */
+  readonly nfo: number;
+  /** Images downloaded or replaced. */
+  readonly images: number;
+  /** Files a tidy-up set aside. */
+  readonly removed: number;
+}
+
+/** Which batches a list keeps; each field narrows it further. */
+export interface BatchFilter {
+  readonly type?: BatchType;
+  /** `true`: every operation was undone; `false`: at least one was not. */
+  readonly undone?: boolean;
+  /** From this instant on (ISO 8601, included). */
+  readonly since?: string;
+  /** Up to this instant (ISO 8601, excluded). */
+  readonly until?: string;
+}
+
 /** What a list of batches shows; `entriesOf` gives the operations. */
 export interface JournalBatch {
   readonly batchId: string;
@@ -83,6 +114,8 @@ export interface JournalBatch {
   readonly modes: readonly TransferMode[];
   /** Every operation was undone. */
   readonly undone: boolean;
+  readonly type: BatchType;
+  readonly content: BatchContent;
 }
 
 /**
@@ -117,9 +150,9 @@ export interface Journal {
   /** Whether anything was ever journaled, without summing up the batches. */
   hasBatches(): boolean;
   /** The most recent batches (all of them without a `limit`), by the time they started. */
-  batches(limit?: number): readonly JournalBatch[];
+  batches(limit?: number, filter?: BatchFilter): readonly JournalBatch[];
   /** How many batches there are, without summing them up. */
-  countBatches(): number;
+  countBatches(filter?: BatchFilter): number;
   /** One batch, without summing up the others; `undefined` for an unknown id. */
   batch(batchId: string): JournalBatch | undefined;
 }

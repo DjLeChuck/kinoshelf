@@ -1,5 +1,12 @@
 import type { Database } from '../sqlite/database.js';
-import type { FileIdentity, Journal, JournalBatch, JournalEntry } from '../types/journal.js';
+import type {
+  BatchFilter,
+  BatchType,
+  FileIdentity,
+  Journal,
+  JournalBatch,
+  JournalEntry,
+} from '../types/journal.js';
 import type { TransferMode } from '../types/operation.js';
 import { applyMigrations, CORE_MIGRATIONS } from './migrations.js';
 
@@ -24,11 +31,51 @@ interface BatchRow {
   operations: number;
   modes: string | null;
   pending: number;
+  transfers: number;
+  nfo: number;
+  images: number;
+  removed: number;
+  type: BatchType;
 }
 
+// An NFO is a `generated` file, or a `replaced` one named `.nfo`; an image is a `downloaded` file
+// or any other `replaced` one. `type` is the first that applies (see `BatchType`).
+const IS_NFO = `(kind = 'generated' OR (kind = 'replaced' AND destination LIKE '%.nfo'))`;
+const IS_IMAGE = `(kind = 'downloaded' OR (kind = 'replaced' AND destination NOT LIKE '%.nfo'))`;
 const BATCH_COLUMNS = `batch_id, min(at) AS at, count(*) AS operations,
   group_concat(CASE WHEN kind = 'transfer' THEN mode END, ',') AS modes,
-  sum(undone_at IS NULL) AS pending`;
+  sum(undone_at IS NULL) AS pending,
+  sum(kind = 'transfer') AS transfers, sum(${IS_NFO}) AS nfo, sum(${IS_IMAGE}) AS images,
+  sum(kind = 'removed') AS removed,
+  CASE
+    WHEN sum(kind = 'removed') > 0 THEN 'tidy'
+    WHEN sum(kind = 'transfer') > 0 THEN 'transfer'
+    WHEN sum(kind = 'replaced' AND destination LIKE '%.nfo') > 0 THEN 'nfo'
+    WHEN sum(kind = 'replaced') > 0 THEN 'images'
+    ELSE 'metadata'
+  END AS type`;
+
+/** The `HAVING` clause of a filter and its parameters: a batch is a group, so it filters on aggregates. */
+function having(filter: BatchFilter | undefined): { sql: string; params: string[] } {
+  const clauses: string[] = [];
+  const params: string[] = [];
+  if (filter?.type !== undefined) {
+    clauses.push('type = ?');
+    params.push(filter.type);
+  }
+  if (filter?.undone !== undefined) {
+    clauses.push(filter.undone ? 'pending = 0' : 'pending > 0');
+  }
+  if (filter?.since !== undefined) {
+    clauses.push('min(at) >= ?');
+    params.push(filter.since);
+  }
+  if (filter?.until !== undefined) {
+    clauses.push('min(at) < ?');
+    params.push(filter.until);
+  }
+  return { sql: clauses.length > 0 ? `HAVING ${clauses.join(' AND ')}` : '', params };
+}
 
 /** Durable journal in the caller's SQLite database (the single file in `/config`). */
 export class SqliteJournal implements Journal {
@@ -159,23 +206,35 @@ export class SqliteJournal implements Journal {
     return this.db.prepare('SELECT 1 FROM journal_entries LIMIT 1').get() !== undefined;
   }
 
-  batches(limit?: number): readonly JournalBatch[] {
+  batches(limit?: number, filter?: BatchFilter): readonly JournalBatch[] {
+    const where = having(filter);
     return this.db
-      .prepare<[number], BatchRow>(
-        `SELECT ${BATCH_COLUMNS} FROM journal_entries GROUP BY batch_id
+      .prepare<(string | number)[], BatchRow>(
+        `SELECT ${BATCH_COLUMNS} FROM journal_entries GROUP BY batch_id ${where.sql}
          ORDER BY min(at) DESC, max(seq) DESC LIMIT ?`,
       )
-      .all(limit ?? -1)
+      .all(...where.params, limit ?? -1)
       .map(toBatch);
   }
 
-  countBatches(): number {
+  countBatches(filter?: BatchFilter): number {
+    if (filter === undefined) {
+      return (
+        this.db
+          .prepare<[], { total: number }>(
+            'SELECT count(DISTINCT batch_id) AS total FROM journal_entries',
+          )
+          .get()?.total ?? 0
+      );
+    }
+    const where = having(filter);
     return (
       this.db
-        .prepare<[], { total: number }>(
-          'SELECT count(DISTINCT batch_id) AS total FROM journal_entries',
+        .prepare<string[], { total: number }>(
+          `SELECT count(*) AS total FROM (
+             SELECT ${BATCH_COLUMNS} FROM journal_entries GROUP BY batch_id ${where.sql})`,
         )
-        .get()?.total ?? 0
+        .get(...where.params)?.total ?? 0
     );
   }
 
@@ -196,5 +255,12 @@ function toBatch(row: BatchRow): JournalBatch {
     operations: row.operations,
     modes: row.modes ? ([...new Set(row.modes.split(','))] as TransferMode[]) : [],
     undone: row.pending === 0,
+    type: row.type,
+    content: {
+      transfers: row.transfers,
+      nfo: row.nfo,
+      images: row.images,
+      removed: row.removed,
+    },
   };
 }
