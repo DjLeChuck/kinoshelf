@@ -18,10 +18,15 @@ const entrySchema = {
 
 const pageSchema = {
   type: 'object',
-  required: ['entries', 'newer', 'kept', 'since', 'fileBytes', 'level'],
+  required: ['entries', 'newer', 'total', 'older', 'kept', 'since', 'fileBytes', 'level'],
   properties: {
     entries: { type: 'array', items: entrySchema, description: 'Newest first.' },
     newer: { type: 'integer', description: 'Matching lines newer than `after`; 0 without it.' },
+    total: { type: 'integer', description: 'Every matching line held, whatever `limit`.' },
+    older: {
+      type: 'integer',
+      description: 'Matching lines older than the oldest one returned.',
+    },
     kept: { type: 'integer', description: 'Lines held in memory.' },
     since: { type: ['string', 'null'], format: 'date-time', description: 'The oldest of them.' },
     fileBytes: { type: 'integer', description: 'What the log files hold on the disk.' },
@@ -45,7 +50,8 @@ export function registerLogRoutes(api: FastifyInstance, { logs, level }: LogRout
         description:
           'Read from memory (the last few thousand lines), newest first. Keys, tokens and webhook ' +
           'addresses are wiped before a line is kept. `after` is the `seq` of the newest line a ' +
-          'client shows: `newer` then counts the matching lines it does not show yet.',
+          'client shows: `newer` then counts the matching lines it does not show yet. `before` is the ' +
+          '`seq` of the oldest line a client shows: the page returned ends just before it.',
         querystring: {
           type: 'object',
           properties: {
@@ -55,6 +61,7 @@ export function registerLogRoutes(api: FastifyInstance, { logs, level }: LogRout
             minutes: { type: 'integer', minimum: 1, maximum: 10080 },
             limit: { type: 'integer', minimum: 1, maximum: 1000, default: 500 },
             after: { type: 'integer', minimum: 0 },
+            before: { type: 'integer', minimum: 0 },
           },
           additionalProperties: false,
         },
@@ -69,6 +76,7 @@ export function registerLogRoutes(api: FastifyInstance, { logs, level }: LogRout
         minutes?: number;
         limit?: number;
         after?: number;
+        before?: number;
       };
       return {
         ...logs.page({
@@ -77,6 +85,7 @@ export function registerLogRoutes(api: FastifyInstance, { logs, level }: LogRout
           ...(query.q && { q: query.q }),
           ...(query.minutes && { minutes: query.minutes }),
           ...(query.after !== undefined && { after: query.after }),
+          ...(query.before !== undefined && { before: query.before }),
           limit: query.limit ?? 500,
         }),
         level: level.get(),

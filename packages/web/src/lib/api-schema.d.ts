@@ -8214,7 +8214,7 @@ export interface paths {
         };
         /**
          * The last lines of the server's log
-         * @description Read from memory (the last few thousand lines), newest first. Keys, tokens and webhook addresses are wiped before a line is kept. `after` is the `seq` of the newest line a client shows: `newer` then counts the matching lines it does not show yet.
+         * @description Read from memory (the last few thousand lines), newest first. Keys, tokens and webhook addresses are wiped before a line is kept. `after` is the `seq` of the newest line a client shows: `newer` then counts the matching lines it does not show yet. `before` is the `seq` of the oldest line a client shows: the page returned ends just before it.
          */
         get: {
             parameters: {
@@ -8226,6 +8226,7 @@ export interface paths {
                     minutes?: number;
                     limit?: number;
                     after?: number;
+                    before?: number;
                 };
                 header?: never;
                 path?: never;
@@ -8260,6 +8261,10 @@ export interface paths {
                             }[];
                             /** @description Matching lines newer than `after`; 0 without it. */
                             newer: number;
+                            /** @description Every matching line held, whatever `limit`. */
+                            total: number;
+                            /** @description Matching lines older than the oldest one returned. */
+                            older: number;
                             /** @description Lines held in memory. */
                             kept: number;
                             /**

@@ -72,6 +72,24 @@ describe('parseLine', () => {
 });
 
 describe('LogStore', () => {
+  it('pages back with `before` and says how much is left', () => {
+    const store = new LogStore();
+    for (let i = 1; i <= 5; i++) {
+      store.write(line(INFO, `line ${i}`));
+    }
+    const first = store.page({ limit: 2 });
+    expect(first.entries.map((e) => e.message)).toEqual(['line 5', 'line 4']);
+    expect(first.total).toBe(5);
+    expect(first.older).toBe(3);
+    const second = store.page({ limit: 2, before: first.entries[1]?.seq ?? 0 });
+    expect(second.entries.map((e) => e.message)).toEqual(['line 3', 'line 2']);
+    expect(second.older).toBe(1);
+    const last = store.page({ limit: 2, before: second.entries[1]?.seq ?? 0 });
+    expect(last.entries.map((e) => e.message)).toEqual(['line 1']);
+    expect(last.older).toBe(0);
+    expect(last.total).toBe(5);
+  });
+
   it('lists newest first, and filters by level, component, text and age', () => {
     const store = new LogStore();
     const old = new Date(Date.now() - 3 * 3_600_000).toISOString();

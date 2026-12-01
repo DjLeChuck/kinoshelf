@@ -806,8 +806,13 @@ export const fr: Record<keyof typeof en, string> = {
   'web.logs.period.1h': 'Dernière heure',
   'web.logs.period.24h': '24 dernières heures',
   'web.logs.period.all': 'Tout ce qui est gardé',
+  'web.logs.size': 'Lignes par page',
   'web.logs.follow': 'Suivre en direct',
   'web.logs.shown': '{count, plural, one {# ligne affichée} other {# lignes affichées}}',
+  'web.logs.shown-of':
+    '{count} sur {total, plural, one {# ligne correspondante} other {# lignes correspondantes}}',
+  'web.logs.older':
+    'Afficher {count, plural, one {# ligne plus ancienne} other {# lignes plus anciennes}}',
   'web.logs.download': 'Télécharger',
   'web.logs.new':
     '{count, plural, one {# nouvelle ligne} other {# nouvelles lignes}} · reprendre le suivi',

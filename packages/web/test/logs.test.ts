@@ -11,7 +11,7 @@ import {
 
 describe('logsQuery', () => {
   it('asks for the default page with no filter', () => {
-    expect(logsQuery(NO_FILTERS)).toBe('?limit=500');
+    expect(logsQuery(NO_FILTERS)).toBe('?limit=25');
   });
 
   it('carries each filter that is set, and a trimmed search', () => {

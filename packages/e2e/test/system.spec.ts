@@ -12,8 +12,10 @@ test('reads the log of the server, filters it and opens a line', async ({ page }
     .click();
   await expect(page).toHaveURL(/tab=logs/);
 
-  // The server's own startup line is in the list.
+  // The server's own startup line is in the list (found by search: it is not in the first page).
   const listening = page.getByRole('button', { name: /Server listening/ });
+  await page.getByLabel('Search').fill('Server listening');
+  await expect(page).toHaveURL(/q=Server\+listening|q=Server%20listening/);
   await expect(listening.first()).toBeVisible();
 
   // A line opens on its fields, and opening it pauses the live follow.
@@ -27,7 +29,25 @@ test('reads the log of the server, filters it and opens a line', async ({ page }
   await expect(page.getByText('No entry for these filters')).toBeVisible();
   await page.getByRole('button', { name: 'Reset the filters' }).click();
   await expect(page).not.toHaveURL(/q=/);
-  await expect(listening.first()).toBeVisible();
+  await expect(page.getByRole('list', { name: /Log entries/ })).toBeVisible();
+});
+
+test('reads the log a page at a time, and adds older lines', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/system?tab=logs');
+  const rows = page.getByRole('list', { name: /Log entries/ }).getByRole('listitem');
+  await expect(rows).toHaveCount(25);
+  await expect(page.getByRole('status').filter({ hasText: /^25 of / })).toBeVisible();
+
+  await page.getByRole('button', { name: /Show .* older lines?/ }).click();
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByRole('switch', { name: 'Follow live' })).not.toBeChecked();
+
+  // A larger page is asked for in the address, and 25 is left out of it.
+  await page.getByLabel('Lines per page').selectOption('100');
+  await expect(page).toHaveURL(/size=100/);
+  await page.getByLabel('Lines per page').selectOption('25');
+  await expect(page).not.toHaveURL(/size=/);
 });
 
 test('opens already filtered from a link', async ({ page }) => {

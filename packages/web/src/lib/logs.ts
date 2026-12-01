@@ -20,6 +20,8 @@ export interface LogEntry {
 export interface LogPage {
   readonly entries: readonly LogEntry[];
   readonly newer: number;
+  readonly total: number;
+  readonly older: number;
   readonly kept: number;
   readonly since: string | null;
   readonly fileBytes: number;
@@ -71,12 +73,14 @@ export const NO_FILTERS: LogFilters = {
   period: 'all',
 };
 
-export const LOG_LIMIT = 500;
+/** Lines per page: the first read and each "Show older lines". */
+export const PAGE_SIZES = ['25', '50', '100'] as const;
+export const LOG_LIMIT = 25;
 
 /** The query string of `GET /api/logs` for these filters. */
 export function logsQuery(
   filters: LogFilters,
-  extra: { limit?: number; after?: number } = {},
+  extra: { limit?: number; after?: number; before?: number } = {},
 ): string {
   const params = new URLSearchParams();
   if (filters.level !== 'all') {
@@ -96,6 +100,9 @@ export function logsQuery(
   params.set('limit', String(extra.limit ?? LOG_LIMIT));
   if (extra.after !== undefined) {
     params.set('after', String(extra.after));
+  }
+  if (extra.before !== undefined) {
+    params.set('before', String(extra.before));
   }
   return `?${params.toString()}`;
 }

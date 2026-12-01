@@ -8,6 +8,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- The System › Logs page can reach lines older than the first page: it shows 25 lines (50 or 100 from the **Lines per
+  page** menu), **Show older lines** adds the next page under the list (following pauses, filters stay), and the status says "25 of 1,240 matching lines"
+  while the list is cut. `GET /api/logs` takes a `before` cursor and answers `total` and `older` (#34).
 - With several arrival folders, Arrivals lets you list one folder at a time (`?source=<id>`): the badges
   and "Set aside all" follow the folder chosen. With a single folder nothing changes on screen (#28).
 - A video far smaller than the others in its folder (under 5 % of the largest and under 256 MiB: a sample or a

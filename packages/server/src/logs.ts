@@ -54,6 +54,8 @@ export interface LogQuery {
   readonly limit: number;
   /** Counts the lines newer than this one, for a view that holds still while lines arrive. */
   readonly after?: number;
+  /** Only the lines older than this one: the page after the one that ends at this `seq`. */
+  readonly before?: number;
 }
 
 export interface LogPage {
@@ -61,6 +63,10 @@ export interface LogPage {
   readonly entries: readonly LogEntry[];
   /** Matching lines newer than `after`: 0 without it. */
   readonly newer: number;
+  /** Every matching line held, whatever `limit` and `before`: what "X of Y" counts against. */
+  readonly total: number;
+  /** Matching lines older than the oldest one returned: what "Show older lines" can still reach. */
+  readonly older: number;
   readonly kept: number;
   /** The oldest line kept, when there is one. */
   readonly since: string | null;
@@ -223,12 +229,15 @@ export class LogStore {
       return true;
     });
     const after = query.after;
+    const before = query.before;
+    const candidates =
+      before === undefined ? matching : matching.filter(({ entry }) => entry.seq < before);
+    const shown = candidates.slice(-query.limit);
     return {
-      entries: matching
-        .slice(-query.limit)
-        .reverse()
-        .map(({ entry }) => entry),
+      entries: shown.map(({ entry }) => entry).reverse(),
       newer: after === undefined ? 0 : matching.filter(({ entry }) => entry.seq > after).length,
+      total: matching.length,
+      older: candidates.length - shown.length,
       kept: this.entries.length,
       since: this.entries[0]?.entry.time ?? null,
       fileBytes: this.fileBytes(),
