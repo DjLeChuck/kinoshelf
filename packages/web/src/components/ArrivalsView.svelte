@@ -227,7 +227,10 @@
   async function checkNow(all = false): Promise<void> {
     checking = true;
     try {
-      const { submitted, pending } = await api.post<WatchScan>('/api/watch/scan', { all });
+      const { submitted, pending } = await api.post<WatchScan>('/api/watch/scan', {
+        all,
+        ...(source !== '' && { source }),
+      });
       notice = t('web.arrivals.check.done', { submitted, pending });
       loaded.failure = undefined;
     } catch (error) {
@@ -242,7 +245,7 @@
   async function detect(): Promise<void> {
     detecting = true;
     try {
-      const count = await detectPresent(libraryApi);
+      const count = await detectPresent(libraryApi, source === '' ? undefined : source);
       notice = t(count === 0 ? 'web.arrivals.detect.none' : 'web.arrivals.detect.done', { count });
       loaded.failure = undefined;
     } catch (error) {

@@ -223,9 +223,13 @@ export class FolderWatcher {
   }
 
   /** One scan at a time: two at once would submit the same release twice. */
-  scan(options: { force?: boolean; all?: boolean } = {}): Promise<ScanResult> {
+  scan(options: { force?: boolean; all?: boolean; source?: string } = {}): Promise<ScanResult> {
     const run = this.chain.then(() =>
-      this.scanFolders(options.force === true || options.all === true, options.all === true),
+      this.scanFolders(
+        options.force === true || options.all === true,
+        options.all === true,
+        options.source,
+      ),
     );
     this.chain = run.catch(() => undefined);
     return run;
@@ -286,7 +290,8 @@ export class FolderWatcher {
     this.timer = this.every(FALLBACK_POLL_MS);
   }
 
-  private async scanFolders(force: boolean, all: boolean): Promise<ScanResult> {
+  /** `source`, the id of an arrival folder, narrows the pass to that folder (a person's click). */
+  private async scanFolders(force: boolean, all: boolean, source?: string): Promise<ScanResult> {
     const config = this.config;
     let submitted = 0;
     let pending = 0;
@@ -306,12 +311,18 @@ export class FolderWatcher {
       targets.push(...folders.map((folder) => ({ folder, settings })));
     }
     for (const { folder, settings } of targets) {
+      if (source !== undefined && settings.libraryIds?.get(folder) !== source) {
+        continue;
+      }
       const result = await this.scanFolder(folder, settings, force, all);
       submitted += result.submitted;
       pending += result.pending;
     }
-    this.pending = pending;
-    this.lastScan = this.now();
+    // A pass over one folder says nothing of the others: their count and the date stay as they were.
+    if (source === undefined) {
+      this.pending = pending;
+      this.lastScan = this.now();
+    }
     // Files still settling are not announced by any event: look again once they might be done.
     if (pending > 0 && !this.polling) {
       this.schedule(Math.max(5, config?.settleSeconds ?? DEFAULT_SETTLE_SECONDS) * 1000);

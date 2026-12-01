@@ -1266,7 +1266,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Repart de zéro : chaque fichier des dossiers d’arrivée est réanalysé, sauf ceux qui attendent déjà ici. Utile après avoir vidé une bibliothèque.',
   'web.arrivals.detect': 'Détecter les fichiers déjà présents dans les bibliothèques',
   'web.arrivals.detect.hint':
-    'Relit chaque bibliothèque, puis écarte les fichiers en attente qu’elle contient déjà. Utile après avoir ajouté des fichiers à une bibliothèque à la main.',
+    'Relit chaque bibliothèque (si un dossier d’arrivée est choisi, seulement celles où il envoie), puis écarte les fichiers en attente qu’elle contient déjà. Utile après avoir ajouté des fichiers à une bibliothèque à la main.',
   'web.arrivals.detect.done':
     '{count, plural, one {Lecture de # bibliothèque} other {Lecture de # bibliothèques}} : les fichiers déjà présents sont écartés à la fin. Le panneau d’activité la suit.',
   'web.arrivals.detect.none': 'Aucune bibliothèque à lire. Ajoutez-en une dans les réglages.',

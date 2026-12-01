@@ -1223,7 +1223,7 @@ export const en = {
     'Starts over: every file of the arrival folders is analysed again, except those already waiting here. Useful after emptying a library.',
   'web.arrivals.detect': 'Detect the files already in the libraries',
   'web.arrivals.detect.hint':
-    'Reads each library again, then sets aside the waiting files it already holds. Useful after adding files to a library by hand.',
+    'Reads each library again (with an arrival folder chosen, only the ones it sends to), then sets aside the waiting files it already holds. Useful after adding files to a library by hand.',
   'web.arrivals.detect.done':
     '{count, plural, one {Reading # library} other {Reading # libraries}}: the files already there are set aside when it ends. The activity panel follows it.',
   'web.arrivals.detect.none': 'There is no library to read. Add one in the settings.',

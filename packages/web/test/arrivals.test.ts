@@ -444,6 +444,30 @@ describe('detectPresent', () => {
     expect(count).toBe(2);
   });
 
+  it('reads only the libraries the chosen arrival folder sends to', async () => {
+    const scanned: string[] = [];
+    const libraries = [
+      { id: 'films', type: 'movie' },
+      { id: 'uhd', type: 'movie' },
+      { id: 'shows', type: 'series' },
+      { id: 'downloads', type: null, into: { movie: 'films', series: 'shows' } },
+      { id: 'other', type: null, into: { movie: 'uhd' } },
+    ] as never;
+    const api = {
+      list: () => Promise.resolve(libraries),
+      scan: (id: string) => {
+        scanned.push(id);
+        return Promise.resolve({ id: `job-${id}` });
+      },
+    };
+    expect(await detectPresent(api, 'other')).toBe(1);
+    expect(scanned).toEqual(['uhd']);
+    scanned.length = 0;
+    expect(await detectPresent(api, 'downloads')).toBe(2);
+    expect(scanned).toEqual(['films', 'shows']);
+    expect(await detectPresent(api, 'nowhere')).toBe(0);
+  });
+
   it('counts a library already being scanned: that scan is the one wanted', async () => {
     const count = await detectPresent({
       list: () => Promise.resolve([library('films', 'movie')]),

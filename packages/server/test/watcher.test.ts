@@ -45,6 +45,39 @@ async function setup(options: Partial<WatcherSettings> = {}) {
 }
 
 describe('FolderWatcher', () => {
+  it('looks at one arrival folder only when asked, and leaves the others for later', async () => {
+    const { watcher, submitted } = await setup();
+    const [one, two] = [await makeDir(), await makeDir()];
+    const libraryIds = new Map([
+      [one, 'one'],
+      [two, 'two'],
+    ]);
+    watcher.configure(undefined, { folders: [one, two], libraryIds, apply: false });
+    for (const folder of [one, two]) {
+      const file = join(folder, 'Dune.2021.mkv');
+      await put(file);
+      await age(file, 3600);
+    }
+
+    expect(await watcher.scan({ force: true, source: 'two' })).toEqual({
+      submitted: 1,
+      pending: 0,
+    });
+    expect(submitted.map(({ path }) => path)).toEqual([join(two, 'Dune.2021.mkv')]);
+    expect(await watcher.scan({ force: true, source: 'nowhere' })).toEqual({
+      submitted: 0,
+      pending: 0,
+    });
+    expect(await watcher.scan({ force: true, source: 'one' })).toEqual({
+      submitted: 1,
+      pending: 0,
+    });
+    expect(submitted.map(({ path }) => path)).toEqual([
+      join(two, 'Dune.2021.mkv'),
+      join(one, 'Dune.2021.mkv'),
+    ]);
+  });
+
   it('submits a release folder once, when every file has settled', async () => {
     const { folder, submitted, watcher } = await setup();
     const release = join(folder, 'Dune.2021.1080p');

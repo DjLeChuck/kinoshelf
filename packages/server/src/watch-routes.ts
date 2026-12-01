@@ -74,11 +74,12 @@ export function registerWatchRoutes(api: FastifyInstance, watcher: FolderWatcher
           'complete. A file still carrying a download suffix (`.part`, `.!qB`) is left alone. ' +
           'With `all`, starts over: every file is analysed again, except those a job is working ' +
           'on or that already wait in the arrivals (the libraries were emptied, say). ' +
-          'Arrival folders that are not watched are looked at too. ' +
+          'Arrival folders that are not watched are looked at too; `source`, the id of an arrival ' +
+          'folder, looks at that one alone. ' +
           '409 `watch.not-configured` when there is no arrival folder nor watched library.',
         body: {
           type: ['object', 'null'],
-          properties: { all: { type: 'boolean' } },
+          properties: { all: { type: 'boolean' }, source: { type: 'string' } },
           additionalProperties: false,
         },
         response: {
@@ -99,8 +100,12 @@ export function registerWatchRoutes(api: FastifyInstance, watcher: FolderWatcher
       if (!watcher.status().scannable) {
         throw new ApiError(409, 'watch.not-configured');
       }
-      const body = request.body as { all?: boolean } | null | undefined;
-      return await watcher.scan({ force: true, all: body?.all === true });
+      const body = request.body as { all?: boolean; source?: string } | null | undefined;
+      return await watcher.scan({
+        force: true,
+        all: body?.all === true,
+        ...(body?.source !== undefined && { source: body.source }),
+      });
     },
   );
 }
