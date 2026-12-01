@@ -178,9 +178,16 @@ One list for what Kinoshelf did:
   instance to add a rating, reads "NFO replaced", and undoing the batch puts the old file back);
 - a **job** is a line only while it has no batch: waiting, running, failed or cancelled, with its cause, the
   settings it ran with and **Send again**. A job that made a batch is folded into it.
-- Analyses that finished and moved nothing are hidden until you tick **Show every analysis**. They
+- Analyses that finished and moved nothing are hidden until you choose the **Analysis** type. They
   stay in the database until the daily purge (see [Retention](#retention)), but the journal is never
   purged: any batch stays undoable.
+
+Lines are grouped by day, under a header that folds. Each batch says what it did (“3 NFO · 2 images”)
+and carries a type: **Transfer**, **Metadata written** (files that were missing), **NFO rewritten**,
+**Images replaced** or **Tidy-up**. Narrow the list with the **Type** menu (its **Analysis** entry lists
+the jobs instead of the batches), the **Status** menu (done, undone, failed) and the **From** / **To**
+days. **Clear the filters** puts everything back. The filters are in the address, so a link opens the
+page already filtered.
 
 **Undo** shows what would be restored (a check first), then asks for confirmation, and runs in the
 background with a progress bar you can leave and come back to. A file moved or replaced since the

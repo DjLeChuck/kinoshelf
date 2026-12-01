@@ -434,7 +434,7 @@ the job: cause, frozen settings, "Send again"). A batch made by the CLI has no j
   journal narrows what it can (type, done/undone, period) so a page still reads only its own batches (not at all for
   `analysis`), and the rest (jobs, failed executions) is judged in memory. A batch type leaves the jobs out, and `analysis`
   leaves the batches out. The web keeps `type`, `status`, `from` and `to` (local days) in the address, groups the lines by
-  local day under headers that fold, and says what a batch did instead of a bare count. **Not built**: a search by work or file name (it means reading the files of the batches).
+  local day under headers that fold, and says what a batch did instead of a bare count. **Decided not to build**: a search by work or file name (it means reading the files of every batch, for little gain).
 - Nothing scans on its own: a job comes from a click (scan, `POST /api/jobs`), from the watcher (one per
   release found) or from `kinoshelf submit`.
 - The selected line is in the path (`/history/<id>`, a batch or a job id); `/jobs/:id` no longer exists.
