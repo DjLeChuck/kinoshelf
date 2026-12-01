@@ -37,7 +37,12 @@ read back after a restart). Docker's own log (`docker logs`) shows the same line
   `collections`, `maintenance`) and sometimes a job.
 - Filters: level, component, search text and period, all kept in the address, so a link opens the
   page already filtered.
-- The view follows the log live. Opening a line pauses it, and the page then counts the newer lines.
+- The page lists the newest lines, 25 at a time (**Lines per page**: 25, 50 or 100, also kept in the
+  address). When more lines match, the status says so (“25 of 1,240 matching lines”) and **Show older
+  lines** adds the next page under the list. The server keeps the last 5000 lines in memory; the
+  download holds everything the files keep.
+- The view follows the log live. Opening a line, or showing older lines, pauses it, and the page then
+  counts the newer lines.
 - **Download** the log as a file.
 - **Level**: `info` by default (or `KINOSHELF_LOG_LEVEL`). The page can raise it to `debug` at once,
   until the next restart: it is a way to find a problem, not a setting. A `debug` line exists only
