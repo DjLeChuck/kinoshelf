@@ -192,7 +192,7 @@ describe('GET /api/history, filters', () => {
   }
   const ids = (lines: Line[]): string[] => lines.map((line) => line.id);
 
-  it('says what a line did, and nothing for a job', async () => {
+  it('says what a line did, and calls a job an analysis', async () => {
     const h = await harness();
     journalBatches(h);
     await h.request('POST', '/api/jobs', { path: '/no/such/one' });
@@ -202,7 +202,10 @@ describe('GET /api/history, filters', () => {
       type: 'nfo',
       content: { transfers: 0, nfo: 1, images: 0, removed: 0 },
     });
-    expect(lines.find((line) => line.kind === 'job')).toMatchObject({ type: null, content: null });
+    expect(lines.find((line) => line.kind === 'job')).toMatchObject({
+      type: 'analysis',
+      content: null,
+    });
   });
 
   it('keeps one type, and leaves the jobs out', async () => {
@@ -311,7 +314,7 @@ describe('GET /api/history, jobs', () => {
     // Stored but not kicked: the analysis is done, its transfer is not.
     new ExecutionStore(h.database).create(analysed);
 
-    const line = (await view(h, '?all=true')).items.find((item) => item.id === analysed);
+    const line = (await view(h, '?type=analysis')).items.find((item) => item.id === analysed);
     expect(line).toMatchObject({ kind: 'job', status: 'queued' });
     const job = (await h.request('GET', `/api/jobs/${analysed}`)).json<{
       execution: { status: string; progress: unknown };
@@ -319,7 +322,7 @@ describe('GET /api/history, jobs', () => {
     expect(job.execution).toMatchObject({ status: 'queued', progress: null });
   });
 
-  it('hides a job that finished and moved nothing, unless asked for all', async () => {
+  it('hides a job that finished and moved nothing, unless asked for analyses', async () => {
     const h = await harness();
     const source = await makeDir();
     await put(join(source, 'Dune.2021.mkv'));
@@ -327,7 +330,7 @@ describe('GET /api/history, jobs', () => {
     await h.app.jobs.idle();
 
     expect(await view(h)).toEqual({ total: 0, items: [] });
-    const all = await view(h, '?all=true');
+    const all = await view(h, '?type=analysis');
     expect(all.total).toBe(1);
     expect(all.items[0]).toMatchObject({
       id: analysed,
@@ -337,6 +340,26 @@ describe('GET /api/history, jobs', () => {
     });
     // Hiding is a view: the job is still there.
     expect((await h.request('GET', `/api/jobs/${analysed}`)).statusCode).toBe(200);
+  });
+
+  it('lists the analyses, the ones that moved nothing too, and no batch', async () => {
+    const h = await harness();
+    await run(h);
+    const source = await makeDir();
+    await put(join(source, 'Dune.2021.mkv'));
+    const routine = await submit(h, source);
+    await submit(h, '/no/such/one');
+    await h.app.jobs.idle();
+
+    // The default view hides the routine one; asking for analyses lists it with the others.
+    expect((await list(h)).some((line) => line.id === routine)).toBe(false);
+    const analyses = await view(h, '?type=analysis');
+    expect(analyses.total).toBe(2);
+    expect(analyses.items.map((line) => [line.kind, line.type])).toEqual([
+      ['job', 'analysis'],
+      ['job', 'analysis'],
+    ]);
+    expect((await view(h, '?type=analysis&status=failed')).total).toBe(1);
   });
 
   it('counts the lines of the view and pages them together', async () => {

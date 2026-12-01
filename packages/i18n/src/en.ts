@@ -1624,9 +1624,9 @@ export const en = {
   'web.history.undo.progress.label': 'Undo progress',
   'web.history.undo.result':
     'Batch undone: {undone} restored, {skipped} left in place, {failed} failed.',
-  'web.history.show-all': 'Show every analysis',
-  'web.history.show-all.hint':
-    'Analyses that finished and moved nothing are kept, and only hidden by default.',
+  'web.history.analysis.hint':
+    'Includes the analyses that finished and moved nothing, which the default list hides.',
+  'web.history.type.analysis': 'Analysis',
   'web.history.kind.job': 'Analysis',
   'web.history.routine': 'nothing moved',
   'web.history.filters.label': 'Filter the history',

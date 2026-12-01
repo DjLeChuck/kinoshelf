@@ -82,15 +82,18 @@ export interface Activity {
    * organized library. It stays in the database and in `all`, but a default view leaves it out.
    */
   readonly routine: boolean;
-  /** A batch's `type`; `null` for a job, which is not one. */
-  readonly type: BatchType | null;
+  /** A batch's `type`, `analysis` for a job; `null` for a batch that failed before writing. */
+  readonly type: ActivityType | null;
   /** A batch's `content`, for a line that says what it did; `null` for a job. */
   readonly content: BatchContent | null;
 }
 
+/** A batch's type, or `analysis` for a job (a line that is no batch). */
+export type ActivityType = BatchType | 'analysis';
+
 /** Which lines of the history a read keeps. */
 export interface ActivityFilter {
-  readonly type?: BatchType;
+  readonly type?: ActivityType;
   readonly status?: Activity['status'];
   /** From this instant on (ISO 8601, included). */
   readonly since?: string;
@@ -124,7 +127,7 @@ export class History {
    * its own (its batch is its line, and says where it came from); `all` keeps the jobs that
    * finished without moving anything, which a default view hides.
    */
-  activity(options: { all: boolean; limit: number; offset: number } & ActivityFilter): {
+  activity(options: { limit: number; offset: number } & ActivityFilter): {
     total: number;
     items: Activity[];
   } {
@@ -149,15 +152,17 @@ export class History {
     // What the journal can narrow down by itself is asked of it, so the page still reads only its
     // own batches. A status it does not hold (a batch that failed before writing, a job) is not
     // among its batches at all, and one it holds but may override (running) is only in the newest.
+    // Analyses are jobs, which the journal does not hold: it is not asked at all.
+    const readsJournal = options.type !== 'analysis';
     const journalFilter: BatchFilter = {
-      ...(options.type !== undefined && { type: options.type }),
+      ...(options.type !== undefined && options.type !== 'analysis' && { type: options.type }),
       ...(options.since !== undefined && { since: options.since }),
       ...(options.until !== undefined && { until: options.until }),
       ...((options.status === 'done' || options.status === 'undone') && {
         undone: options.status === 'undone',
       }),
     };
-    const journaled = this.journal.batches(wanted, journalFilter);
+    const journaled = readsJournal ? this.journal.batches(wanted, journalFilter) : [];
     const lines = [
       ...this.batches(lookups, journaled).map((batch): Activity => ({
         id: batch.id,
@@ -189,18 +194,20 @@ export class History {
             modes: mode ? [mode] : [],
             error: job.error,
             routine: job.status === 'done' && !executed.has(job.id),
-            type: null,
+            type: 'analysis',
             content: null,
           };
         }),
     ]
-      .filter((line) => options.all || !line.routine)
+      // The default view leaves out the analyses that moved nothing; asking for analyses lists them.
+      .filter((line) => options.type === 'analysis' || !line.routine)
       .filter((line) => keeps(line, options))
       .sort((a, b) => b.at.localeCompare(a.at));
     // Batches left unread would all be listed (none is routine), so they only add to the count,
     // unless the status asked for is one a finished batch never has.
     const unread =
-      options.status === undefined || options.status === 'done' || options.status === 'undone'
+      readsJournal &&
+      (options.status === undefined || options.status === 'done' || options.status === 'undone')
         ? this.journal.countBatches(journalFilter) - journaled.length
         : 0;
     return {

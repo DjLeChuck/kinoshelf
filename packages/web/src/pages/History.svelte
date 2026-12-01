@@ -250,17 +250,9 @@
       {/if}
     </div>
 
-    <label class="all">
-      <input
-        type="checkbox"
-        checked={filters.all}
-        onchange={(event) => {
-          change({ all: event.currentTarget.checked });
-        }}
-      />
-      <span>{t('web.history.show-all')}</span>
-      <span class="muted">{t('web.history.show-all.hint')}</span>
-    </label>
+    {#if filters.type === 'analysis'}
+      <p class="muted">{t('web.history.analysis.hint')}</p>
+    {/if}
 
     {#if items.length === 0}
       <p class="card muted">
@@ -305,7 +297,9 @@
                           <span class="top">
                             <strong>
                               {formatTime(line.at, locale.value)}
-                              {#if line.type !== null}· {t(`web.history.type.${line.type}`)}{/if}
+                              {#if line.kind === 'batch' && line.type !== null}· {t(
+                                  `web.history.type.${line.type}`,
+                                )}{/if}
                             </strong>
                             <span class="chip {STATUS_CHIP[line.status]}"
                               >{t(`web.history.status.${line.status}`)}</span
@@ -433,13 +427,6 @@
 
   .chevron {
     width: 1em;
-  }
-
-  .all {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
   }
 
   .side {

@@ -68,7 +68,7 @@ test('keeps the routine analyses out of the list until asked', async ({ page, re
   const routine = page.getByRole('button', { name: /history-routine/ });
   await expect(routine).toHaveCount(0);
 
-  await page.getByLabel('Show every analysis').check();
+  await page.getByLabel('Type').selectOption('analysis');
   await expect(routine.first()).toBeVisible();
 });
 

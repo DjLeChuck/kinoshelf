@@ -418,7 +418,7 @@ the job: cause, frozen settings, "Send again"). A batch made by the CLI has no j
 
 - **Hidden is not deleted.** A job that finished and moved nothing (an analysis whose files wait in
   Arrivals, or sit in an organized library) is `routine`: left out of the default view, listed with
-  `?all=true` (the "Show every analysis" box), and still in the database until the daily purge
+  the **Analysis** type (`?type=analysis`), and still in the database until the daily purge
   (`purge.ts`) forgets it. The journal is never purged, so any batch stays undoable.
 - **An undo is a background task** (`undo-tasks.ts`, `UndoTasks`): `POST /api/batches/{id}/undo` (`{ dryRun? }`) answers 202
   with the task and `GET /api/batches/{id}/undo` gives `{ undo }`, the latest of the batch (`status` running/done/failed,
@@ -430,11 +430,11 @@ the job: cause, frozen settings, "Send again"). A batch made by the CLI has no j
 - **Reading a long list** (`BatchType`, `BatchFilter`, `history-filters.ts`): a batch has a `type`, the first that applies
   (`tidy`, `transfer`, `nfo` for an NFO replaced, `images` for an image replaced, else `metadata`), and a `content`
   (operations by sort), both computed by the journal in one `GROUP BY` (`SqliteJournal` and `MemoryJournal` hold the same
-  rule). `GET /api/history` takes `type`, `status`, `since` (included) and `until` (excluded); the journal narrows what it can
-  (type, done/undone, period) so a page still reads only its own batches, and the rest (jobs, failed executions) is judged in
-  memory. A type leaves the jobs out, since a job is no batch. The web keeps `type`, `status`, `from`, `to` (local days) and
-  `all` in the address, groups the lines by local day under headers that fold, and says what a batch did instead of a bare
-  count. **Not built**: a search by work or file name (it means reading the files of the batches).
+  rule); a job's type is `analysis`. `GET /api/history` takes `type`, `status`, `since` (included) and `until` (excluded); the
+  journal narrows what it can (type, done/undone, period) so a page still reads only its own batches (not at all for
+  `analysis`), and the rest (jobs, failed executions) is judged in memory. A batch type leaves the jobs out, and `analysis`
+  leaves the batches out. The web keeps `type`, `status`, `from` and `to` (local days) in the address, groups the lines by
+  local day under headers that fold, and says what a batch did instead of a bare count. **Not built**: a search by work or file name (it means reading the files of the batches).
 - Nothing scans on its own: a job comes from a click (scan, `POST /api/jobs`), from the watcher (one per
   release found) or from `kinoshelf submit`.
 - The selected line is in the path (`/history/<id>`, a batch or a job id); `/jobs/:id` no longer exists.

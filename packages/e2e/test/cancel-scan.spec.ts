@@ -42,6 +42,6 @@ test('cancels a running scan: the library is untouched and the History says canc
 
   // The History lists it as cancelled, not failed.
   await navLink(page, 'History').click();
-  await page.getByLabel('Show every analysis').check();
+  await page.getByLabel('Type').selectOption('analysis');
   await expect(page.getByText('Cancelled').first()).toBeVisible();
 });

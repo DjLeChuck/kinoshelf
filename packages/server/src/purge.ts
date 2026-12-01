@@ -57,7 +57,7 @@ const FORGOTTEN_JOBS = `
 
 /**
  * A replaced scan that never transferred anything, whatever its age: the history only lists it
- * under "Show every analysis", and it made no batch whose detail would lose it.
+ * under the "Analysis" type, and it made no batch whose detail would lose it.
  */
 const REPLACED_SCANS = `
   SELECT j.id FROM jobs j

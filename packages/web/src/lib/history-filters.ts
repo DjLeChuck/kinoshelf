@@ -1,27 +1,26 @@
 import type { Locale } from '@kinoshelf/i18n';
 import { oneOf } from './routes.js';
-import type { Activity, BatchContent, BatchType } from './history.js';
+import type { Activity, ActivityType, BatchContent } from './history.js';
 
-export const HISTORY_TYPES: readonly BatchType[] = [
+export const HISTORY_TYPES: readonly ActivityType[] = [
   'transfer',
   'metadata',
   'nfo',
   'images',
   'tidy',
+  'analysis',
 ];
 /** The states a line can be told apart by; a waiting or running one passes, and is never a filter. */
 export const HISTORY_STATUSES = ['done', 'undone', 'failed'] as const;
 export type HistoryStatus = (typeof HISTORY_STATUSES)[number];
 
-/** The filters of the History, as they live in the address (`?type=&status=&from=&to=&all=`). */
+/** The filters of the History, as they live in the address (`?type=&status=&from=&to=`). */
 export interface HistoryFilters {
-  readonly type: BatchType | undefined;
+  readonly type: ActivityType | undefined;
   readonly status: HistoryStatus | undefined;
   /** A calendar day (`2026-11-01`), in the browser's time zone. */
   readonly from: string | undefined;
   readonly to: string | undefined;
-  /** The analyses that moved nothing, which the default view hides. */
-  readonly all: boolean;
 }
 
 /** A real calendar day, not just a string shaped like one (`2026-02-31`). */
@@ -43,7 +42,6 @@ export function filtersFromQuery(query: URLSearchParams): HistoryFilters {
     status: oneOf(query.get('status'), HISTORY_STATUSES),
     from: dayOf(query.get('from')),
     to: dayOf(query.get('to')),
-    all: query.get('all') === 'true',
   };
 }
 
@@ -56,11 +54,10 @@ export function filtersToParams(
     ...('status' in change && { status: change.status }),
     ...('from' in change && { from: change.from }),
     ...('to' in change && { to: change.to }),
-    ...('all' in change && { all: change.all ? 'true' : undefined }),
   };
 }
 
-/** How many filters narrow the list; the analyses shown are a view, not a narrowing. */
+/** How many filters narrow the list. */
 export const activeFilters = (filters: HistoryFilters): number =>
   [filters.type, filters.status, filters.from, filters.to].filter((value) => value !== undefined)
     .length;
@@ -79,7 +76,6 @@ export function historyQuery(filters: HistoryFilters, limit: number, offset: num
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
-    all: String(filters.all),
   });
   if (filters.type !== undefined) {
     params.set('type', filters.type);

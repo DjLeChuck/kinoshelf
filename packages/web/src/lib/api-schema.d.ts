@@ -10489,15 +10489,14 @@ export interface paths {
         };
         /**
          * Batches and jobs in one list, newest first
-         * @description A batch is a line of its own (the CLI makes some too, without a job); a job is one only when it has no batch yet: still waiting, running, or failed. A job that finished and moved nothing is `routine`: left out unless `all` is set, and never deleted by that. `type` keeps the batches of that type (a job has none, so it leaves jobs out), `status` the lines in that state, `since` (included) and `until` (excluded) the lines made in a period.
+         * @description A batch is a line of its own (the CLI makes some too, without a job); a job is one only when it has no batch yet: still waiting, running, or failed. A job that finished and moved nothing is `routine`: left out unless `type` is `analysis`, and never deleted by that. `type` keeps the batches of that type, or the jobs for `analysis`, `status` the lines in that state, `since` (included) and `until` (excluded) the lines made in a period.
          */
         get: {
             parameters: {
                 query?: {
                     limit?: number;
                     offset?: number;
-                    all?: boolean;
-                    type?: "transfer" | "metadata" | "nfo" | "images" | "tidy";
+                    type?: "transfer" | "metadata" | "nfo" | "images" | "tidy" | "analysis";
                     status?: "queued" | "running" | "done" | "undone" | "failed" | "cancelled";
                     since?: string;
                     until?: string;
@@ -10540,10 +10539,10 @@ export interface paths {
                                 /** @description A job that finished and moved nothing: only listed with `all`, never deleted by it. */
                                 routine: boolean;
                                 /**
-                                 * @description What a batch mostly did, the first that applies: `tidy`, `transfer`, `nfo` (an NFO rewritten), `images` (an image replaced), `metadata` (files that were missing written). `null` for a job, and for a batch that failed before writing anything.
+                                 * @description What a batch mostly did, the first that applies: `tidy`, `transfer`, `nfo` (an NFO rewritten), `images` (an image replaced), `metadata` (files that were missing written). `analysis` for a job, `null` for a batch that failed before writing anything.
                                  * @enum {string|null}
                                  */
-                                type: "transfer" | "metadata" | "nfo" | "images" | "tidy" | null;
+                                type: "transfer" | "metadata" | "nfo" | "images" | "tidy" | "analysis" | null;
                                 /** @description How many operations of each sort a batch holds; `null` as `type` is. */
                                 content: {
                                     transfers: number;

@@ -508,12 +508,12 @@ export const activitySchema = {
     },
     type: {
       type: 'string',
-      enum: [...BATCH_TYPES],
+      enum: [...BATCH_TYPES, 'analysis'],
       nullable: true,
       description:
         'What a batch mostly did, the first that applies: `tidy`, `transfer`, `nfo` (an NFO ' +
         'rewritten), `images` (an image replaced), `metadata` (files that were missing written). ' +
-        '`null` for a job, and for a batch that failed before writing anything.',
+        '`analysis` for a job, `null` for a batch that failed before writing anything.',
     },
     content: {
       type: 'object',

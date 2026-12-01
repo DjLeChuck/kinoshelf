@@ -12,6 +12,9 @@ export type { Mode };
 /** What a batch mostly did (`GET /api/history`'s `type`). */
 export type BatchType = 'transfer' | 'metadata' | 'nfo' | 'images' | 'tidy';
 
+/** A line's type: a batch's, or `analysis` for a job. */
+export type ActivityType = BatchType | 'analysis';
+
 /** How many operations of each sort a batch holds. */
 export interface BatchContent {
   readonly transfers: number;
@@ -34,8 +37,8 @@ export interface Activity {
   readonly error: ErrorBody | null;
   /** A job that finished and moved nothing: only listed when asked for. */
   readonly routine: boolean;
-  /** `null` for a job, and for a batch that failed before writing anything. */
-  readonly type: BatchType | null;
+  /** `null` for a batch that failed before writing anything. */
+  readonly type: ActivityType | null;
   readonly content: BatchContent | null;
 }
 

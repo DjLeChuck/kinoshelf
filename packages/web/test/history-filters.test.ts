@@ -31,17 +31,15 @@ const none = filtersFromQuery(new URLSearchParams());
 describe('history filters in the address', () => {
   it('reads what it knows and drops the rest', () => {
     const filters = filtersFromQuery(
-      new URLSearchParams('type=nfo&status=undone&from=2026-11-01&to=2026-02-31&all=true'),
+      new URLSearchParams('type=analysis&status=undone&from=2026-11-01&to=2026-02-31&all=true'),
     );
     expect(filters).toEqual({
-      type: 'nfo',
+      type: 'analysis',
       status: 'undone',
       from: '2026-11-01',
       to: undefined,
-      all: true,
     });
     expect(filtersFromQuery(new URLSearchParams('type=nope&status=running'))).toEqual(none);
-    expect(none.all).toBe(false);
   });
 
   it('only accepts a real day', () => {
@@ -52,26 +50,23 @@ describe('history filters in the address', () => {
   });
 
   it('writes a change as parameters, a default being no parameter', () => {
-    expect(filtersToParams({ type: undefined, all: false })).toEqual({
-      type: undefined,
-      all: undefined,
-    });
-    expect(filtersToParams({ status: 'failed', all: true })).toEqual({
+    expect(filtersToParams({ type: undefined })).toEqual({ type: undefined });
+    expect(filtersToParams({ status: 'failed', from: '2026-11-01' })).toEqual({
       status: 'failed',
-      all: 'true',
+      from: '2026-11-01',
     });
     expect(filtersToParams({})).toEqual({});
   });
 
-  it('counts the filters that narrow, not the view of the analyses', () => {
-    expect(activeFilters({ ...none, all: true })).toBe(0);
+  it('counts the filters that narrow', () => {
+    expect(activeFilters(none)).toBe(0);
     expect(activeFilters({ ...none, type: 'tidy', from: '2026-11-01' })).toBe(2);
   });
 });
 
 describe('historyQuery', () => {
   it('asks only for what is set', () => {
-    expect(historyQuery(none, 50, 0)).toBe('limit=50&offset=0&all=false');
+    expect(historyQuery(none, 50, 0)).toBe('limit=50&offset=0');
   });
 
   it('turns the days into the instants of the local midnights, the last day included', () => {

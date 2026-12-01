@@ -1679,9 +1679,9 @@ export const fr: Record<keyof typeof en, string> = {
   'web.history.undo.progress.label': 'Avancement de l’annulation',
   'web.history.undo.result':
     'Lot annulé : {undone, plural, one {# restauré} other {# restaurés}}, {skipped, plural, one {# laissé} other {# laissés}} en place, {failed} en échec.',
-  'web.history.show-all': 'Afficher toutes les analyses',
-  'web.history.show-all.hint':
-    'Les analyses terminées qui n’ont rien déplacé sont conservées, seulement masquées par défaut.',
+  'web.history.analysis.hint':
+    'Comprend les analyses terminées qui n’ont rien déplacé, que la liste par défaut masque.',
+  'web.history.type.analysis': 'Analyse',
   'web.history.kind.job': 'Analyse',
   'web.history.routine': 'rien de déplacé',
   'web.history.filters.label': 'Filtrer l’historique',
