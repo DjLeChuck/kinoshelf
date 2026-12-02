@@ -56,10 +56,14 @@ const codeOf = async (path: string) =>
   );
 
 describe('fetchImage', () => {
-  it('returns the bytes, following a redirect, without credentials', async () => {
-    expect([...(await fetchImage(`${base}/redirect`))]).toEqual([9, 8]);
+  it('returns the bytes, without credentials', async () => {
+    expect([...(await fetchImage(`${base}/ok`))]).toEqual([9, 8]);
     expect(seenHeaders['authorization']).toBeUndefined();
     expect(seenHeaders['cookie']).toBeUndefined();
+  });
+
+  it('does not follow a redirection, which could lead anywhere', async () => {
+    expect(await codeOf('/redirect')).toBe('execute.download-failed');
   });
 
   it('refuses a non-2xx, a non-image and a body over 20 MB', async () => {

@@ -8,7 +8,7 @@ const TIMEOUT_MS = 30_000;
 export type ImageFetcher = (url: string) => Promise<Uint8Array>;
 
 /**
- * Downloads an image with the global `fetch`: redirects followed, a 2xx and an `image/*`
+ * Downloads an image with the global `fetch`: no redirection (an image address is a provider's own, and a redirect could lead anywhere), a 2xx and an `image/*`
  * content type required, a body over {@link MAX_IMAGE_BYTES} refused (read as a stream, so an
  * endless body is cut instead of filling the memory). `credentials: 'omit'` and no headers of ours:
  * a URL from a provider must never receive a key.
@@ -17,7 +17,7 @@ export const fetchImage: ImageFetcher = async (url) => {
   let response: Response;
   try {
     response = await fetch(url, {
-      redirect: 'follow',
+      redirect: 'error',
       credentials: 'omit',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
