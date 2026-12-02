@@ -8,7 +8,11 @@ export interface Received {
   readonly body: string;
 }
 
-export type Handler = (request: Received) => { status?: number; body?: string };
+export type Handler = (request: Received) => {
+  status?: number;
+  body?: string;
+  headers?: Record<string, string>;
+};
 
 const servers: Server[] = [];
 
@@ -29,7 +33,7 @@ export async function fakeServer(
       };
       received.push(entry);
       const answer = handler(entry);
-      response.writeHead(answer.status ?? 200);
+      response.writeHead(answer.status ?? 200, answer.headers);
       response.end(answer.body ?? '');
     });
   });

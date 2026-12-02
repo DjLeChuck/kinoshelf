@@ -384,6 +384,18 @@ export const en = {
     'The TMDB key is set by TMDB_API_KEY, which takes precedence over config.yaml. Change or remove the variable instead.',
   'error.settings.oidc-from-env':
     'Single sign-on is set by the KINOSHELF_OIDC_* variables, which take precedence over config.yaml. Change or remove the variables instead.',
+  'error.auth.oidc-claim-missing':
+    'The provider did not send “{claim}”, which names you here. Check the claim set in the settings.',
+  'error.auth.oidc-expired': 'This sign-in took too long or was already used. Start it again.',
+  'error.auth.oidc-failed':
+    'The provider’s answer could not be verified. If it keeps happening, check that this server’s clock is right.',
+  'error.auth.oidc-insecure-issuer':
+    'The provider’s address ({host}) is plain HTTP and not a local one. Use HTTPS.',
+  'error.auth.oidc-not-configured': 'Single sign-on is not set up.',
+  'error.auth.oidc-not-linked':
+    'This account at the provider is not linked to Kinoshelf. Sign in with the API key, then link it in the settings.',
+  'error.auth.oidc-provider-error': 'The provider refused the sign-in ({error}).',
+  'error.auth.oidc-unreachable': 'The provider cannot be reached ({detail}).',
   'error.plex.not-signed-in': 'Plex no longer accepts this sign-in. Sign in again.',
   'error.plex.pin-unknown': 'This Plex sign-in is no longer valid. Start it again.',
   'error.plex.unreachable': 'plex.tv cannot be reached ({detail}). Try again in a moment.',

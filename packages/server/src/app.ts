@@ -44,6 +44,8 @@ import { registerCollectionRoutes } from './collection-routes.js';
 import { SendTasks } from './collection-tasks.js';
 import { CollectionEditor, CollectionStore, hasCollections } from './collections.js';
 import { DuplicateFinder } from './duplicates.js';
+import { OidcClient } from './oidc.js';
+import { oidcSettings } from './oidc-config.js';
 import { Reevaluation } from './reevaluation.js';
 import { createProcessor, type ProcessorDeps } from './processor.js';
 import { forgetReplacedScans, purgeHistory, type LibraryScan } from './purge.js';
@@ -107,6 +109,8 @@ declare module 'fastify' {
     reevaluation: Reevaluation;
     /** The folder watcher; tests await `watcher.idle()`. */
     watcher: FolderWatcher;
+    /** Sign-in through an identity provider; reads the settings at each use. */
+    oidc: OidcClient;
   }
 }
 
@@ -484,9 +488,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       events.emit('health');
     },
   });
+  const oidc = new OidcClient({
+    config: () => oidcSettings(configStore.config, options.env).config,
+    env: options.env,
+  });
   // What the settings change (a library, Plex) may change the verdict at once.
   events.subscribe((topic) => {
     if (topic === 'settings') {
+      oidc.invalidate();
       void health.check();
       refreshImdb();
     }
@@ -498,6 +507,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.decorate('reevaluation', reevaluation);
   app.decorate('watcher', watcher);
   app.decorate('notifier', notifier);
+  app.decorate('oidc', oidc);
 
   let purgeTimer: NodeJS.Timeout | undefined;
   let collectionTimer: NodeJS.Timeout | undefined;

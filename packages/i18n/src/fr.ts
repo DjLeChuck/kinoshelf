@@ -406,6 +406,19 @@ export const fr: Record<keyof typeof en, string> = {
     'La clé TMDB est définie par TMDB_API_KEY, qui l’emporte sur config.yaml. Modifiez ou retirez plutôt la variable.',
   'error.settings.oidc-from-env':
     'La connexion unique est définie par les variables KINOSHELF_OIDC_*, qui l’emportent sur config.yaml. Modifiez ou retirez plutôt les variables.',
+  'error.auth.oidc-claim-missing':
+    'Le fournisseur n’a pas envoyé « {claim} », qui vous désigne ici. Vérifiez le claim choisi dans les réglages.',
+  'error.auth.oidc-expired':
+    'Cette connexion a pris trop de temps ou a déjà servi. Recommencez-la.',
+  'error.auth.oidc-failed':
+    'La réponse du fournisseur n’a pas pu être vérifiée. Si cela persiste, vérifiez l’heure de ce serveur.',
+  'error.auth.oidc-insecure-issuer':
+    'L’adresse du fournisseur ({host}) est en HTTP simple et n’est pas locale. Utilisez HTTPS.',
+  'error.auth.oidc-not-configured': 'La connexion unique n’est pas configurée.',
+  'error.auth.oidc-not-linked':
+    'Ce compte du fournisseur n’est pas lié à Kinoshelf. Connectez-vous avec la clé d’API, puis liez-le dans les réglages.',
+  'error.auth.oidc-provider-error': 'Le fournisseur a refusé la connexion ({error}).',
+  'error.auth.oidc-unreachable': 'Le fournisseur est injoignable ({detail}).',
   'error.plex.not-signed-in': 'Plex n’accepte plus cette connexion. Reconnectez-vous.',
   'error.plex.pin-unknown': 'Cette connexion à Plex n’est plus valide. Recommencez-la.',
   'error.plex.unreachable': 'plex.tv est injoignable ({detail}). Réessayez dans un instant.',

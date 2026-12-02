@@ -25,6 +25,14 @@ export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];
 /** Codes the REST API answers with, which the web UI turns into text. */
 export const API_ERROR_CODES = [
   'auth.not-configured',
+  'auth.oidc-claim-missing',
+  'auth.oidc-expired',
+  'auth.oidc-failed',
+  'auth.oidc-insecure-issuer',
+  'auth.oidc-not-configured',
+  'auth.oidc-not-linked',
+  'auth.oidc-provider-error',
+  'auth.oidc-unreachable',
   'auth.too-many-attempts',
   'auth.unauthorized',
   'batch.already-undone',
