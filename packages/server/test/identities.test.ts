@@ -30,6 +30,19 @@ describe('identities', () => {
     expect(linkedAccount(database, { ...ME, claim: 'email' })).toBeUndefined();
   });
 
+  it('keeps the previous link when the new identity belongs to another account', () => {
+    const database = fresh();
+    database.prepare("INSERT INTO accounts (id, created_at) VALUES (2, 'now')").run();
+    linkIdentity(database, 2, { ...ME, value: 'taken' });
+    linkIdentity(database, 1, ME);
+    expect(() => {
+      linkIdentity(database, 1, { ...ME, value: 'taken' });
+    }).toThrow();
+    // The failed link did not take the owner's own away.
+    expect(identityOf(database, 1)).toMatchObject({ value: 'vincent' });
+    expect(linkedAccount(database, ME)).toEqual({ accountId: 1, subjectMatches: true });
+  });
+
   it('tells a name that now belongs to another subject', () => {
     const database = fresh();
     linkIdentity(database, 1, ME);

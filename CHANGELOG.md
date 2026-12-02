@@ -57,6 +57,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- Linking your account to an identity another account already holds no longer removes the link you had: the
+  change is made as a whole or not at all.
 - Single sign-on over plain `http` now needs a private or loopback IP address (or a name, or a host you listed in
   `KINOSHELF_ALLOWED_HOSTS`): a public IP address in `http` is refused, since the sign-in would cross the internet in
   clear. Use HTTPS for a provider on the internet.

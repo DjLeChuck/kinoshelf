@@ -84,19 +84,23 @@ export function linkIdentity(
   identity: Identity,
   now = new Date(),
 ): void {
-  database.prepare('DELETE FROM account_identities WHERE account_id = ?').run(accountId);
-  database
-    .prepare(
-      'INSERT INTO account_identities (account_id, issuer, claim, value, subject, linked_at) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .run(
-      accountId,
-      identity.issuer,
-      identity.claim,
-      identity.value,
-      identity.subject,
-      now.toISOString(),
-    );
+  // One transaction: an identity held by another account makes the insert fail, and the link the
+  // owner had must not have been deleted on the way.
+  database.transaction(() => {
+    database.prepare('DELETE FROM account_identities WHERE account_id = ?').run(accountId);
+    database
+      .prepare(
+        'INSERT INTO account_identities (account_id, issuer, claim, value, subject, linked_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        accountId,
+        identity.issuer,
+        identity.claim,
+        identity.value,
+        identity.subject,
+        now.toISOString(),
+      );
+  })();
 }
 
 /** Cuts the link and ends the sessions it opened, the caller's own included if it came through the provider. */
