@@ -61,6 +61,62 @@ describe('ImdbRatings', () => {
     await ratings.refresh();
     expect(ratings.task()?.status).toBe('failed');
   });
+
+  it('fails, and keeps yesterday’s ratings, when the connection is cut mid-download', async () => {
+    const db = new Database(':memory:');
+    await new ImdbRatings(db, { fetch: served(FILE) }).refresh();
+    const cut: typeof fetch = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(FILE.subarray(0, 20));
+              controller.error(new Error('connection reset'));
+            },
+          }),
+        ),
+      );
+    const failing = new ImdbRatings(db, { fetch: cut });
+    await failing.refresh();
+    expect(failing.task()).toMatchObject({ status: 'failed' });
+    expect(failing.rating('tt1160419')).toEqual({ value: 8, votes: 900000 });
+    // Not left "running": a later refresh is allowed.
+    await failing.refresh();
+    expect(failing.task()?.status).toBe('failed');
+  });
+
+  it('refuses a download, or a gzip bomb, larger than the dataset can be', async () => {
+    const big = gzipSync(
+      `tconst\taverageRating\tnumVotes\n${'tt0000001\t5.7\t2100\n'.repeat(5000)}`,
+    );
+    const tooBigDownload = new ImdbRatings(new Database(':memory:'), {
+      fetch: served(big),
+      maxCompressed: 100,
+    });
+    await tooBigDownload.refresh();
+    expect(tooBigDownload.task()).toMatchObject({ status: 'failed' });
+
+    const bomb = new ImdbRatings(new Database(':memory:'), {
+      fetch: served(big),
+      maxExpanded: 1000,
+    });
+    await bomb.refresh();
+    expect(bomb.task()).toMatchObject({ status: 'failed' });
+  });
+
+  it('never follows a redirection, and skips an id no dataset would hold', async () => {
+    let redirect: RequestInit['redirect'];
+    const spy: typeof fetch = (_url, init) => {
+      redirect = init?.redirect;
+      return served(
+        gzipSync(`tconst\taverageRating\tnumVotes\ntt1\t5\t1\ntt${'9'.repeat(40)}\t5\t1\n`),
+      )(_url, init);
+    };
+    const ratings = new ImdbRatings(new Database(':memory:'), { fetch: spy });
+    await ratings.refresh();
+    expect(redirect).toBe('error');
+    expect(ratings.task()?.done).toBe(1);
+  });
 });
 
 describe('ImdbRatings tables', () => {

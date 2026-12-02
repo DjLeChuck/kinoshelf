@@ -137,7 +137,8 @@ welcome; `imdbRatings` in `config.yaml`) adds IMDb's beside it (`<rating name="i
 count), TMDB's staying the default one. It is **off by default, and nothing is downloaded while it is**:
 ticked, Kinoshelf fetches IMDb's public ratings file, which IMDb offers for personal, non-commercial
 use, at most once a day, and keeps it in its own database (never shipped in the image or the binary).
-The download shows in the activity panel; a work the file does not know gets no IMDb rating.
+The download shows in the activity panel; a work the file does not know gets no IMDb rating. A download
+that fails or is cut (or a file far larger than IMDb's) keeps yesterday's ratings, and is tried again later.
 
 An NFO that already exists is never rewritten by a refresh, so only the ones written from then on carry
 the rating. To add it to the others:

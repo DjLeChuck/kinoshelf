@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline';
-import { Readable } from 'node:stream';
+import { pipeline, Readable, Transform } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import type { Database, MetadataProvider, Rating } from '@kinoshelf/core';
 import type { MatchFailure } from './matches.js';
@@ -14,6 +14,22 @@ const MAX_AGE_MS = 24 * 3_600_000;
 const RETRY_MS = 10 * 60_000;
 /** Rows written per transaction: the event loop gets its turn between two. */
 const BATCH = 20_000;
+/** The file weighs about 8 MB and holds about 30 MB: far above, it is not the file (or a bomb). */
+const MAX_COMPRESSED = 64_000_000;
+const MAX_EXPANDED = 256_000_000;
+/** A real id is `tt` and a few digits. */
+const MAX_ID_LENGTH = 16;
+
+/** Passes the bytes along and fails the stream once more than `limit` went through. */
+const capped = (limit: number, what: string): Transform => {
+  let seen = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      seen += chunk.length;
+      done(seen > limit ? new Error(`The IMDb ratings file is too large (${what})`) : null, chunk);
+    },
+  });
+};
 
 export interface ImdbTask {
   status: 'running' | 'done' | 'failed';
@@ -55,6 +71,8 @@ export class ImdbRatings {
       fetch?: typeof fetch;
       now?: () => number;
       url?: string;
+      maxCompressed?: number;
+      maxExpanded?: number;
     } = {},
   ) {
     // Disposable, and the shape changed before release: a table of an older shape is forgotten
@@ -201,7 +219,8 @@ export class ImdbRatings {
 
   private async load(task: ImdbTask): Promise<void> {
     const response = await (this.options.fetch ?? fetch)(this.options.url ?? IMDB_RATINGS_URL, {
-      redirect: 'follow',
+      // A redirection is not expected from a fixed address: never follow one.
+      redirect: 'error',
       signal: AbortSignal.timeout(10 * 60_000),
     });
     if (!response.ok || response.body === null) {
@@ -222,35 +241,51 @@ export class ImdbRatings {
       }
     });
 
-    const lines = createInterface({
-      input: Readable.fromWeb(response.body as never).pipe(createGunzip()),
-      crlfDelay: Infinity,
-    });
+    // `pipeline`, not `pipe`: an error anywhere (a connection cut, a corrupt gzip, a limit) reaches
+    // the reader below and destroys every stage, the download included.
+    const input = pipeline(
+      Readable.fromWeb(response.body as never),
+      capped(this.options.maxCompressed ?? MAX_COMPRESSED, 'download'),
+      createGunzip(),
+      capped(this.options.maxExpanded ?? MAX_EXPANDED, 'expanded'),
+      () => undefined,
+    );
+    const lines = createInterface({ input, crlfDelay: Infinity });
     let rows: [string, number, number][] = [];
     let header = true;
-    for await (const line of lines) {
-      if (header) {
-        header = false;
-        if (!line.startsWith('tconst\t')) {
-          throw new Error('Unexpected IMDb ratings file');
+    try {
+      for await (const line of lines) {
+        if (header) {
+          header = false;
+          if (!line.startsWith('tconst\t')) {
+            throw new Error('Unexpected IMDb ratings file');
+          }
+          continue;
         }
-        continue;
+        const [id, average, votes] = line.split('\t');
+        const value = Number(average);
+        const count = Number(votes);
+        if (
+          !id?.startsWith('tt') ||
+          id.length > MAX_ID_LENGTH ||
+          !Number.isFinite(value) ||
+          !Number.isFinite(count)
+        ) {
+          continue;
+        }
+        rows.push([id, value, count]);
+        if (rows.length >= BATCH) {
+          write(rows);
+          task.done += rows.length;
+          rows = [];
+          this.onChange?.();
+          // The rows are written synchronously: let a request be answered in between.
+          await new Promise((resolve) => setImmediate(resolve));
+        }
       }
-      const [id, average, votes] = line.split('\t');
-      const value = Number(average);
-      const count = Number(votes);
-      if (!id?.startsWith('tt') || !Number.isFinite(value) || !Number.isFinite(count)) {
-        continue;
-      }
-      rows.push([id, value, count]);
-      if (rows.length >= BATCH) {
-        write(rows);
-        task.done += rows.length;
-        rows = [];
-        this.onChange?.();
-        // The rows are written synchronously: let a request be answered in between.
-        await new Promise((resolve) => setImmediate(resolve));
-      }
+    } finally {
+      // Leaving early (a wrong header, a limit) must not leave the download open.
+      input.destroy();
     }
     write(rows);
     task.done += rows.length;
