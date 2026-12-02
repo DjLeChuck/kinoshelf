@@ -309,7 +309,7 @@ badge before it is built.
   keeps the last 5000 lines in memory (what the page lists) and writes `<config>/logs/kinoshelf.log`, rotated at
   10 MB with 3 files kept, read back at start so a restart does not empty the page; `main.ts` also echoes each
   line to stdout (`docker logs`). A line carries a `component` (`server` by default, else named by the code that
-  logs it: `http`, `scan`, `transfer`, `watcher`, `tmdb`, `notify`, `collections`, `maintenance`; `app.log.child({ component })`) and optionally a
+  logs it: `http`, `scan`, `transfer`, `watcher`, `tmdb`, `notify`, `collections`, `maintenance`, `auth`; `app.log.child({ component })`) and optionally a
   `job`. A request is one `http` line at `debug` (never the reads of `/api/logs` or `/api/events`).
 - **Secrets are wiped when a line is written** (`scrub`): the values the settings and the environment hold (TMDB,
   API, Plex and Jellyfin keys, webhook addresses and headers, read at each line since the settings change) and the
@@ -390,6 +390,47 @@ severity }`, `area` being its card and `code` translated by the web (`web.health
   task.
 - **Decided not to build**: a "connection lost" banner on the logs (the event stream does not tell the page it is down). A
   dropped stream reconnects by itself and every view reloads on `ready`; it is not worth an indicator of its own.
+
+## Sign-in (OIDC)
+
+The web UI can sign in through an OpenID Connect provider (`oidc-config.ts`, `oidc.ts`, `oidc-routes.ts`,
+`identities.ts`; `SettingsSignIn.svelte`, `lib/sso.ts`; the user guide is `docs/10-single-sign-on.md`). The API key stays
+and works everywhere; **only the one identity linked to the owner's account opens a session**.
+
+- **Accounts are one line** (`accounts`, migration `server:006`): the owner is id 1 (`OWNER_ACCOUNT_ID`), made by the
+  migration even on a new base. A session says whose it is and how it was opened (`account_id`, `method` `key` | `oidc`,
+  `sessionOf`). `setApiKey` still empties `sessions`, so replacing the key signs the OIDC sessions out too.
+- **An identity is the issuer, a claim and its value, never `sub`** (`account_identities`, one per account for now):
+  the owner can read it, and the claim (`usernameClaim`, `preferred_username` by default) is theirs to choose. Changing the
+  issuer or the claim, or removing the block, drops the links (`dropStaleIdentities`, `unlinkAll`).
+- **The link travels in the transaction, not in the cookie.** The provider's redirect back is a cross-site navigation, so
+  the `Strict` session cookie is not sent to `/callback`: `start` reads the session (same origin) and keeps `accountId` in
+  the transaction (`OidcTransactions`, in memory, 10 min, 100 at most, one use per `state`); `callback` trusts only the
+  `state` and the `kinoshelf_oidc` cookie (`Lax`, `Path=/api/auth/oidc`, cleared as soon as the callback ran). The session
+  cookie it then sets stays `Strict` and follows the page's own requests (an e2e writes after the redirect to prove it).
+- **`start` and `callback` are navigations**: they never answer JSON, a refusal is a 303 back to the page with
+  `?signin-error=<code>` (or `?sso-error=` for a link) and `…-detail`, translated by the web from a **list of known codes**
+  (`ssoErrorOf`: an address is anyone's to write). They are public and outside `sameOrigin`; the `state` is the protection.
+  `return` is a path of this server only (`safeReturn`), or `/`: anything else is an open redirect.
+- **The block is all file or all environment** (`oidcSettings`): `KINOSHELF_OIDC_ISSUER` set means every field comes from
+  `KINOSHELF_OIDC_*`, read-only in the Settings, 409 `settings.oidc-from-env`. An incomplete block (no secret) is not
+  usable. `KINOSHELF_PUBLIC_URL` (`http(s)://host[:port]`, checked at start) gives the address the redirect URI and the
+  cookie's `Secure` follow, else `request.protocol://request.host` (so `KINOSHELF_TRUST_PROXY` matters). It is frozen in
+  the transaction and reused when the code is traded.
+- **`openid-client` (v6) and `jose` are the exception to "no dependency"**: verifying tokens is not written by hand.
+  `openid-client` does not check the **signature** of an ID token received from the token endpoint (the specification
+  lets TLS stand in), and an issuer on a local network may be plain `http`, so `OidcClient.verifySignature` checks it
+  with `jose` against the published keys; a token signed with the client secret (`HS*`) is refused (Authentik needs a
+  signing key chosen). A test signs with a key the provider does not list.
+- **Never a token or a `code` in a log.** The callback's address holds the `code`: the `http` line writes the path
+  only and Fastify logs no request; never log `request.url` or `request.query` there. The client secret is in `secrets`
+  (`oidcSecrets`). A refused sign-in is a `warn` under `auth` (`ip`, `issuer`, the name) and counts in the `AttemptLimiter`
+  like a wrong key; the cause of a failed verification (a clock out of step looks like an expired token) is in that line.
+- The server's tests use `test/fake-oidc.ts` (breakable one check at a time: audience, nonce, expiry, another key,
+  claims only in user-info, `error=`), the e2e a smaller copy in `e2e/stack.mjs`.
+- **Not built**: signing out at the provider, several accounts or passwords (#18), public clients, an identity header
+  from a proxy. **Not checked** on a real Pocket ID, Tinyauth, Authelia or Authentik yet: `docs/10-single-sign-on.md`
+  says so until it is.
 
 ## Activity
 

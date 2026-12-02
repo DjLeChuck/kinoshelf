@@ -8,6 +8,14 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- You can sign in to the web UI through an OpenID Connect provider (Pocket ID, Tinyauth, Authelia, Authentik…)
+  instead of typing the API key. **Settings › Single sign-on (OIDC)** takes the provider's address, client ID
+  and secret, shows the redirect URI to register, tests the configuration and links your account; the sign-in
+  page then offers a button. Only the identity you linked can open a session, the API key keeps working
+  everywhere, and replacing it signs every session out. The block can come from `KINOSHELF_OIDC_*`
+  (read-only in the Settings), and `KINOSHELF_PUBLIC_URL` gives the address behind a proxy. The ID token's
+  signature is checked against the provider's keys. See the new [Single sign-on](docs/10-single-sign-on.md)
+  guide, including a recipe per provider (#22).
 - On a touch screen, the buttons that carry a tooltip show a small “?” beside them: a tap opens the help, a second
   tap or a tap elsewhere closes it. A long press still works, and nothing changes with a mouse or a keyboard. The
   dense places (table rows, chips) keep the long press only (#29).

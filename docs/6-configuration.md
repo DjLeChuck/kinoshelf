@@ -6,28 +6,39 @@ works too.
 
 ## Environment variables
 
-| Variable                      | Purpose                                                                             |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| `TMDB_API_KEY`                | your own TMDB key (or `apiKey.tmdb` in `config.yaml`)                               |
-| `KINOSHELF_API_KEY`           | the server's API key, 32 characters at least (otherwise `api-key create`)           |
-| `KINOSHELF_ALLOWED_HOSTS`     | more host names the first key may be created through (comma-separated)              |
-| `KINOSHELF_TRUST_PROXY`       | proxy addresses or ranges whose `X-Forwarded-*` are believed, or `true`             |
-| `KINOSHELF_LOCALE`            | default language of the tool, `fr` or `en` (otherwise `LANG`)                       |
-| `KINOSHELF_METADATA_LANGUAGE` | default language asked of TMDB, e.g. `fr` or `en-US` (otherwise follows the locale) |
-| `KINOSHELF_HOST`              | address to listen on (default `0.0.0.0`)                                            |
-| `KINOSHELF_PORT`              | port (default `8484`)                                                               |
-| `KINOSHELF_CONFIG_DIR`        | config directory, holds `config.yaml` and `kinoshelf.sqlite`                        |
-| `KINOSHELF_WEB_DIR`           | built web UI to serve (found by itself in the Docker image)                         |
-| `KINOSHELF_LOG_LEVEL`         | log level at start: `debug`, `info` (default), `warn`, `error`                      |
-| `KINOSHELF_URL`               | CLI only: the server `kinoshelf submit` talks to (default `http://localhost:8484`)  |
-| `KINOSHELF_FFPROBE`           | `ffprobe` to run (default: the one next to the `kinoshelf` binary, else the `PATH`) |
-| `KINOSHELF_TMDB_URL`          | TMDB API base, for a proxy or tests (default `https://api.themoviedb.org`)          |
-| `KINOSHELF_TMDB_IMAGES_URL`   | TMDB images base (default `https://image.tmdb.org/t/p`)                             |
-| `PUID`, `PGID`                | Docker only: the user Kinoshelf runs as (see [Installation](0-installation.md))     |
+| Variable                        | Purpose                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `TMDB_API_KEY`                  | your own TMDB key (or `apiKey.tmdb` in `config.yaml`)                                |
+| `KINOSHELF_API_KEY`             | the server's API key, 32 characters at least (otherwise `api-key create`)            |
+| `KINOSHELF_ALLOWED_HOSTS`       | more host names the first key may be created through (comma-separated)               |
+| `KINOSHELF_TRUST_PROXY`         | proxy addresses or ranges whose `X-Forwarded-*` are believed, or `true`              |
+| `KINOSHELF_PUBLIC_URL`          | the address the browser reaches Kinoshelf at, `https://host[:port]` (single sign-on) |
+| `KINOSHELF_OIDC_ISSUER`         | single sign-on: the whole `oidc` block then comes from `KINOSHELF_OIDC_*`            |
+| `KINOSHELF_OIDC_CLIENT_ID`      | single sign-on: the client ID                                                        |
+| `KINOSHELF_OIDC_CLIENT_SECRET`  | single sign-on: the client secret                                                    |
+| `KINOSHELF_OIDC_SCOPES`         | single sign-on: scopes, separated by spaces or commas                                |
+| `KINOSHELF_OIDC_USERNAME_CLAIM` | single sign-on: the claim naming you (default `preferred_username`)                  |
+| `KINOSHELF_OIDC_BUTTON_LABEL`   | single sign-on: the button's text                                                    |
+| `KINOSHELF_LOCALE`              | default language of the tool, `fr` or `en` (otherwise `LANG`)                        |
+| `KINOSHELF_METADATA_LANGUAGE`   | default language asked of TMDB, e.g. `fr` or `en-US` (otherwise follows the locale)  |
+| `KINOSHELF_HOST`                | address to listen on (default `0.0.0.0`)                                             |
+| `KINOSHELF_PORT`                | port (default `8484`)                                                                |
+| `KINOSHELF_CONFIG_DIR`          | config directory, holds `config.yaml` and `kinoshelf.sqlite`                         |
+| `KINOSHELF_WEB_DIR`             | built web UI to serve (found by itself in the Docker image)                          |
+| `KINOSHELF_LOG_LEVEL`           | log level at start: `debug`, `info` (default), `warn`, `error`                       |
+| `KINOSHELF_URL`                 | CLI only: the server `kinoshelf submit` talks to (default `http://localhost:8484`)   |
+| `KINOSHELF_FFPROBE`             | `ffprobe` to run (default: the one next to the `kinoshelf` binary, else the `PATH`)  |
+| `KINOSHELF_TMDB_URL`            | TMDB API base, for a proxy or tests (default `https://api.themoviedb.org`)           |
+| `KINOSHELF_TMDB_IMAGES_URL`     | TMDB images base (default `https://image.tmdb.org/t/p`)                              |
+| `PUID`, `PGID`                  | Docker only: the user Kinoshelf runs as (see [Installation](0-installation.md))      |
 
 `TMDB_API_KEY` and `KINOSHELF_API_KEY` win over what the Settings could save: the Settings then
 show the field as disabled, say where the value comes from, and the API refuses the change. A value
 saved and never used would be worse than a refusal.
+
+`KINOSHELF_OIDC_ISSUER` takes the whole `oidc` block from the environment, the file's included
+(see [Single sign-on](10-single-sign-on.md)); it is read-only in the Settings and the API answers a 409
+(`settings.oidc-from-env`).
 
 `KINOSHELF_LOCALE` and `KINOSHELF_METADATA_LANGUAGE` are only **defaults**, used while `locale` /
 `metadataLanguage` is not set (then `LANG`, then `en-US`); the Settings preselect what is in use.
@@ -39,6 +50,14 @@ apiKey:
   tmdb: ...
   plex: ... # Plex token typed by hand, optional: Settings can sign in with Plex instead
   jellyfin: ...
+
+oidc: # sign in through an identity provider, see Single sign-on
+  issuer: https://id.example.com
+  clientId: kinoshelf
+  clientSecret: ...
+  # scopes: [openid, profile, email]
+  # usernameClaim: preferred_username
+  # buttonLabel: Pocket ID
 
 locale: fr # language of the tool itself: fr or en
 metadataLanguage: fr # language of the titles fetched from TMDB, e.g. fr or en-US

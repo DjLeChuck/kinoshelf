@@ -17,6 +17,7 @@ const PAGES = {
   '7-cli.md': 'cli.md',
   '8-api.md': 'api.md',
   '9-development.md': 'development.md',
+  '10-single-sign-on.md': 'single-sign-on.md',
 };
 
 export default defineConfig({
@@ -56,6 +57,7 @@ export default defineConfig({
           { text: 'Libraries', link: '/libraries' },
           { text: 'System', link: '/system' },
           { text: 'Getting downloads in', link: '/getting-downloads-in' },
+          { text: 'Single sign-on (OIDC)', link: '/single-sign-on' },
         ],
       },
       {

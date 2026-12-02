@@ -195,4 +195,5 @@ validate.
 The example publishes plain HTTP to the whole network. To reach Kinoshelf from elsewhere, put a
 reverse proxy that adds TLS in front of it, and set `KINOSHELF_TRUST_PROXY` to the proxy's address
 (or a range, or `true`). Without it, every request seems to come from the proxy, and the server sees
-neither the browser's host name nor HTTPS.
+neither the browser's host name nor HTTPS. If you sign in through an identity provider, `KINOSHELF_PUBLIC_URL`
+can also say the address outright (see [Single sign-on](10-single-sign-on.md#address-and-reverse-proxy)).

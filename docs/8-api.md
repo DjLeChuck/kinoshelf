@@ -39,7 +39,7 @@ key) is the reference for parameters and responses; this is the map.
 
 | Area            | Routes                                                                                                                                                                                                                                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public          | `GET /health`, the sign-in (`/api/session`) and first-key setup (`POST /api/setup/api-key`)                                                                                                                                                                                                    |
+| Public          | `GET /health`, the sign-in (`/api/session`), first-key setup (`POST /api/setup/api-key`) and the provider's navigations (`GET /api/auth/oidc/start`, `/callback`)                                                                                                                              |
 | Jobs            | `POST /api/jobs` (analyze a path, `apply` to transfer), `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel`                                                                                                                                                                                     |
 | Arrivals        | `GET /api/arrivals` (`?state=ready\|review\|unrecognized\|present`, `?source=<arrival folder id>`, with `counts` per state), `GET /api/search` (TMDB candidates)                                                                                                                               |
 | Entries         | `POST /api/entries/{id}/match`, `/preview`, `/ignore`, `/process` (a file the library holds, anyway); `POST /api/entries/ignore` (`{ ids }` or `{ state, source? }`), `/api/entries/{id}/ignore-present` (only the files of a release the library holds); `GET .../match` follows a validation |
@@ -51,7 +51,7 @@ key) is the reference for parameters and responses; this is the map.
 | Collections     | `.../collection`, `.../collections`, `.../collections/{key}/images`, `/rename`, `/send`                                                                                                                                                                                                        |
 | History         | `GET /api/history` (filters `type`, `status`, `since`, `until`), `GET /api/batches/{id}`, `POST /api/batches/{id}/undo` (202, a task)                                                                                                                                                          |
 | Watching        | `GET /api/watch`, `POST /api/watch/scan`                                                                                                                                                                                                                                                       |
-| Settings        | `/api/settings`, `/api/settings/api-key`, `/api/settings/tmdb/test`, `/api/onboarding`                                                                                                                                                                                                         |
+| Settings        | `/api/settings`, `/api/settings/api-key`, `/api/settings/tmdb/test`, `/api/onboarding`, `POST /api/auth/oidc/test`, `DELETE /api/auth/oidc/identity`                                                                                                                                           |
 | Notifications   | `POST /api/notifications/test`, `/api/plex/auth` (sign-in), `/api/plex/servers`                                                                                                                                                                                                                |
 | System          | `/api/health`, `/api/health/report`, `/api/logs` (+ `/download`, `/level`), `/api/tmdb/usage`, `/api/tmdb/cache`, `/api/maintenance/*`, `/api/diagnostic` (+ `/archive`), `/api/activity`                                                                                                      |
 | Misc            | `/api/fs` (path picker), `/api/images/{size}/{file}`, `/api/events` (server-sent events)                                                                                                                                                                                                       |
@@ -67,7 +67,12 @@ key) is the reference for parameters and responses; this is the map.
 - **Errors** carry a stable `code` and parameters (`library.scan-in-progress`,
   `batch.already-undone`, `image.format-mismatch`…), translated by the client, not by the server.
 - **A variable that overrides a setting** makes its change a 409 (`settings.tmdb-key-from-env`,
-  `settings.api-key-from-env`).
+  `settings.api-key-from-env`, `settings.oidc-from-env`).
+- **Single sign-on** ([guide](10-single-sign-on.md)): `GET /api/auth/oidc/start` and `/callback` are
+  navigations of the browser, so they never answer in JSON: they redirect, and a refusal comes back in the
+  address (`?signin-error=<code>` on the sign-in page, `?sso-error=<code>` in the Settings) with the code of
+  `auth.oidc-*`. They are public; what protects them is the `state`, which works once and only for the browser
+  holding the `kinoshelf_oidc` cookie. `GET /api/session` tells the sign-in page whether to offer the button.
 - **First key**: `POST /api/setup/api-key` works only while no key exists and only through a local
   host name (see [Installation](0-installation.md#first-key)).
 - **Behind a proxy**, the rate limit and the origin checks read the address the proxy forwards, so
