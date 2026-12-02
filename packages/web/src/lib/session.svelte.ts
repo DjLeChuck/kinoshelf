@@ -51,5 +51,7 @@ export const session = {
   async signOut(): Promise<void> {
     await api.delete('/api/session');
     status = 'signed-out';
+    // What the sign-in page offers may have changed while signed in (the link of an account).
+    await this.check().catch(() => undefined);
   },
 };

@@ -3,12 +3,20 @@
 // starts this file and waits for /health.
 import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
-const { E2E_DIR: dir, E2E_TMDB_PORT: tmdbPort, E2E_PLEX_PORT: plexPort } = process.env;
-if (!dir || !tmdbPort || !plexPort) {
-  throw new Error('E2E_DIR, E2E_TMDB_PORT and E2E_PLEX_PORT are set by playwright.config.ts');
+const {
+  E2E_DIR: dir,
+  E2E_TMDB_PORT: tmdbPort,
+  E2E_PLEX_PORT: plexPort,
+  E2E_OIDC_PORT: oidcPort,
+  E2E_OIDC_CLIENT_ID: oidcClientId,
+  E2E_OIDC_CLIENT_SECRET: oidcClientSecret,
+} = process.env;
+if (!dir || !tmdbPort || !plexPort || !oidcPort || !oidcClientId || !oidcClientSecret) {
+  throw new Error('The E2E_* variables are set by playwright.config.ts');
 }
 
 // A fresh disk every run: the tests count on what is (not) in the library.
@@ -268,6 +276,110 @@ createServer((request, response) => {
     response.writeHead(404).end();
   }
 }).listen(Number(plexPort), '127.0.0.1');
+
+// A fake identity provider (the logic of the server tests' `fake-oidc.ts`): it approves at once, as
+// a browser already signed in there would, checks the secret, the PKCE verifier and the code's
+// single use, and signs an RS256 ID token. `POST /__user` says who the next sign-in is.
+{
+  const issuer = `http://127.0.0.1:${oidcPort}`;
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'e2e', use: 'sig', alg: 'RS256' };
+  const b64 = (value) => Buffer.from(value).toString('base64url');
+  const codes = new Map();
+  let user = 'vincent';
+  let counter = 0;
+  createServer((request, response) => {
+    const url = new URL(request.url ?? '/', issuer);
+    const json = (body, status = 200) =>
+      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    const chunks = [];
+    request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => {
+      const body = Buffer.concat(chunks).toString();
+      if (url.pathname === '/.well-known/openid-configuration') {
+        json({
+          issuer,
+          authorization_endpoint: `${issuer}/authorize`,
+          token_endpoint: `${issuer}/token`,
+          jwks_uri: `${issuer}/jwks`,
+          response_types_supported: ['code'],
+          subject_types_supported: ['public'],
+          id_token_signing_alg_values_supported: ['RS256'],
+          code_challenge_methods_supported: ['S256'],
+          token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
+        });
+      } else if (url.pathname === '/jwks') {
+        json({ keys: [jwk] });
+      } else if (url.pathname === '/authorize') {
+        const query = url.searchParams;
+        const back = new URL(query.get('redirect_uri') ?? '');
+        back.searchParams.set('state', query.get('state') ?? '');
+        if (
+          query.get('client_id') !== oidcClientId ||
+          query.get('code_challenge_method') !== 'S256'
+        ) {
+          back.searchParams.set('error', 'invalid_request');
+        } else {
+          const code = `code-${String(++counter)}`;
+          codes.set(code, {
+            challenge: query.get('code_challenge'),
+            nonce: query.get('nonce'),
+            redirectUri: query.get('redirect_uri'),
+            user,
+          });
+          back.searchParams.set('code', code);
+        }
+        response.writeHead(302, { location: back.toString() }).end();
+      } else if (request.method === 'POST' && url.pathname === '/token') {
+        const form = new URLSearchParams(body);
+        const basic = /^Basic (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+        const [id, secret] = basic
+          ? Buffer.from(basic, 'base64').toString().split(':').map(decodeURIComponent)
+          : [form.get('client_id'), form.get('client_secret')];
+        const entry = codes.get(form.get('code') ?? '');
+        codes.delete(form.get('code') ?? '');
+        const verifier = createHash('sha256')
+          .update(form.get('code_verifier') ?? '')
+          .digest('base64url');
+        if (id !== oidcClientId || secret !== oidcClientSecret) {
+          json({ error: 'invalid_client' }, 401);
+        } else if (
+          !entry ||
+          entry.redirectUri !== form.get('redirect_uri') ||
+          entry.challenge !== verifier
+        ) {
+          json({ error: 'invalid_grant' }, 400);
+        } else {
+          const now = Math.floor(Date.now() / 1000);
+          const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'e2e' }));
+          const claims = b64(
+            JSON.stringify({
+              iss: issuer,
+              aud: oidcClientId,
+              sub: 'e2e-sub',
+              iat: now,
+              exp: now + 300,
+              nonce: entry.nonce,
+              preferred_username: entry.user,
+            }),
+          );
+          const signature = createSign('RSA-SHA256').update(`${head}.${claims}`).sign(privateKey);
+          json({
+            access_token: 'e2e-access',
+            token_type: 'Bearer',
+            expires_in: 300,
+            id_token: `${head}.${claims}.${b64(signature)}`,
+          });
+        }
+      } else if (request.method === 'POST' && url.pathname === '/__user') {
+        user = JSON.parse(body).username;
+        json({ username: user });
+      } else {
+        response.writeHead(404).end();
+      }
+    });
+  }).listen(Number(oidcPort), '127.0.0.1');
+}
 
 // `KINOSHELF_E2E_BINARY`: the standalone binary (an absolute path) instead of the built server, so
 // the same specs prove the executable that gets released. It takes the environment as it is.

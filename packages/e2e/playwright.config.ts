@@ -1,5 +1,15 @@
 import { defineConfig } from '@playwright/test';
-import { API_KEY, BASE_URL, DIR, PLEX_PORT, PORT, TMDB_PORT } from './support.js';
+import {
+  API_KEY,
+  BASE_URL,
+  DIR,
+  OIDC_CLIENT_ID,
+  OIDC_CLIENT_SECRET,
+  OIDC_PORT,
+  PLEX_PORT,
+  PORT,
+  TMDB_PORT,
+} from './support.js';
 
 export default defineConfig({
   testDir: './test',
@@ -30,6 +40,9 @@ export default defineConfig({
       E2E_DIR: DIR,
       E2E_TMDB_PORT: String(TMDB_PORT),
       E2E_PLEX_PORT: String(PLEX_PORT),
+      E2E_OIDC_PORT: String(OIDC_PORT),
+      E2E_OIDC_CLIENT_ID: OIDC_CLIENT_ID,
+      E2E_OIDC_CLIENT_SECRET: OIDC_CLIENT_SECRET,
       KINOSHELF_HOST: '127.0.0.1',
       KINOSHELF_PORT: String(PORT),
       KINOSHELF_CONFIG_DIR: `${DIR}/config`,
