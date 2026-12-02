@@ -1110,3 +1110,37 @@ describe('usage', () => {
     expect(await provider.searchMovies({ title: 'Dune' })).not.toHaveLength(0);
   });
 });
+
+describe('what TMDB may send', () => {
+  const season = { provider: 'tmdb', id: 1 } as const;
+
+  it('asks for no redirection, the v3 key being in the address', async () => {
+    const seen: (RequestInit['redirect'] | undefined)[] = [];
+    const provider = new TmdbProvider({
+      apiKey: BEARER,
+      sleep: noSleep,
+      fetch: (_url, init) => {
+        seen.push(init?.redirect);
+        return Promise.resolve(json('{"season_number":1,"episodes":[]}'));
+      },
+    });
+    await provider.getSeason(season, 1);
+    expect(seen).toEqual(['error']);
+  });
+
+  it('gives up on an answer past the size limit without asking again', async () => {
+    let asked = 0;
+    const provider = new TmdbProvider({
+      apiKey: BEARER,
+      sleep: noSleep,
+      fetch: () => {
+        asked += 1;
+        return Promise.resolve(json(`{"x":"${'a'.repeat(5_000_001)}"}`));
+      },
+    });
+    await expect(provider.getSeason(season, 1)).rejects.toMatchObject({
+      info: { code: 'tmdb.network' },
+    });
+    expect(asked).toBe(1);
+  });
+});

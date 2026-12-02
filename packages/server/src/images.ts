@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
+import { readBounded } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
 import { errorSchema } from './schemas.js';
 
@@ -43,6 +44,8 @@ export function registerImageRoutes(api: FastifyInstance, options: ImageOptions)
     try {
       response = await get(`${options.baseUrl ?? TMDB_IMAGES}/${size}/${file}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        // TMDB's image host answers in place; a redirection is not one of its answers.
+        redirect: 'error',
       });
     } catch {
       throw new ApiError(502, 'image.unavailable');
@@ -50,8 +53,17 @@ export function registerImageRoutes(api: FastifyInstance, options: ImageOptions)
     if (response.status === 404) {
       throw new ApiError(404, 'image.not-found');
     }
-    const bytes = response.ok ? new Uint8Array(await response.arrayBuffer()) : undefined;
-    if (!bytes || bytes.length === 0 || bytes.length > MAX_BYTES) {
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      throw new ApiError(502, 'image.unavailable');
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = await readBounded(response, MAX_BYTES);
+    } catch {
+      throw new ApiError(502, 'image.unavailable');
+    }
+    if (bytes.length === 0) {
       throw new ApiError(502, 'image.unavailable');
     }
     return bytes;

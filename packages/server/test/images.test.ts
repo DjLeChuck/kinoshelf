@@ -8,9 +8,12 @@ afterEach(cleanup);
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 
-async function withImages(answer: () => Response, env: Record<string, string> = {}) {
+async function withImages(
+  answer: (url: string | URL | Request, init?: RequestInit) => Response,
+  env: Record<string, string> = {},
+) {
   const configDir = await mkdtemp(join(tmpdir(), 'kinoshelf-images-'));
-  const fetcher = vi.fn<typeof fetch>(() => Promise.resolve(answer()));
+  const fetcher = vi.fn<typeof fetch>((url, init) => Promise.resolve(answer(url, init)));
   const h = await harness({ configDir, fetch: fetcher, env });
   return { ...h, configDir, fetcher, drop: () => rm(configDir, { recursive: true, force: true }) };
 }
@@ -109,5 +112,33 @@ describe('GET /api/images', () => {
       () => undefined,
     );
     await huge.drop();
+  });
+
+  it('stops reading an answer that never ends, and refuses a redirection', async () => {
+    let pulled = 0;
+    const endless = await withImages(
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulled += 1;
+              controller.enqueue(new Uint8Array(100_000));
+            },
+          }),
+        ),
+    );
+    expect((await endless.request('GET', '/api/images/w92/a.jpg')).statusCode).toBe(502);
+    // Not forever: the 2 MB it was allowed, and what the stream had buffered.
+    expect(pulled).toBeLessThan(60);
+    await endless.drop();
+
+    let redirect: RequestInit['redirect'];
+    const followed = await withImages((_url, init) => {
+      redirect = init?.redirect;
+      return new Response(new Uint8Array([1, 2, 3]));
+    });
+    await followed.request('GET', '/api/images/w92/a.jpg');
+    expect(redirect).toBe('error');
+    await followed.drop();
   });
 });

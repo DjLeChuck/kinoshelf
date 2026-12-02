@@ -182,3 +182,4 @@ export {
   type NfoOptions,
 } from './nfo/nfo.js';
 export { Database, Statement, type RunResult, type Transaction } from './sqlite/database.js';
+export { BodyTooLargeError, readBounded } from './bounded-body.js';

@@ -1,4 +1,4 @@
-import { KinoshelfError } from '@kinoshelf/core';
+import { BodyTooLargeError, KinoshelfError, readBounded } from '@kinoshelf/core';
 import type { z } from 'zod';
 import { MemoryCache, type HttpCache } from './cache.js';
 import { callKindOf, type TmdbUsageEvent, type UsageSink } from './usage.js';
@@ -70,6 +70,8 @@ export class RequestPool {
 const RETRY_BASE_MS = 500;
 const MAX_RETRY_AFTER_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 15_000;
+/** The largest answer read: TMDB's biggest (a season, a collection with its images) is far below. */
+const MAX_BODY_BYTES = 5_000_000;
 
 /** `Retry-After` is a number of seconds or an HTTP date; 0 when absent or unreadable. */
 function retryAfterOf(header: string | null, now: number): number {
@@ -189,15 +191,22 @@ export class TmdbClient {
       let body: string | undefined;
       try {
         response = await this.pool.limited(() =>
-          this.fetchImpl(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }),
+          this.fetchImpl(url, {
+            headers,
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            // The v3 key is in the address: a redirection would carry it to wherever it points.
+            redirect: 'error',
+          }),
         );
         // A connection cut while the body arrives is a network failure like any other: retried.
         if (response.status === 200 || response.status === 404) {
-          body = await response.text();
+          body = new TextDecoder().decode(await readBounded(response, MAX_BODY_BYTES));
         }
-      } catch {
-        this.report({ kind, outcome: 'unreachable', path, attempt, final: last });
-        if (last) {
+      } catch (error) {
+        // An answer that is too big is the server's way, not a blip: asking again would read it again.
+        const oversized = error instanceof BodyTooLargeError;
+        this.report({ kind, outcome: 'unreachable', path, attempt, final: last || oversized });
+        if (last || oversized) {
           throw new KinoshelfError('tmdb.network', { path });
         }
         await this.sleep(RETRY_BASE_MS * 2 ** attempt);

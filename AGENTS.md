@@ -248,6 +248,9 @@ nowhere: a custom profile file is to be discussed again.
 - Each user provides their own TMDB key; none is ever embedded. Put it in `.env` (git-ignored) as
   `TMDB_API_KEY`; never read or print it. `pnpm test:live` runs the contract tests against the
   real API.
+  **What TMDB sends is bounded** (`readBounded`, `core/src/bounded-body.ts`): an answer is read as a stream and cut at 5 MB
+  (`MAX_BODY_BYTES`, not retried), a poster at 2 MB, and both ask `redirect: 'error'` (the v3 key is in the address, which a
+  redirection would carry along). Read any new foreign body this way: `text()` and `arrayBuffer()` hold it whole first.
 - **A variable that overrides a setting is said so in the settings.** `TMDB_API_KEY` and
   `KINOSHELF_API_KEY` win over what the settings could save, so `GET /api/settings` reports their
   `source`, the field is disabled with an explanation, and the API refuses the change with a 409
