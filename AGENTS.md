@@ -452,8 +452,8 @@ and works everywhere; **only the one identity linked to the owner's account open
 - The server's tests use `test/fake-oidc.ts` (breakable one check at a time: audience, nonce, expiry, another key,
   claims only in user-info, `error=`), the e2e a smaller copy in `e2e/stack.mjs`.
 - **Not built**: signing out at the provider, several accounts or passwords (#18), public clients, an identity header
-  from a proxy. **Not checked** on a real Pocket ID, Tinyauth, Authelia or Authentik yet: `docs/10-single-sign-on.md`
-  says so until it is.
+  from a proxy. **Checked by hand** on a real Pocket ID; **not checked** on Tinyauth, Authelia or Authentik yet:
+  `docs/10-single-sign-on.md` says so until it is.
 
 ## Activity
 

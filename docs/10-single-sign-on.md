@@ -111,8 +111,8 @@ wrong key: ten in ten minutes from one address and that address waits.
 
 ## Providers
 
-These are the settings that matter; each provider's own documentation has the details of its screens. They have
-**not all been tried on a real instance yet**: what was checked, and on which version, is noted at the end.
+These are the settings that matter; each provider's own documentation has the details of its screens. Only
+**Pocket ID has been tried on a real instance so far**: what was checked is noted at the end.
 
 ### Pocket ID
 
@@ -157,4 +157,6 @@ URI as **strict**, and **choose a signing key**: without one, Authentik signs it
 
 ### Checked by hand
 
-Not yet. This section will list each provider and version tried.
+- **Pocket ID**: signing in, linking the account and signing in again with it work.
+
+Tinyauth, Authelia and Authentik have not been tried yet; this section will list each provider and version checked.

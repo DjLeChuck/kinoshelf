@@ -121,8 +121,8 @@ comme une clé erronée : dix en dix minutes depuis une même adresse, et cette 
 
 ## Fournisseurs
 
-Voici les réglages qui comptent ; la documentation de chaque fournisseur détaille ses écrans. Ils n’ont **pas
-tous été essayés sur une instance réelle** : ce qui a été vérifié, et sur quelle version, est noté à la fin.
+Voici les réglages qui comptent ; la documentation de chaque fournisseur détaille ses écrans. Seul
+**Pocket ID a été essayé sur une instance réelle pour l’instant** : ce qui a été vérifié est noté à la fin.
 
 ### Pocket ID
 
@@ -169,4 +169,6 @@ ou groupes qui peuvent s’en servir.
 
 ### Vérifié à la main
 
-Pas encore. Cette section listera chaque fournisseur et version essayés.
+- **Pocket ID** : la connexion, la liaison du compte et une nouvelle connexion avec celui-ci fonctionnent.
+
+Tinyauth, Authelia et Authentik n’ont pas encore été essayés ; cette section listera chaque fournisseur et version vérifiés.
