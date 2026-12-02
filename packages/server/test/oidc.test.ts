@@ -211,6 +211,39 @@ describe('OidcClient', () => {
     ).rejects.toMatchObject({ code: 'auth.oidc-insecure-issuer' });
   });
 
+  it('refuses a plain HTTP issuer on a public IP, and accepts private ones', async () => {
+    const attempt = (issuer: string, env: Record<string, string> = {}) =>
+      new OidcClient({
+        config: () => configFor(issuer),
+        env,
+        // Past the address check the provider is asked: here it does not answer.
+        fetch: () => Promise.reject(new Error('connection refused')),
+      }).begin({ purpose: 'signin', returnTo: '/', redirectUri: REDIRECT });
+    for (const issuer of [
+      'http://203.0.113.5',
+      'http://93.184.216.34:8080',
+      'http://[2606:4700::1]',
+    ]) {
+      await expect(attempt(issuer)).rejects.toMatchObject({ code: 'auth.oidc-insecure-issuer' });
+    }
+    for (const issuer of [
+      'http://192.168.1.20:9091',
+      'http://10.0.0.5',
+      'http://127.0.0.1:8080',
+      'http://[::1]:8080',
+      'http://[fd00::5]',
+      'http://nas:9091',
+      'http://id.home.arpa',
+    ]) {
+      // Not refused as insecure: it goes on to ask the provider, which is down.
+      await expect(attempt(issuer)).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+    }
+    // A public IP the owner listed is theirs to vouch for.
+    await expect(
+      attempt('http://203.0.113.5', { KINOSHELF_ALLOWED_HOSTS: '203.0.113.5' }),
+    ).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+  });
+
   it('accepts a plain HTTP issuer on a name KINOSHELF_ALLOWED_HOSTS lists', async () => {
     const client = new OidcClient({
       config: () => configFor('http://id.example.com'),

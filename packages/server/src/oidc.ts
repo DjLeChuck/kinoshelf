@@ -2,6 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createLocalJWKSet, decodeProtectedHeader, jwtVerify, type JSONWebKeySet } from 'jose';
 import * as client from 'openid-client';
 import { ApiError } from './api-error.js';
+import { isIP } from 'node:net';
+import { isLocalAddress } from './custom-image.js';
 import { allowedHosts, isLocalHost } from './local-host.js';
 import type { Identity } from './identities.js';
 import type { OidcConfig } from './oidc-config.js';
@@ -160,6 +162,20 @@ export interface OidcCheck {
   methods: string[];
 }
 
+/**
+ * Whether a plain-HTTP issuer is on the machine or its network. A name is local by `isLocalHost`;
+ * an IP address must be a private or loopback one, since a public IP in `http` would carry the
+ * sign-in in clear across the internet. A host the owner listed (`KINOSHELF_ALLOWED_HOSTS`) is theirs
+ * to vouch for, IP included.
+ */
+function isLocalIssuer(issuer: URL, allowed: readonly string[]): boolean {
+  const host = issuer.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (allowed.includes(host)) {
+    return true;
+  }
+  return isIP(host) === 0 ? isLocalHost(issuer.host, allowed) : isLocalAddress(host);
+}
+
 const messageOf = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
@@ -219,7 +235,7 @@ export class OidcClient {
     const issuer = new URL(config.issuer);
     const insecure = issuer.protocol === 'http:';
     // A provider over plain HTTP is for a test on the same machine or network, never the internet.
-    if (insecure && !isLocalHost(issuer.host, allowedHosts(this.options.env))) {
+    if (insecure && !isLocalIssuer(issuer, allowedHosts(this.options.env))) {
       throw new OidcError('auth.oidc-insecure-issuer', { host: issuer.host });
     }
     const customFetch: client.CustomFetch = (url, init) =>

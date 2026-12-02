@@ -91,9 +91,11 @@ name or an IP address (or one listed in `KINOSHELF_ALLOWED_HOSTS`). Any other na
 
 ## Plain HTTP
 
-An issuer in `http` is refused (`auth.oidc-insecure-issuer`), unless its host is local: an IP address,
-`localhost`, a name without a dot, `.local`, `.lan`, `.home.arpa`, `.internal`, or a name listed in
-`KINOSHELF_ALLOWED_HOSTS`. It is meant for a provider on the same machine or network.
+An issuer in `http` is refused (`auth.oidc-insecure-issuer`), unless its host is local: a private or loopback
+IP address (`192.168.x.x`, `10.x.x.x`, `127.0.0.1`, `::1`…), `localhost`, a name without a dot, `.local`, `.lan`,
+`.home.arpa`, `.internal`, or a host listed in `KINOSHELF_ALLOWED_HOSTS` (an IP address included). A public IP
+address in `http` is refused, since the sign-in would cross the internet in clear: use HTTPS, or list the address
+there if you accept it. It is meant for a provider on the same machine or network.
 
 ## What Kinoshelf checks
 

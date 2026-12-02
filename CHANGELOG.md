@@ -57,6 +57,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- Single sign-on over plain `http` now needs a private or loopback IP address (or a name, or a host you listed in
+  `KINOSHELF_ALLOWED_HOSTS`): a public IP address in `http` is refused, since the sign-in would cross the internet in
+  clear. Use HTTPS for a provider on the internet.
 - `kinoshelf-server notify` wipes the secrets of your settings (API keys, webhook addresses and headers) from what it
   prints, as the server's log does: a failure's text can carry an address or a token.
 - A custom image address can no longer reach the local network through an IPv6 form that embeds an IPv4 address
