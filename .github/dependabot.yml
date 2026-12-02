@@ -1,5 +1,6 @@
 # Keeps what is pinned by digest or commit from silently going stale: the Dockerfile's base images
-# and the workflows' actions. One grouped pull request per ecosystem and week.
+# and the workflows' actions, and the npm dependencies (security advisories included). One grouped
+# pull request per ecosystem and week.
 version: 2
 updates:
   - package-ecosystem: docker
@@ -20,3 +21,12 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dependencies:
+        patterns: ['*']
+    commit-message:
+      prefix: chore(deps)

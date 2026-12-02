@@ -52,6 +52,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- Dependencies with known denial-of-service advisories are updated (`fast-xml-parser`, which reads Plex's answers,
+  and `@fastify/static` with its `glob`/`minimatch`): `pnpm audit --prod` reports nothing.
 - TMDB answers and posters are read as they arrive and cut off past a limit (5 MB for an answer, 2 MB for an
   image), and a redirection from TMDB is refused instead of followed (the v3 key travels in the address): a
   misbehaving proxy or a compromised host can no longer fill the server's memory or lead it elsewhere.

@@ -17,12 +17,12 @@
     "dist"
   ],
   "dependencies": {
-    "@fastify/static": "^10.1.8",
+    "@fastify/static": "^11.0.0",
     "@fastify/swagger": "^9.9.2",
     "@kinoshelf/core": "workspace:*",
     "@kinoshelf/i18n": "workspace:*",
     "@kinoshelf/provider-tmdb": "workspace:*",
-    "fast-xml-parser": "^5.11.2",
+    "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.7",
     "jose": "^6.2.19",
     "openid-client": "^6.9.1"
