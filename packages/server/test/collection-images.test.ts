@@ -166,6 +166,12 @@ describe('PlexClient collections', () => {
     });
   });
 
+  it('writes a collection’s id as one path segment, whatever Plex sent', async () => {
+    const { client, calls } = plex({});
+    await client.upload('9/../../x', 'poster', { bytes: JPEG, mime: 'image/jpeg' });
+    expect(calls[0]?.url).toBe('http://plex:32400/library/metadata/9%2F..%2F..%2Fx/posters');
+  });
+
   it('uploads the poster and the background as the body of a POST, with the image’s type', async () => {
     const { client, calls } = plex({});
     await client.upload('9', 'poster', { bytes: JPEG, mime: 'image/jpeg' });

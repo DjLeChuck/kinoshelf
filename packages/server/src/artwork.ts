@@ -20,7 +20,12 @@ import {
   type WorkImages,
 } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
-import { dimensionsOf, fetchCustomImage, type ImageFormat } from './custom-image.js';
+import {
+  dimensionsOf,
+  fetchCustomImage,
+  MAX_CUSTOM_IMAGE_BYTES,
+  type ImageFormat,
+} from './custom-image.js';
 import type { LibraryItem, LibraryItemStore, LibrarySnapshot } from './library-items.js';
 import { isInside } from './notify/paths.js';
 
@@ -337,6 +342,11 @@ export class Artwork {
     // Every version's copy is the same picture: the first one there stands for them.
     let bytes: Buffer | undefined;
     for (const path of this.destinations(target, type)) {
+      // An image is a few megabytes: a file far above is not one, and is not loaded whole.
+      const info = await stat(path).catch(() => undefined);
+      if (info && info.size > MAX_CUSTOM_IMAGE_BYTES) {
+        throw new ApiError(422, 'image.url-too-large', { max: MAX_CUSTOM_IMAGE_BYTES });
+      }
       bytes = await readFile(path).catch(() => undefined);
       if (bytes) {
         break;

@@ -178,7 +178,9 @@ export class PlexClient implements CollectionImageServer {
         if (named.length === 1) {
           return { id, titles: [] as string[] };
         }
-        const children = await this.request(`/library/collections/${id}/children`);
+        const children = await this.request(
+          `/library/collections/${encodeURIComponent(id)}/children`,
+        );
         return { id, titles: children.text === undefined ? [] : parseChildren(children.text) };
       }),
     );
@@ -191,11 +193,14 @@ export class PlexClient implements CollectionImageServer {
    * selected one (python-plexapi relies on that too), so there is no second call to choose it.
    */
   upload(id: string, type: CollectionImageType, image: CollectionImage): Promise<DeliveryResult> {
-    return this.request(`/library/metadata/${id}/${type === 'poster' ? 'posters' : 'arts'}`, {
-      method: 'POST',
-      body: image.bytes,
-      headers: { 'Content-Type': image.mime },
-    });
+    return this.request(
+      `/library/metadata/${encodeURIComponent(id)}/${type === 'poster' ? 'posters' : 'arts'}`,
+      {
+        method: 'POST',
+        body: image.bytes,
+        headers: { 'Content-Type': image.mime },
+      },
+    );
   }
 
   async refresh(targets: readonly RefreshTarget[]): Promise<RefreshReport> {

@@ -59,6 +59,7 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- An image already in place that is larger than 20 MB is refused instead of being loaded whole when you use a movie's image for a collection or view it, and a collection's id from Plex is written as one path segment.
 - Two undos can no longer run at the same time (the second is refused until the first ends): on batches that touched the same file they could trip over each other and report a file as skipped.
 - TMDB images are downloaded without following a redirection, like TMDB's answers and the images shown in the web UI.
 - An image is recognised by its whole PNG signature or its JPEG marker, not by its first two bytes, when you choose a collection image from TMDB or from a movie.

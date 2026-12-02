@@ -130,6 +130,14 @@ describe('the images of a movie', () => {
     expect((await h.request('GET', `${base}/logo/file`)).statusCode).toBe(404);
   });
 
+  it('does not load an image in place that is larger than any image should be', async () => {
+    const { h, base, dir } = await organized();
+    await writeFile(join(dir, 'poster.jpg'), Buffer.alloc(21 * 1024 * 1024, 0xff));
+    const file = await h.request('GET', `${base}/poster/file`);
+    expect(file.statusCode).toBe(422);
+    expect(file.json()).toMatchObject({ error: { code: 'image.url-too-large' } });
+  });
+
   it('replaces a poster and adds a logo in one batch, and says which offered image is in place', async () => {
     const { h, base, dir } = await organized();
     const response = await apply(h, base, [
