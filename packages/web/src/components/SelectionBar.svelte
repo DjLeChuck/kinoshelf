@@ -59,7 +59,7 @@
   {#if count > 0}
     <span>{selected}</span>
     {#each ACTIONS as { action, label, tip, primary } (action)}
-      <Tip text={t(tip)}>
+      <Tip help text={t(tip)}>
         {#snippet children(describedby)}
           <button
             type="button"

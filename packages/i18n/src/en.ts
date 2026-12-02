@@ -1052,6 +1052,7 @@ export const en = {
   'web.tip.validate': 'Confirms the chosen match and plans the transfer of this file.',
   'web.tip.transfer': 'Moves or copies this file as planned, to its library.',
   'web.tip.ignore': 'Leaves this file out of the list. Nothing is moved or deleted.',
+  'web.tip.help': 'Show the help for this button',
   'web.library.run.size': 'Picture size',
   'web.library.run.size.auto': 'Automatic (file name, then the file itself)',
   'web.library.run.title.refresh': 'Missing files preview',

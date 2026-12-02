@@ -293,7 +293,7 @@
   <div class="intro">
     <p class="muted">{t('web.arrivals.intro')}</p>
     <div class="actions">
-      <Tip text={watch?.scannable ? undefined : t('web.arrivals.check.none')}>
+      <Tip help text={watch?.scannable ? undefined : t('web.arrivals.check.none')}>
         {#snippet children(describedby)}
           <button
             type="button"
@@ -304,7 +304,7 @@
           >
         {/snippet}
       </Tip>
-      <Tip text={t('web.arrivals.recheck.hint')}>
+      <Tip help text={t('web.arrivals.recheck.hint')}>
         {#snippet children(describedby)}
           <button
             type="button"
@@ -315,7 +315,7 @@
           >
         {/snippet}
       </Tip>
-      <Tip text={t('web.arrivals.detect.hint')}>
+      <Tip help text={t('web.arrivals.detect.hint')}>
         {#snippet children(describedby)}
           <button
             type="button"

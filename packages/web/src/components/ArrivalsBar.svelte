@@ -45,7 +45,7 @@
   </label>
   {#if count > 0}
     <span role="status">{selected}</span>
-    <Tip text={t('web.tip.ignore')}>
+    <Tip help text={t('web.tip.ignore')}>
       {#snippet children(describedby)}
         <button
           type="button"
@@ -58,7 +58,7 @@
         </button>
       {/snippet}
     </Tip>
-    <Tip text={canTransfer ? undefined : t('web.arrivals.bar.transfer.hint')}>
+    <Tip help text={canTransfer ? undefined : t('web.arrivals.bar.transfer.hint')}>
       {#snippet children(describedby)}
         <button
           type="button"

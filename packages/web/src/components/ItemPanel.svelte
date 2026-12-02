@@ -277,7 +277,7 @@
     {/if}
     {#if canNameVersion(item)}
       <div class="actions">
-        <Tip text={t('web.library.run.version.hint')}>
+        <Tip help text={t('web.library.run.version.hint')}>
           {#snippet children(describedby)}
             <button
               type="button"

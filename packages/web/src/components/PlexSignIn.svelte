@@ -191,7 +191,7 @@
     {/if}
   {:else}
     <div class="buttons">
-      <Tip text={t('web.settings.plex.signin.hint')}>
+      <Tip help text={t('web.settings.plex.signin.hint')}>
         {#snippet children(describedby)}
           <button
             type="button"

@@ -197,7 +197,7 @@
 
     {#if job.status === 'failed' || job.status === 'cancelled' || job.execution?.status === 'failed'}
       <footer>
-        <Tip text={t('web.history.job.resend.hint')}>
+        <Tip help text={t('web.history.job.resend.hint')}>
           {#snippet children(describedby)}
             <button
               type="button"

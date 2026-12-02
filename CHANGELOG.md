@@ -8,6 +8,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- On a touch screen, the buttons that carry a tooltip show a small “?” beside them: a tap opens the help, a second
+  tap or a tap elsewhere closes it. A long press still works, and nothing changes with a mouse or a keyboard. The
+  dense places (table rows, chips) keep the long press only (#29).
 - The History is easier to navigate when it holds many lines: each batch says what it did (“3 NFO · 2 images”)
   and carries a type (transfer, metadata written, NFO rewritten, images replaced, tidy-up) that the **Type**
   menu filters on (its **Analysis** entry replaces the “Show every analysis” box and lists the analyses that moved

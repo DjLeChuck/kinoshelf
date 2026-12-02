@@ -91,7 +91,7 @@
 </script>
 
 {#if path !== undefined}
-  <Tip text={t('web.library.rematch.hint')}>
+  <Tip help text={t('web.library.rematch.hint')}>
     {#snippet children(describedby)}
       <button
         type="button"

@@ -1091,6 +1091,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.tip.validate': 'Confirme l’association choisie et prépare le transfert de ce fichier.',
   'web.tip.transfer': 'Déplace ou copie ce fichier comme prévu, vers sa bibliothèque.',
   'web.tip.ignore': 'Retire ce fichier de la liste. Rien n’est déplacé ni supprimé.',
+  'web.tip.help': 'Afficher l’aide de ce bouton',
   'web.library.run.size': 'Taille d’image',
   'web.library.run.size.auto': 'Automatique (nom du fichier, puis le fichier lui-même)',
   'web.library.run.title.refresh': 'Aperçu des fichiers manquants',

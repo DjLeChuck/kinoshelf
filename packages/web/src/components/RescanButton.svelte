@@ -45,7 +45,7 @@
 </script>
 
 {#if path !== undefined}
-  <Tip text={t('web.library.rescan.hint')}>
+  <Tip help={!compact} text={t('web.library.rescan.hint')}>
     {#snippet children(describedby)}
       <button
         type="button"

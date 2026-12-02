@@ -384,7 +384,7 @@
         {#each entry.presentEpisodes as { file } (file)}<li>{file}</li>{/each}
       </ul>
       <div>
-        <Tip text={t('web.tip.ignore-present')}>
+        <Tip help text={t('web.tip.ignore-present')}>
           {#snippet children(describedby)}
             <button
               type="button"
@@ -592,7 +592,7 @@
 
   <footer>
     {#if present}
-      <Tip text={t('web.tip.ignore')}>
+      <Tip help text={t('web.tip.ignore')}>
         {#snippet children(describedby)}
           <button
             type="button"
@@ -605,7 +605,7 @@
           </button>
         {/snippet}
       </Tip>
-      <Tip text={t('web.tip.process')}>
+      <Tip help text={t('web.tip.process')}>
         {#snippet children(describedby)}
           <button
             type="button"
@@ -619,7 +619,7 @@
         {/snippet}
       </Tip>
     {:else}
-      <Tip text={asPlanned ? t('web.tip.transfer') : t('web.tip.validate')}>
+      <Tip help text={asPlanned ? t('web.tip.transfer') : t('web.tip.validate')}>
         {#snippet children(describedby)}
           <button
             type="button"
@@ -638,7 +638,7 @@
           </button>
         {/snippet}
       </Tip>
-      <Tip text={t('web.tip.ignore')}>
+      <Tip help text={t('web.tip.ignore')}>
         {#snippet children(describedby)}
           <button
             type="button"

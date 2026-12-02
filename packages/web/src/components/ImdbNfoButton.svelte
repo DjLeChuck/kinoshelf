@@ -32,7 +32,7 @@
   }
 </script>
 
-<Tip text={t('web.imdb-nfo.hint')}>
+<Tip help text={t('web.imdb-nfo.hint')}>
   {#snippet children(describedby)}
     <button
       type="button"
