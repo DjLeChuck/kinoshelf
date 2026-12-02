@@ -45,6 +45,12 @@ import { SendTasks } from './collection-tasks.js';
 import { CollectionEditor, CollectionStore, hasCollections } from './collections.js';
 import { DuplicateFinder } from './duplicates.js';
 import { OidcClient } from './oidc.js';
+import {
+  oidcButton,
+  registerOidcProtectedRoutes,
+  registerOidcPublicRoutes,
+  type OidcRoutesContext,
+} from './oidc-routes.js';
 import { oidcSettings } from './oidc-config.js';
 import { Reevaluation } from './reevaluation.js';
 import { createProcessor, type ProcessorDeps } from './processor.js';
@@ -228,7 +234,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
   // Each part of the server logs under its own name, which the System page filters on.
   const noted = (
-    component: 'notify' | 'scan' | 'tmdb' | 'watcher' | 'collections' | 'maintenance',
+    component: 'notify' | 'scan' | 'tmdb' | 'watcher' | 'collections' | 'maintenance' | 'auth',
   ) => app.log.child({ component });
   // What was sent to TMDB: counted by the provider, logged (429, abandoned calls) under `tmdb`.
   const tmdbUsage = tmdbUsageOf(options.database);
@@ -640,7 +646,22 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Wrong keys, per address, whether typed on the sign-in page or sent as a Bearer token.
   const attempts = new AttemptLimiter();
-  registerSessionRoutes(app, options.database, allowedHosts(options.env), attempts);
+  const oidcRoutes: OidcRoutesContext = {
+    oidc,
+    database: options.database,
+    config: () => configStore.config,
+    env: options.env,
+    attempts,
+    log: noted('auth'),
+  };
+  registerSessionRoutes(
+    app,
+    options.database,
+    allowedHosts(options.env),
+    attempts,
+    oidcButton(oidcRoutes),
+  );
+  registerOidcPublicRoutes(app, oidcRoutes);
 
   await app.register((api, _options, done) => {
     api.addHook('onRequest', (request, reply, done) => {
@@ -699,6 +720,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       service,
       plexSession,
     });
+    registerOidcProtectedRoutes(api, oidcRoutes);
     registerPlexRoutes(api, { session: plexSession, store: configStore, events });
     registerOnboardingRoutes(api, {
       store: new OnboardingStore(options.database),

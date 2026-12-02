@@ -32,6 +32,10 @@ describe('GET /api/openapi.json', () => {
     expect(Object.keys(spec.paths).sort()).toEqual([
       '/api/activity',
       '/api/arrivals',
+      '/api/auth/oidc/callback',
+      '/api/auth/oidc/identity',
+      '/api/auth/oidc/start',
+      '/api/auth/oidc/test',
       '/api/batches/{id}',
       '/api/batches/{id}/undo',
       '/api/diagnostic',

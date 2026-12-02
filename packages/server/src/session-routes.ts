@@ -31,9 +31,18 @@ const sessionSchema = {
 
 const sessionStateSchema = {
   ...sessionSchema,
-  required: ['authenticated', 'command'],
+  required: ['authenticated', 'command', 'oidc'],
   properties: {
     ...sessionSchema.properties,
+    oidc: {
+      type: 'object',
+      nullable: true,
+      description:
+        'Single sign-on, when a provider is set up and an identity is linked: the sign-in page ' +
+        'then offers a button that starts `GET /api/auth/oidc/start`.',
+      required: ['label'],
+      properties: { label: { type: 'string' } },
+    },
     command: {
       type: 'string',
       description: "What to type to run the server's commands, such as `api-key create`.",
@@ -43,6 +52,14 @@ const sessionStateSchema = {
 
 export const sessionToken = (request: FastifyRequest): string | undefined =>
   readCookie(request.headers.cookie, SESSION_COOKIE);
+
+/** The account of a request: its session's, or the owner's for a script holding the key. */
+export function accountOf(database: Database, request: FastifyRequest): number {
+  const token = sessionToken(request);
+  return (
+    (token === undefined ? undefined : sessionOf(database, token)?.accountId) ?? OWNER_ACCOUNT_ID
+  );
+}
 
 /**
  * `SameSite=Strict` already keeps the cookie off cross-site requests; this also refuses a write
@@ -71,6 +88,8 @@ export function registerSessionRoutes(
   /** Host names the first-launch key may be created through, besides the local ones. */
   allowed: readonly string[] = [],
   attempts: AttemptLimiter = new AttemptLimiter(),
+  /** The button the sign-in page offers: set once a provider is configured and an identity linked. */
+  oidcButton: () => { label: string } | null = () => null,
 ): void {
   app.get(
     '/api/session',
@@ -87,6 +106,7 @@ export function registerSessionRoutes(
         authenticated: token !== undefined && sessionOf(database, token) !== undefined,
         setup: !hasApiKey(database),
         command: serverCommand(),
+        oidc: oidcButton(),
       };
     },
   );

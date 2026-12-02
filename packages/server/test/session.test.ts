@@ -173,6 +173,7 @@ describe('GET /api/session', () => {
       authenticated: false,
       setup: false,
       command: 'kinoshelf-server',
+      oidc: null,
     });
 
     const { cookie } = await signIn(h);
@@ -181,6 +182,7 @@ describe('GET /api/session', () => {
       authenticated: true,
       setup: false,
       command: 'kinoshelf-server',
+      oidc: null,
     });
   });
 });

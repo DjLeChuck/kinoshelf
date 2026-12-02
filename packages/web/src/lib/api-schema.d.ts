@@ -66,6 +66,10 @@ export interface paths {
                             authenticated: boolean;
                             /** @description No API key exists yet: the first launch can create one (`POST /api/setup/api-key`). */
                             setup?: boolean;
+                            /** @description Single sign-on, when a provider is set up and an identity is linked: the sign-in page then offers a button that starts `GET /api/auth/oidc/start`. */
+                            oidc: {
+                                label: string;
+                            } | null;
                             /** @description What to type to run the server's commands, such as `api-key create`. */
                             command: string;
                         };
@@ -276,6 +280,92 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start a sign-in (or the link of the account) through the identity provider
+         * @description A navigation, not an API call: it answers with a redirect to the provider, or back to the page with `signin-error` / `sso-error` and the code of the refusal.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `signin` (default) or `link`. */
+                    purpose?: string;
+                    /** @description A path of this server to come back to. */
+                    return?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                303: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the identity provider sends the browser back
+         * @description A navigation: the sign-in ends with a redirect to the page asked for, or back to the sign-in page (or the settings, for a link) with the code of the refusal.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                303: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -900,6 +990,147 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the saved OIDC settings against the provider
+         * @description Reads the provider’s discovery document and keys (10 seconds at most). What is tested is what is saved, not what a form holds.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            issuer: string;
+                            methods: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/oidc/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink the account of the session from its identity at the provider */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8266,7 +8497,7 @@ export interface paths {
                 query?: {
                     /** @description This level and above. */
                     level?: "debug" | "info" | "warn" | "error";
-                    component?: "server" | "http" | "scan" | "transfer" | "watcher" | "tmdb" | "notify" | "collections" | "maintenance";
+                    component?: "server" | "http" | "scan" | "transfer" | "watcher" | "tmdb" | "notify" | "collections" | "maintenance" | "auth";
                     q?: string;
                     minutes?: number;
                     limit?: number;
@@ -8295,7 +8526,7 @@ export interface paths {
                                 /** @enum {unknown} */
                                 level: "debug" | "info" | "warn" | "error";
                                 /** @enum {unknown} */
-                                component: "server" | "http" | "scan" | "transfer" | "watcher" | "tmdb" | "notify" | "collections" | "maintenance";
+                                component: "server" | "http" | "scan" | "transfer" | "watcher" | "tmdb" | "notify" | "collections" | "maintenance" | "auth";
                                 message: string;
                                 /** @description The job the line is about, if any. */
                                 job: string | null;

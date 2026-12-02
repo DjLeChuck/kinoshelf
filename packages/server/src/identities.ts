@@ -26,6 +26,18 @@ export function linkedAccount(database: Database, identity: Identity): number | 
   return row?.account_id;
 }
 
+/** Whether anyone could sign in through this issuer and claim: a link exists for them. */
+export function hasIdentityFor(
+  database: Database,
+  { issuer, claim }: { issuer: string; claim: string },
+): boolean {
+  return (
+    database
+      .prepare('SELECT 1 FROM account_identities WHERE issuer = ? AND claim = ?')
+      .get(issuer, claim) !== undefined
+  );
+}
+
 /** What the account is linked to, for the issuer and claim in force (`undefined`: nothing). */
 export function identityOf(
   database: Database,

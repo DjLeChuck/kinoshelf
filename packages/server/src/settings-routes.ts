@@ -24,7 +24,7 @@ import {
   sessionCookie,
   sessionOf,
 } from './sessions.js';
-import { sessionToken } from './session-routes.js';
+import { accountOf, sessionToken } from './session-routes.js';
 import { editsFor, presentSettings, type ConfigStore, type SettingsPatch } from './settings.js';
 
 export interface SettingsContext {
@@ -82,19 +82,10 @@ function plexAccount(session: PlexSession): 'signed-in' | 'expired' | null {
 }
 
 export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContext): void {
-  /** The account of the request: its session's, or the owner's for a script holding the key. */
-  const accountOf = (request: FastifyRequest): number => {
-    const token = sessionToken(request);
-    return (
-      (token === undefined ? undefined : sessionOf(ctx.database, token)?.accountId) ??
-      OWNER_ACCOUNT_ID
-    );
-  };
-
   const presentOidc = (request: FastifyRequest): object => {
     const base = presentSettings(ctx.store.config, ctx.env) as { oidc: object };
     const { config } = oidcSettings(ctx.store.config, ctx.env);
-    const linked = identityOf(ctx.database, accountOf(request));
+    const linked = identityOf(ctx.database, accountOf(ctx.database, request));
     // A link to another issuer or claim could never sign in: it is not shown as one.
     const identity =
       config !== null && linked?.issuer === config.issuer && linked.claim === config.usernameClaim

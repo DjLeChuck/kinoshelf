@@ -28,6 +28,7 @@ export const LOG_COMPONENTS = [
   'notify',
   'collections',
   'maintenance',
+  'auth',
 ] as const;
 export type LogComponent = (typeof LOG_COMPONENTS)[number];
 

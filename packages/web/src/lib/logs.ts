@@ -41,6 +41,7 @@ const COMPONENT_LIST = {
   notify: true,
   collections: true,
   maintenance: true,
+  auth: true,
 } satisfies Record<LogComponent, true>;
 export const LOG_COMPONENTS = Object.keys(COMPONENT_LIST) as LogComponent[];
 
