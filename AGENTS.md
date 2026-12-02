@@ -420,6 +420,10 @@ and works everywhere; **only the one identity linked to the owner's account open
   "not linked", "provider unreachable" (with the error text, which names internal addresses) and a missing claim all answer
   `auth.oidc-failed`; only the attempt limit, an expired transaction, a refused host, the provider's own `error` and a changed
   `sub` keep their code. The cause (code, params, detail) goes to the `auth` log. A link, made from a session, keeps every code.
+  **The public `start` is bounded** (`OidcTransactions`, `OidcClient.discover`): an address (`addressKey`, so an IPv6 /64) holds at
+  most 5 transactions in flight, its own oldest falling first, and when the 100 are taken the address holding most gives one up,
+  so a flood cannot push out the owner's. A provider that could not be reached is not asked again for 5 s (`DISCOVERY_RETRY_MS`:
+  each ask held a request for up to 10 s); changing the settings or the "Test" button forgets it.
 - **The block is all file or all environment** (`oidcSettings`): `KINOSHELF_OIDC_ISSUER` set means every field comes from
   `KINOSHELF_OIDC_*`, read-only in the Settings, 409 `settings.oidc-from-env`. An incomplete block (no secret) is not
   usable. `KINOSHELF_PUBLIC_URL` (`http(s)://host[:port]`, checked at start) gives the address the redirect URI and the

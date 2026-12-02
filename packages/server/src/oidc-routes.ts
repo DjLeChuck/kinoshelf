@@ -1,6 +1,6 @@
 import type { Database } from '@kinoshelf/core';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { AttemptLimiter } from './attempts.js';
+import { addressKey, type AttemptLimiter } from './attempts.js';
 import { hasIdentityFor, linkedAccount, linkIdentity, unlinkIdentity } from './identities.js';
 import { OidcError, type OidcClient, type OidcPurpose } from './oidc.js';
 import { allowedHosts, isLocalHost } from './local-host.js';
@@ -192,6 +192,7 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
           ...(accountId === undefined ? {} : { accountId }),
           returnTo,
           redirectUri: redirectUriOf(publicOrigin(request, ctx.env)),
+          address: addressKey(request.ip),
         });
         void reply.header('set-cookie', cookieOf(binding, OIDC_COOKIE_TTL_S, secureOf(request)));
         return { url: url.toString(), status: 302 };

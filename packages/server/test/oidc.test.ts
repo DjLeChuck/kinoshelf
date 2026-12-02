@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  DISCOVERY_RETRY_MS,
   MAX_TRANSACTIONS,
+  MAX_TRANSACTIONS_PER_ADDRESS,
   OidcClient,
   OidcTransactions,
   TRANSACTION_TTL_MS,
@@ -228,6 +230,30 @@ describe('OidcClient', () => {
     await expect(attempt()).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
   });
 
+  it('does not ask a provider that just failed again for a few seconds', async () => {
+    let now = 0;
+    let asked = 0;
+    const client = new OidcClient({
+      config: () => configFor('https://id.example.com'),
+      env: {},
+      now: () => now,
+      fetch: () => {
+        asked += 1;
+        return Promise.reject(new Error('connection refused'));
+      },
+    });
+    const attempt = () => client.begin({ purpose: 'signin', returnTo: '/', redirectUri: REDIRECT });
+    await expect(attempt()).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+    await expect(attempt()).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+    expect(asked).toBe(1);
+    now = DISCOVERY_RETRY_MS;
+    await expect(attempt()).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+    expect(asked).toBe(2);
+    client.invalidate();
+    await expect(attempt()).rejects.toMatchObject({ code: 'auth.oidc-unreachable' });
+    expect(asked).toBe(3);
+  });
+
   it('is not configured without settings', async () => {
     const client = new OidcClient({ config: () => null, env: {} });
     await expect(
@@ -301,11 +327,31 @@ describe('OidcTransactions', () => {
   it('keeps at most a hundred, the oldest falling first', () => {
     const transactions = new OidcTransactions();
     for (let i = 0; i <= MAX_TRANSACTIONS; i++) {
-      transactions.add(transaction(`s${String(i)}`));
+      transactions.add(transaction(`s${String(i)}`, { address: `ip${String(i)}` }));
     }
     expect(transactions.size).toBe(MAX_TRANSACTIONS);
     expect(transactions.take('s0', 'cookie')).toBeUndefined();
     expect(transactions.take(`s${String(MAX_TRANSACTIONS)}`, 'cookie')).toBeDefined();
+  });
+
+  it('lets one address hold only its share, its own oldest falling first', () => {
+    const transactions = new OidcTransactions();
+    for (let i = 0; i < MAX_TRANSACTIONS_PER_ADDRESS + 3; i++) {
+      transactions.add(transaction(`a${String(i)}`, { address: 'flood' }));
+    }
+    expect(transactions.size).toBe(MAX_TRANSACTIONS_PER_ADDRESS);
+    expect(transactions.take('a0', 'cookie')).toBeUndefined();
+    expect(transactions.take('a7', 'cookie')).toBeDefined();
+  });
+
+  it('keeps a lone sign-in when many addresses fill the room', () => {
+    const transactions = new OidcTransactions();
+    transactions.add(transaction('owner', { address: 'owner' }));
+    for (let i = 0; i < MAX_TRANSACTIONS * 2; i++) {
+      transactions.add(transaction(`s${String(i)}`, { address: `ip${String(i % 40)}` }));
+    }
+    expect(transactions.size).toBe(MAX_TRANSACTIONS);
+    expect(transactions.take('owner', 'cookie')).toBeDefined();
   });
 
   it('is cleared of the expired ones when another is added', () => {

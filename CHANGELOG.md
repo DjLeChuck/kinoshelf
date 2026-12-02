@@ -52,6 +52,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- Starting a single sign-on can no longer be used to flood the server: one address keeps at most 5 attempts in
+  flight, so it cannot push out yours, and an identity provider that does not answer is not asked again for 5 seconds.
 - The sign-in page no longer tells a stranger why a single sign-on attempt failed (not set up, account not linked,
   provider unreachable and its error text): the answer is the same for all of them and the cause is in the log.
 - Behind a proxy that ends TLS and `KINOSHELF_PUBLIC_URL` set (no `KINOSHELF_TRUST_PROXY`), the session cookie from the

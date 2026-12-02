@@ -15,6 +15,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
 /** A sign-in the user left half-way is forgotten after this. */
 export const TRANSACTION_TTL_MS = 10 * 60_000;
 export const MAX_TRANSACTIONS = 100;
+/** What one address may have in flight: a person signs in once, a script floods. */
+export const MAX_TRANSACTIONS_PER_ADDRESS = 5;
+/** A provider that could not be reached is not asked again for this long (each ask costs up to 10 s). */
+export const DISCOVERY_RETRY_MS = 5_000;
 
 export type OidcPurpose = 'signin' | 'link';
 
@@ -32,6 +36,8 @@ export interface OidcTransaction {
   redirectUri: string;
   /** The random value of the `kinoshelf_oidc` cookie, which ties the callback to this browser. */
   binding: string;
+  /** Who started it (`addressKey`), so a flood from one address cannot push out the others'. */
+  address?: string;
   expiresAt: number;
 }
 
@@ -57,15 +63,52 @@ export class OidcTransactions {
         this.pending.delete(state);
       }
     }
-    // The oldest falls first: a map keeps its insertion order.
+    const address = transaction.address ?? '';
+    // An address holding its share loses its own oldest, whatever the room left.
+    while (this.countOf(address) >= MAX_TRANSACTIONS_PER_ADDRESS) {
+      this.dropOldest(address);
+    }
+    // Full: the address holding most gives one up (the oldest of it), so a flood pays for itself
+    // and a lone sign-in stays. A map keeps its insertion order.
     while (this.pending.size >= MAX_TRANSACTIONS) {
-      const oldest = this.pending.keys().next();
-      if (oldest.done === true) {
-        break;
-      }
-      this.pending.delete(oldest.value);
+      this.dropOldest(this.busiestAddress());
     }
     this.pending.set(transaction.state, transaction);
+  }
+
+  private countOf(address: string): number {
+    let count = 0;
+    for (const other of this.pending.values()) {
+      if ((other.address ?? '') === address) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  private busiestAddress(): string {
+    const counts = new Map<string, number>();
+    let busiest = '';
+    let most = 0;
+    for (const other of this.pending.values()) {
+      const address = other.address ?? '';
+      const count = (counts.get(address) ?? 0) + 1;
+      counts.set(address, count);
+      if (count > most) {
+        most = count;
+        busiest = address;
+      }
+    }
+    return busiest;
+  }
+
+  private dropOldest(address: string): void {
+    for (const [state, other] of this.pending) {
+      if ((other.address ?? '') === address) {
+        this.pending.delete(state);
+        return;
+      }
+    }
   }
 
   /** Consumes the transaction, whatever follows: a `state` is never tried twice. */
@@ -106,6 +149,8 @@ export interface OidcClientOptions {
   env: Env;
   /** Tests point the client at a fake provider. */
   fetch?: typeof fetch;
+  /** Tests move the clock. */
+  now?: () => number;
   transactions?: OidcTransactions;
 }
 
@@ -118,10 +163,17 @@ export interface OidcCheck {
 const messageOf = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
+interface DiscoveryEntry {
+  key: string;
+  configuration: Promise<client.Configuration>;
+  failedAt?: number;
+}
+
 /** The only code that talks to `openid-client`. */
 export class OidcClient {
   readonly transactions: OidcTransactions;
-  private cache: { key: string; configuration: Promise<client.Configuration> } | undefined;
+  private cache:
+    { key: string; configuration: Promise<client.Configuration>; failedAt?: number } | undefined;
 
   constructor(private readonly options: OidcClientOptions) {
     this.transactions = options.transactions ?? new OidcTransactions();
@@ -142,15 +194,25 @@ export class OidcClient {
 
   private discover(config: OidcConfig): Promise<client.Configuration> {
     const key = JSON.stringify([config.issuer, config.clientId, config.clientSecret]);
-    if (this.cache?.key === key) {
-      return this.cache.configuration;
+    const cached = this.cache;
+    // A failure is kept a few seconds as well: the sign-in route is public, and each new try at a
+    // provider that does not answer would hold a request for 10 s.
+    if (
+      cached?.key === key &&
+      (cached.failedAt === undefined ||
+        (this.options.now ?? Date.now)() - cached.failedAt < DISCOVERY_RETRY_MS)
+    ) {
+      return cached.configuration;
     }
-    const configuration = this.discovery(config).catch((error: unknown) => {
-      this.invalidate();
-      throw error;
-    });
-    this.cache = { key, configuration };
-    return configuration;
+    const entry: DiscoveryEntry = {
+      key,
+      configuration: this.discovery(config).catch((error: unknown) => {
+        entry.failedAt = (this.options.now ?? Date.now)();
+        throw error;
+      }),
+    };
+    this.cache = entry;
+    return entry.configuration;
   }
 
   private async discovery(config: OidcConfig): Promise<client.Configuration> {
@@ -276,6 +338,7 @@ export class OidcClient {
     accountId?: number;
     returnTo: string;
     redirectUri: string;
+    address?: string;
   }): Promise<{ url: URL; binding: string }> {
     const config = this.current();
     const configuration = await this.discover(config);
@@ -305,6 +368,7 @@ export class OidcClient {
       returnTo: input.returnTo,
       redirectUri: input.redirectUri,
       binding,
+      ...(input.address === undefined ? {} : { address: input.address }),
       expiresAt: Date.now() + TRANSACTION_TTL_MS,
     });
     return { url, binding };
