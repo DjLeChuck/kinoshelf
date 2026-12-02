@@ -342,6 +342,15 @@ describe('unlinking', () => {
     expect(started.headers.location).toBe('/?signin-error=auth.oidc-not-linked');
   });
 
+  it('ends the sessions the provider opened', async () => {
+    const h = await setup();
+    const callback = await h.followToCallback(await h.start('purpose=signin'));
+    const token = cookieValue(callback, 'kinoshelf_session');
+    expect(sessionOf(h.database, token)).toBeDefined();
+    expect((await h.request('DELETE', '/api/auth/oidc/identity')).statusCode).toBe(204);
+    expect(sessionOf(h.database, token)).toBeUndefined();
+  });
+
   it('is behind the key', async () => {
     const h = await setup();
     const response = await h.app.inject({ method: 'DELETE', url: '/api/auth/oidc/identity' });

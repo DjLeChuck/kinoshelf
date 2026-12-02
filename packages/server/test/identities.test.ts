@@ -6,8 +6,10 @@ import {
   identityOf,
   linkedAccount,
   linkIdentity,
+  unlinkAll,
   unlinkIdentity,
 } from '../src/identities.js';
+import { createSession, sessionOf } from '../src/sessions.js';
 
 const ME = { issuer: 'https://id.example', claim: 'preferred_username', value: 'vincent' };
 
@@ -49,5 +51,43 @@ describe('identities', () => {
     expect(identityOf(database, 1)).toBeDefined();
     expect(dropStaleIdentities(database, { issuer: ME.issuer, claim: 'email' })).toBe(1);
     expect(identityOf(database, 1)).toBeUndefined();
+  });
+
+  describe('the sessions the link opened', () => {
+    // An account at the provider that was taken over opens sessions of a week: cutting the link must end them.
+    const sessions = (database: Database) => ({
+      oidc: createSession(database, { accountId: 1, method: 'oidc' }),
+      key: createSession(database, { accountId: 1, method: 'key' }),
+    });
+    const alive = (database: Database, token: string) => sessionOf(database, token) !== undefined;
+
+    it('ends them when unlinking, and keeps the ones the key opened', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc, key } = sessions(database);
+      unlinkIdentity(database, 1);
+      expect(alive(database, oidc)).toBe(false);
+      expect(alive(database, key)).toBe(true);
+    });
+
+    it('ends them when no provider is left to point at', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc, key } = sessions(database);
+      unlinkAll(database);
+      expect(alive(database, oidc)).toBe(false);
+      expect(alive(database, key)).toBe(true);
+    });
+
+    it('ends them when the link no longer matches the issuer or the claim, and only then', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc, key } = sessions(database);
+      dropStaleIdentities(database, { issuer: ME.issuer, claim: ME.claim });
+      expect(alive(database, oidc)).toBe(true);
+      dropStaleIdentities(database, { issuer: ME.issuer, claim: 'email' });
+      expect(alive(database, oidc)).toBe(false);
+      expect(alive(database, key)).toBe(true);
+    });
   });
 });

@@ -55,6 +55,22 @@ export function sessionOf(
   return row === undefined ? undefined : { accountId: row.account_id, method: row.method };
 }
 
+/**
+ * Ends the sessions opened through the identity provider. They vouch for an identity that is no longer
+ * linked (or no longer configured): left alone, whoever held one, a stolen account at the provider
+ * included, would stay signed in for the rest of its week after the owner cut the link. The sessions
+ * opened with the key stay: the key is the owner's own, and `setApiKey` ends them all when replaced.
+ */
+export function endOidcSessions(database: Database, accountId?: number): void {
+  if (accountId === undefined) {
+    database.prepare("DELETE FROM sessions WHERE method = 'oidc'").run();
+  } else {
+    database
+      .prepare("DELETE FROM sessions WHERE method = 'oidc' AND account_id = ?")
+      .run(accountId);
+  }
+}
+
 export function endSession(database: Database, token: string): void {
   database.prepare('DELETE FROM sessions WHERE hash = ?').run(hash(token));
 }

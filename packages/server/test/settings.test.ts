@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { isValidApiKey } from '../src/auth.js';
 import { defaultLanguageOf, presentSettings } from '../src/settings.js';
 import { linkIdentity } from '../src/identities.js';
-import { sessionOf } from '../src/sessions.js';
+import { createSession, sessionOf } from '../src/sessions.js';
 import {
   cleanup,
   harness,
@@ -543,6 +543,35 @@ describe('OIDC settings', () => {
       n: 0,
     });
     expect(await h.file()).not.toContain(PROVIDER.clientSecret);
+  });
+
+  it('ends the sessions of the provider when the block goes or the issuer changes, not the key’s', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: PROVIDER });
+    const link = () => {
+      linkIdentity(h.database, 1, {
+        issuer: PROVIDER.issuer,
+        claim: 'preferred_username',
+        value: 'vincent',
+      });
+    };
+    const open = () => ({
+      oidc: createSession(h.database, { accountId: 1, method: 'oidc' }),
+      key: createSession(h.database, { accountId: 1, method: 'key' }),
+    });
+
+    link();
+    let sessions = open();
+    await h.patch({ oidc: { ...PROVIDER, issuer: 'https://other.example.com' } });
+    expect(sessionOf(h.database, sessions.oidc)).toBeUndefined();
+    expect(sessionOf(h.database, sessions.key)).toBeDefined();
+
+    await h.patch({ oidc: PROVIDER });
+    link();
+    sessions = open();
+    await h.patch({ oidc: null });
+    expect(sessionOf(h.database, sessions.oidc)).toBeUndefined();
+    expect(sessionOf(h.database, sessions.key)).toBeDefined();
   });
 
   it('shows the link of the session’s account, and drops it when the issuer changes', async () => {

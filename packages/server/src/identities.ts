@@ -1,4 +1,5 @@
 import type { Database } from '@kinoshelf/core';
+import { endOidcSessions } from './sessions.js';
 
 /**
  * Who an account is at an identity provider: the issuer, the claim read for the name and its value.
@@ -70,13 +71,16 @@ export function linkIdentity(
     .run(accountId, identity.issuer, identity.claim, identity.value, now.toISOString());
 }
 
+/** Cuts the link and ends the sessions it opened, the caller's own included if it came through the provider. */
 export function unlinkIdentity(database: Database, accountId: number): void {
   database.prepare('DELETE FROM account_identities WHERE account_id = ?').run(accountId);
+  endOidcSessions(database, accountId);
 }
 
 /** Forgets every link: the provider they pointed at is no longer configured. */
 export function unlinkAll(database: Database): void {
   database.prepare('DELETE FROM account_identities').run();
+  endOidcSessions(database);
 }
 
 /**
@@ -90,5 +94,9 @@ export function dropStaleIdentities(
   const { changes } = database
     .prepare('DELETE FROM account_identities WHERE issuer <> ? OR claim <> ?')
     .run(current.issuer, current.claim);
+  if (changes > 0) {
+    // Those sessions vouched for a link that has just been dropped.
+    endOidcSessions(database);
+  }
   return changes;
 }
