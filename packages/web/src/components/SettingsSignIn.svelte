@@ -245,7 +245,7 @@
             })}
           </p>
           {#if confirming}
-            <p class="alert">
+            <p class="alert alert-danger" role="alert">
               {t('web.settings.sso.unlink.warning', { value: sso.identity.value })}
             </p>
             <div class="buttons">
