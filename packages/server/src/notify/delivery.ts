@@ -1,3 +1,4 @@
+import { BodyTooLargeError, readBounded } from '@kinoshelf/core';
 import { redactUrl } from './paths.js';
 import type { HttpRequest } from './formats.js';
 
@@ -21,6 +22,8 @@ export interface DeliveryResult {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+/** What a target may answer: a Jellyfin library listing is the largest, far below this. */
+export const MAX_RESPONSE_BYTES = 20_000_000;
 /** Three attempts: a hiccup passes, a service that is down is not hammered. */
 const DEFAULT_DELAYS_MS = [1000, 5000];
 
@@ -83,7 +86,7 @@ export async function deliver(
         // Not followed: a redirect would carry the token and the custom headers to another host.
         redirect: 'manual',
       });
-      const text = await response.text();
+      const text = new TextDecoder().decode(await readBounded(response, MAX_RESPONSE_BYTES));
       last = {
         ok: response.ok,
         status: response.status,
@@ -96,6 +99,10 @@ export async function deliver(
       }
     } catch (error) {
       last = { ok: false, attempts: attempt, error: describeFailure(error, request.url) };
+      if (error instanceof BodyTooLargeError) {
+        // Asking again would read the same too-long answer again.
+        return last;
+      }
     }
     const wait = delays[attempt - 1];
     if (wait !== undefined) {

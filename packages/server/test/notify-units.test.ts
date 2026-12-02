@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { deliver } from '../src/notify/delivery.js';
+import { deliver, MAX_RESPONSE_BYTES } from '../src/notify/delivery.js';
 import { buildRequest, type WebhookConfig } from '../src/notify/formats.js';
 import { JellyfinClient, parseLibraries } from '../src/notify/jellyfin.js';
 import type { Notification } from '../src/notify/message.js';
@@ -156,6 +156,30 @@ describe('deliver', () => {
       },
     };
   };
+
+  it('gives up on an answer past the size limit, without asking again', async () => {
+    let asked = 0;
+    let pulled = 0;
+    const fetchMock = (() => {
+      asked += 1;
+      return Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulled += 1;
+              controller.enqueue(new Uint8Array(1_000_000));
+            },
+          }),
+        ),
+      );
+    }) as typeof fetch;
+    const result = await deliver(request, { fetch: fetchMock, sleep: sleeps().sleep });
+    expect(result).toMatchObject({ ok: false, attempts: 1 });
+    expect(result.error).not.toContain('SECRET');
+    expect(asked).toBe(1);
+    // Not forever: the limit, and what the stream had buffered.
+    expect(pulled).toBeLessThan(MAX_RESPONSE_BYTES / 1_000_000 + 10);
+  });
 
   it('does not follow a redirect, which would carry the token to another host', async () => {
     const seen: (RequestInit | undefined)[] = [];

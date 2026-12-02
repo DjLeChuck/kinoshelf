@@ -62,7 +62,8 @@ All notable changes to Kinoshelf are written here. The format follows
   `minimatch`, `cross-spawn`): `pnpm audit` reports nothing.
 - TMDB answers and posters are read as they arrive and cut off past a limit (5 MB for an answer, 2 MB for an
   image), and a redirection from TMDB is refused instead of followed (the v3 key travels in the address): a
-  misbehaving proxy or a compromised host can no longer fill the server's memory or lead it elsewhere.
+  misbehaving proxy or a compromised host can no longer fill the server's memory or lead it elsewhere. The answers of
+  Plex, Jellyfin and webhooks are cut off at 20 MB the same way.
 - A list can no longer be asked for a page a billion lines deep: `offset` is capped (100 000, and 10 000 for the
   History, which reads every line it skips), so one request cannot make the server read the whole journal.
 - Starting a single sign-on can no longer be used to flood the server: one address keeps at most 5 attempts in
