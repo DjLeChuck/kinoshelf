@@ -23,7 +23,8 @@ import { openDatabase } from './database.js';
 import { LOG_LEVELS, LogStore } from './logs.js';
 import { PlexTv } from './notify/plex-auth.js';
 import { runNotifyCommand } from './notify-command.js';
-import { oidcSecrets, publicUrlOf } from './oidc-config.js';
+import { publicUrlOf } from './oidc-config.js';
+import { secretsOf } from './secrets.js';
 import { PlexSession } from './plex-session.js';
 import { createShutdown } from './shutdown.js';
 import { join } from 'node:path';
@@ -141,18 +142,7 @@ const webRoot = findWebRoot(process.env);
 const logs = new LogStore({
   directory: join(configDir, 'logs'),
   echo: (line) => process.stdout.write(`${line}\n`),
-  secrets: () => [
-    process.env.TMDB_API_KEY ?? '',
-    process.env.KINOSHELF_API_KEY ?? '',
-    config.apiKey?.tmdb ?? '',
-    config.apiKey?.plex ?? '',
-    config.apiKey?.jellyfin ?? '',
-    ...oidcSecrets(config, process.env),
-    ...(config.notify?.webhooks ?? []).flatMap((hook) => [
-      hook.url,
-      ...Object.values(hook.headers ?? {}),
-    ]),
-  ],
+  secrets: () => secretsOf(config, process.env),
 });
 await logs.open();
 const logLevel = LOG_LEVELS.find((level) => level === process.env.KINOSHELF_LOG_LEVEL);

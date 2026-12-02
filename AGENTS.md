@@ -320,7 +320,7 @@ badge before it is built.
   `job`. A request is one `http` line at `debug` (never the reads of `/api/logs` or `/api/events`).
 - **A line is bounded** (`clampLine`, 8 KB: long fields cut at 2000 characters, still a JSON line), and the refused-key lines are
   limited to 20 a minute (`AttemptLimiter.refusalNotice`, the next one counts what was left out).
-- **Secrets are wiped when a line is written** (`scrub`): the values the settings and the environment hold (TMDB,
+- **Secrets are wiped when a line is written** (`scrub`, the values listed by `secretsOf`, `secrets.ts`, which `kinoshelf-server notify` applies to what it prints too): the values the settings and the environment hold (TMDB,
   API, Plex and Jellyfin keys, webhook addresses and headers, read at each line since the settings change) and the
   shapes that carry one anyway (`api_key=`, `token=`, `X-Plex-Token=`, `Bearer …`). The list, the file and the
   download are all wiped: never log a secret and count on the display to hide it.

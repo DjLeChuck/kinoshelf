@@ -1,6 +1,8 @@
 import { isAbsolute } from 'node:path';
 import type { Config } from '@kinoshelf/core';
 import { createTranslator, detectLocale } from '@kinoshelf/i18n';
+import { scrub } from './logs.js';
+import { secretsOf } from './secrets.js';
 import { Notifier, type NotifierDeps } from './notify/notifier.js';
 import type { RefreshTarget } from './notify/plex.js';
 
@@ -27,14 +29,23 @@ export async function runNotifyCommand(
   args: readonly string[],
   context: NotifyCommandContext,
 ): Promise<number> {
+  // What this command prints goes to a terminal, a script's log or a ticket: the same wiping as the
+  // server's log, with the same values, since a failure's text may carry an address or a token.
+  const wipe = (text: string): string => scrub(text, secretsOf(context.config, context.env));
+  const out = (line: string): void => {
+    context.out(wipe(line));
+  };
+  const err = (line: string): void => {
+    context.err(wipe(line));
+  };
   const [command, ...rest] = args;
   if (command !== 'test' && command !== 'refresh') {
-    context.err(context.usage);
+    err(context.usage);
     return 2;
   }
   const parsed = command === 'refresh' ? parseRefresh(rest) : undefined;
   if (command === 'refresh' && !parsed) {
-    context.err(context.usage);
+    err(context.usage);
     return 2;
   }
 
@@ -65,10 +76,10 @@ export async function runNotifyCommand(
     log: {
       info: () => undefined,
       warn: (message) => {
-        context.err(`warn: ${message}`);
+        err(`warn: ${message}`);
       },
       error: (error) => {
-        context.err(`error: ${error instanceof Error ? error.message : String(error)}`);
+        err(`error: ${error instanceof Error ? error.message : String(error)}`);
       },
     },
     // A check must answer at once: no waiting for retries to learn that a target is down.
@@ -77,13 +88,13 @@ export async function runNotifyCommand(
 
   const { webhooks, plex, jellyfin } = notifier.targets;
   if (command === 'test' ? webhooks + Number(plex) + Number(jellyfin) === 0 : !plex && !jellyfin) {
-    context.out(JSON.stringify({ error: { code: 'notify.nothing-configured' } }, null, 2));
+    out(JSON.stringify({ error: { code: 'notify.nothing-configured' } }, null, 2));
     return 1;
   }
 
   if (command === 'test') {
     const results = await notifier.test();
-    context.out(JSON.stringify(results, null, 2));
+    out(JSON.stringify(results, null, 2));
     return results.every((result) => result.ok) ? 0 : 1;
   }
 
@@ -99,7 +110,7 @@ export async function runNotifyCommand(
         ]),
       )
     : reports;
-  context.out(JSON.stringify({ dryRun: parsed?.dryRun ?? false, ...shown, wouldSend }, null, 2));
+  out(JSON.stringify({ dryRun: parsed?.dryRun ?? false, ...shown, wouldSend }, null, 2));
   // Refreshing nothing is a failure here: a skipped path is a wrong mapping, which a script of
   // yours should notice, not a success.
   return Object.values(reports).every(

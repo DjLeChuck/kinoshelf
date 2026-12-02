@@ -53,6 +53,41 @@ async function run(args: string[], config: Config) {
 const writes = (server: { received: Received[] }) =>
   server.received.filter((r) => r.method !== 'GET' || r.url.includes('/refresh'));
 
+describe('what the command prints', () => {
+  it('never holds a secret of the settings, whatever a failure says', async () => {
+    const { config, hook } = await servers();
+    config.apiKey = { plex: 'plex-token-0123456789', jellyfin: 'jellyfin-key-0123456789' };
+    const url = `${hook.url}/hook?token=SECRET`;
+    const leaky = ((): Promise<Response> =>
+      Promise.reject(
+        new Error(
+          `connect failed for ${url} with Bearer abc123xyz and plex-token-0123456789 and jellyfin-key-0123456789`,
+        ),
+      )) as typeof fetch;
+    const out: string[] = [];
+    const err: string[] = [];
+    await runNotifyCommand(['test'], {
+      config,
+      env: { KINOSHELF_API_KEY: 'ENVKEY-0123456789' },
+      out: (line) => out.push(line),
+      err: (line) => err.push(line),
+      usage: 'USAGE TEXT',
+      fetch: leaky,
+    });
+    const printed = [...out, ...err].join('\n');
+    expect(printed.length).toBeGreaterThan(0);
+    for (const secret of [
+      'SECRET',
+      'abc123xyz',
+      'plex-token-0123456789',
+      'jellyfin-key-0123456789',
+      `${hook.url}/hook`,
+    ]) {
+      expect(printed).not.toContain(secret);
+    }
+  });
+});
+
 describe('kinoshelf-server notify test', () => {
   it('reaches every target and changes nothing on the media servers', async () => {
     const { config, hook, plex, jellyfin } = await servers();

@@ -57,6 +57,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- `kinoshelf-server notify` wipes the secrets of your settings (API keys, webhook addresses and headers) from what it
+  prints, as the server's log does: a failure's text can carry an address or a token.
 - A custom image address can no longer reach the local network through an IPv6 form that embeds an IPv4 address
   (NAT64, 6to4, Teredo, site-local): only global IPv6 addresses are accepted, and a 6to4 one is judged by the IPv4
   address it carries.
