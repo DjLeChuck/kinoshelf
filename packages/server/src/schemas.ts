@@ -536,6 +536,17 @@ export const activitySchema = {
  */
 export const MAX_SELECTION = 5000;
 
+/**
+ * A path a client sends. A NUL byte makes `stat` throw a bare `TypeError` (a 500), and nothing
+ * longer than the system's own limit can name a folder: both are refused as a bad request.
+ */
+export const pathString = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 4096,
+  pattern: '^[^\\u0000]*$',
+} as const;
+
 /** Where a notification goes: plain web addresses only, never `file:`, `ftp:` or the like. */
 const httpUrl = { type: 'string', format: 'uri', pattern: '^https?://' } as const;
 

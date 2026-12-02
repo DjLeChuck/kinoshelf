@@ -83,6 +83,7 @@ import {
   librarySchema,
   namingReportSchema,
   paging,
+  pathString,
   selectionReportSchema,
   selectionRunSchema,
   sizeSchema,
@@ -693,7 +694,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           type: 'object',
           required: ['path'],
           properties: {
-            path: { type: 'string', minLength: 1 },
+            path: pathString,
             candidate: matchBodySchema,
           },
           additionalProperties: false,
@@ -772,7 +773,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           properties: {
             state: { type: 'string', enum: STATE_FILTERS },
             multi: { type: 'boolean' },
-            q: { type: 'string', minLength: 1 },
+            q: { type: 'string', minLength: 1, maxLength: 200 },
             collection: { type: 'string', minLength: 1 },
             sort: { type: 'string', enum: ITEM_SORTS },
             dir: { type: 'string', enum: SORT_DIRECTIONS },
@@ -1303,7 +1304,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         querystring: {
           type: 'object',
           properties: {
-            q: { type: 'string', minLength: 1 },
+            q: { type: 'string', minLength: 1, maxLength: 200 },
             missing: { type: 'boolean' },
             incomplete: { type: 'boolean' },
             state: { type: 'string', enum: [...SHOW_FILTERS] },

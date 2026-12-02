@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { listFolder, MAX_ENTRIES, type FileFilter } from './browse.js';
-import { errorSchema, folderListingSchema } from './schemas.js';
+import { errorSchema, folderListingSchema, pathString } from './schemas.js';
 
 /**
  * Lets the UI browse the server's disk to fill a path setting: a browser cannot see it, and in
@@ -22,7 +22,7 @@ export function registerFsRoutes(api: FastifyInstance): void {
           type: 'object',
           required: ['path'],
           properties: {
-            path: { type: 'string', minLength: 1 },
+            path: pathString,
             files: { type: 'string', enum: ['yaml'] },
           },
         },

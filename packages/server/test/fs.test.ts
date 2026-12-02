@@ -140,3 +140,28 @@ describe('sharesFolder', () => {
     expect(sharesFolder('/downloads/show', '/media/films')).toBe(false);
   });
 });
+
+describe('a path or a search a client sends', () => {
+  it('is refused as a bad request when it holds a NUL byte or is far too long', async () => {
+    const h = await harness();
+    const nul = '/tmp/a\u0000b';
+    const long = `/${'a'.repeat(4100)}`;
+    expect((await h.request('GET', `/api/fs?path=${encodeURIComponent(nul)}`)).statusCode).toBe(
+      400,
+    );
+    expect((await h.request('GET', `/api/fs?path=${encodeURIComponent(long)}`)).statusCode).toBe(
+      400,
+    );
+    for (const path of [nul, long]) {
+      expect((await h.request('POST', '/api/libraries/any/rescan', { path })).statusCode).toBe(400);
+      expect((await h.request('POST', '/api/jobs', { path })).statusCode).toBe(400);
+    }
+  });
+
+  it('keeps a library search to 200 characters', async () => {
+    const h = await harness();
+    const q = encodeURIComponent('a'.repeat(201));
+    expect((await h.request('GET', `/api/libraries/any/items?q=${q}`)).statusCode).toBe(400);
+    expect((await h.request('GET', `/api/libraries/any/shows?q=${q}`)).statusCode).toBe(400);
+  });
+});

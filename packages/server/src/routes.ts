@@ -27,6 +27,7 @@ import {
   notificationTestSchema,
   MAX_HISTORY_OFFSET,
   paging,
+  pathString,
   previewSchema,
   sizeSchema,
   undoStateSchema,
@@ -306,9 +307,8 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           additionalProperties: false,
           properties: {
             path: {
-              type: 'string',
-              pattern: '^/',
-              maxLength: 4096,
+              ...pathString,
+              pattern: '^/[^\\u0000]*$',
               description: 'Absolute path; not `/`, `/proc`, `/sys` nor `/dev` (422)',
             },
             apply: { type: 'boolean', default: false },
