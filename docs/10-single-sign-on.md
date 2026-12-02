@@ -36,8 +36,12 @@ below unlinks too, since the old link could not sign anyone in any more.
 | `usernameClaim` | `preferred_username`   | the claim that names you at the provider; the link is made of the issuer, this claim and its value |
 | `buttonLabel`   | the issuer's host name | the text of the button: “Sign in with …”                                                           |
 
-The link is made of the **claim's value, never the provider's `sub`**: it is what you can read and recognize. If
-the provider sends the claim in its user-info answer rather than in the ID token (Authelia does), Kinoshelf asks
+The link is made of the **claim's value**, which you can read and recognize, **and of the provider's `sub`**, which
+Kinoshelf reads from the provider when you link and keeps: a claim can be edited, or given to someone else once
+your account is deleted, so the name alone never opens your session. If the name comes back with another `sub`, the
+sign-in is refused (“this name is now given to another identity”); sign in with the API key and link your account
+again. Prefer a provider where nobody can register freely or change their user name; with `email` as the claim, one that
+checks addresses. If the provider sends the claim in its user-info answer rather than in the ID token (Authelia does), Kinoshelf asks
 for it there. A user for whom the claim is missing is refused.
 
 ## From the environment

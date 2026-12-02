@@ -2,14 +2,17 @@ import type { Database } from '@kinoshelf/core';
 import { endOidcSessions } from './sessions.js';
 
 /**
- * Who an account is at an identity provider: the issuer, the claim read for the name and its value.
- * Never the provider's `sub`, which an owner cannot read to link by hand; the claim is the owner's
- * choice (`preferred_username` by default).
+ * Who an account is at an identity provider: the issuer, the claim read for the name and its value, and
+ * the provider's `sub`. The owner reads and recognizes the claim (their choice, `preferred_username` by
+ * default), but a claim can be edited, or taken over after an account is deleted at the provider: the
+ * `sub`, which the provider never reuses, is kept when the link is made and must be the same at each
+ * sign-in. The owner never types it; it is read from the provider while they are signed in.
  */
 export interface Identity {
   issuer: string;
   claim: string;
   value: string;
+  subject: string;
 }
 
 export interface LinkedIdentity {
@@ -17,14 +20,23 @@ export interface LinkedIdentity {
   linkedAt: string;
 }
 
-/** The account holding this identity, if any. */
-export function linkedAccount(database: Database, identity: Identity): number | undefined {
+/**
+ * The account holding the issuer, claim and value of this identity, if any, and whether the `sub` is the one
+ * kept at the link. A name that now belongs to another `sub` is not the owner: the caller refuses it.
+ */
+export function linkedAccount(
+  database: Database,
+  identity: Identity,
+): { accountId: number; subjectMatches: boolean } | undefined {
   const row = database
     .prepare(
-      'SELECT account_id FROM account_identities WHERE issuer = ? AND claim = ? AND value = ?',
+      'SELECT account_id, subject FROM account_identities WHERE issuer = ? AND claim = ? AND value = ?',
     )
-    .get(identity.issuer, identity.claim, identity.value) as { account_id: number } | undefined;
-  return row?.account_id;
+    .get(identity.issuer, identity.claim, identity.value) as
+    { account_id: number; subject: string } | undefined;
+  return row === undefined
+    ? undefined
+    : { accountId: row.account_id, subjectMatches: row.subject === identity.subject };
 }
 
 /** Whether anyone could sign in through this issuer and claim: a link exists for them. */
@@ -45,12 +57,21 @@ export function identityOf(
   accountId: number,
 ): (Identity & { linkedAt: string }) | undefined {
   const row = database
-    .prepare('SELECT issuer, claim, value, linked_at FROM account_identities WHERE account_id = ?')
+    .prepare(
+      'SELECT issuer, claim, value, subject, linked_at FROM account_identities WHERE account_id = ?',
+    )
     .get(accountId) as
-    { issuer: string; claim: string; value: string; linked_at: string } | undefined;
+    | { issuer: string; claim: string; value: string; subject: string; linked_at: string }
+    | undefined;
   return row === undefined
     ? undefined
-    : { issuer: row.issuer, claim: row.claim, value: row.value, linkedAt: row.linked_at };
+    : {
+        issuer: row.issuer,
+        claim: row.claim,
+        value: row.value,
+        subject: row.subject,
+        linkedAt: row.linked_at,
+      };
 }
 
 /**
@@ -66,9 +87,16 @@ export function linkIdentity(
   database.prepare('DELETE FROM account_identities WHERE account_id = ?').run(accountId);
   database
     .prepare(
-      'INSERT INTO account_identities (account_id, issuer, claim, value, linked_at) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO account_identities (account_id, issuer, claim, value, subject, linked_at) VALUES (?, ?, ?, ?, ?, ?)',
     )
-    .run(accountId, identity.issuer, identity.claim, identity.value, now.toISOString());
+    .run(
+      accountId,
+      identity.issuer,
+      identity.claim,
+      identity.value,
+      identity.subject,
+      now.toISOString(),
+    );
 }
 
 /** Cuts the link and ends the sessions it opened, the caller's own included if it came through the provider. */

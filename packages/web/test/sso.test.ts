@@ -134,6 +134,9 @@ describe('ssoStartUrl', () => {
 describe('ssoErrorOf', () => {
   it('believes only the codes the server uses', () => {
     expect(ssoErrorOf('auth.oidc-not-linked', null)).toEqual({ code: 'auth.oidc-not-linked' });
+    expect(ssoErrorOf('auth.oidc-subject-changed', null)).toEqual({
+      code: 'auth.oidc-subject-changed',
+    });
     expect(ssoErrorOf('request.invalid', 'x')).toBeUndefined();
     expect(ssoErrorOf('<script>', null)).toBeUndefined();
     expect(ssoErrorOf(null, null)).toBeUndefined();

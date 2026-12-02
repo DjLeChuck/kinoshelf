@@ -107,6 +107,7 @@ const KNOWN_ERRORS = new Set([
   'auth.oidc-not-configured',
   'auth.oidc-not-linked',
   'auth.oidc-provider-error',
+  'auth.oidc-subject-changed',
   'auth.oidc-unreachable',
 ]);
 

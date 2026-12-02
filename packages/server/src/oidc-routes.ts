@@ -223,14 +223,24 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
           return '/settings?sso=linked#sso';
         }
 
-        const accountId = linkedAccount(ctx.database, identity);
-        if (accountId === undefined) {
+        const linked = linkedAccount(ctx.database, identity);
+        if (linked === undefined) {
           ctx.log.warn(
             { ip: request.ip, issuer: identity.issuer, value: identity.value },
             'Refused a sign-in through an identity that is not linked',
           );
           throw new OidcError('auth.oidc-not-linked');
         }
+        if (!linked.subjectMatches) {
+          // The name is the owner's, but the provider says it is now someone else's: an account recreated
+          // under it, or a name taken over. Never an owner's session; linking again says it is theirs.
+          ctx.log.warn(
+            { ip: request.ip, issuer: identity.issuer, value: identity.value },
+            'Refused a sign-in: the name is linked, but to another identity at the provider',
+          );
+          throw new OidcError('auth.oidc-subject-changed');
+        }
+        const { accountId } = linked;
         ctx.attempts.succeeded(request.ip);
         // Strict, as for a sign-in with the key: it accompanies the page's own requests after the
         // redirect, which is all it is for.

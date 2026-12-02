@@ -327,6 +327,7 @@ export class OidcClient {
     }
 
     let claims: Record<string, unknown>;
+    let idTokenSubject: string;
     try {
       const tokens = await client.authorizationCodeGrant(configuration, callback, {
         pkceCodeVerifier: transaction.verifier,
@@ -340,6 +341,10 @@ export class OidcClient {
       }
       await this.verifySignature(configuration, tokens.id_token);
       claims = { ...idToken };
+      if (typeof idToken.sub !== 'string' || idToken.sub === '') {
+        throw new Error('no subject in the ID token');
+      }
+      idTokenSubject = idToken.sub;
       let fromUserInfo: Record<string, unknown> = {};
       if (configuration.serverMetadata().userinfo_endpoint !== undefined) {
         try {
@@ -367,6 +372,14 @@ export class OidcClient {
     if (typeof value !== 'string' || value === '') {
       throw new OidcError('auth.oidc-claim-missing', { claim: config.usernameClaim });
     }
-    return { issuer: configuration.serverMetadata().issuer, claim: config.usernameClaim, value };
+    // The ID token is signed and checked, its `sub` is the provider's own name for the user: the user-info
+    // answer is only asked for the same one (`fetchUserInfo` refuses another).
+    const subject = idTokenSubject;
+    return {
+      issuer: configuration.serverMetadata().issuer,
+      claim: config.usernameClaim,
+      value,
+      subject,
+    };
   }
 }

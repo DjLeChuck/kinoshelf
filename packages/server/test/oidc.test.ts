@@ -53,6 +53,15 @@ describe('OidcClient', () => {
       issuer: provider.url,
       claim: 'preferred_username',
       value: 'vincent',
+      subject: 'user-1',
+    });
+  });
+
+  it('refuses an ID token with no subject', async () => {
+    const { provider, client } = await setup({ claims: { sub: '' } });
+    const { transaction, search } = await comeBack(client, provider);
+    await expect(client.complete(transaction, search)).rejects.toMatchObject({
+      code: 'auth.oidc-failed',
     });
   });
 

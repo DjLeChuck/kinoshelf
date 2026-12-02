@@ -395,6 +395,8 @@ export const en = {
   'error.auth.oidc-not-configured': 'Single sign-on is not set up.',
   'error.auth.oidc-not-linked':
     'This account at the provider is not linked to Kinoshelf. Sign in with the API key, then link it in the settings.',
+  'error.auth.oidc-subject-changed':
+    'This name is linked to Kinoshelf, but the provider now gives it to another identity. Sign in with the API key, then link your account again in the settings.',
   'error.auth.oidc-provider-error': 'The provider refused the sign-in ({error}).',
   'error.auth.oidc-unreachable': 'The provider cannot be reached ({detail}).',
   'error.plex.not-signed-in': 'Plex no longer accepts this sign-in. Sign in again.',

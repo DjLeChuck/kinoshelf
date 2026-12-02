@@ -536,6 +536,7 @@ describe('OIDC settings', () => {
       issuer: PROVIDER.issuer,
       claim: 'preferred_username',
       value: 'vincent',
+      subject: 'sub-1',
     });
     await h.patch({ oidc: null });
     expect((await oidcOf(h)).source).toBeNull();
@@ -553,6 +554,7 @@ describe('OIDC settings', () => {
         issuer: PROVIDER.issuer,
         claim: 'preferred_username',
         value: 'vincent',
+        subject: 'sub-1',
       });
     };
     const open = () => ({
@@ -581,6 +583,7 @@ describe('OIDC settings', () => {
       issuer: PROVIDER.issuer,
       claim: 'preferred_username',
       value: 'vincent',
+      subject: 'sub-1',
     });
     expect((await oidcOf(h)).identity).toMatchObject({ value: 'vincent' });
 
@@ -602,6 +605,7 @@ describe('OIDC settings', () => {
       issuer: PROVIDER.issuer,
       claim: 'preferred_username',
       value: 'vincent',
+      subject: 'sub-1',
     });
     await h.patch({ oidc: { ...PROVIDER, usernameClaim: 'email' } });
     expect((await oidcOf(h)).identity).toBeNull();

@@ -418,6 +418,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.auth.oidc-not-configured': 'La connexion unique n’est pas configurée.',
   'error.auth.oidc-not-linked':
     'Ce compte du fournisseur n’est pas lié à Kinoshelf. Connectez-vous avec la clé d’API, puis liez-le dans les réglages.',
+  'error.auth.oidc-subject-changed':
+    'Ce nom est lié à Kinoshelf, mais le fournisseur l’attribue maintenant à une autre identité. Connectez-vous avec la clé d’API, puis liez de nouveau votre compte dans les réglages.',
   'error.auth.oidc-provider-error': 'Le fournisseur a refusé la connexion ({error}).',
   'error.auth.oidc-unreachable': 'Le fournisseur est injoignable ({detail}).',
   'error.plex.not-signed-in': 'Plex n’accepte plus cette connexion. Reconnectez-vous.',

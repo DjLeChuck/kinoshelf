@@ -32,6 +32,7 @@ export const API_ERROR_CODES = [
   'auth.oidc-not-configured',
   'auth.oidc-not-linked',
   'auth.oidc-provider-error',
+  'auth.oidc-subject-changed',
   'auth.oidc-unreachable',
   'auth.too-many-attempts',
   'auth.unauthorized',

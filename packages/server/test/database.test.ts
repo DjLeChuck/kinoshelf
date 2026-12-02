@@ -56,7 +56,7 @@ describe('server schema', () => {
     const database = migrated(new Database(':memory:'));
     expect(database.prepare('SELECT id FROM accounts').all()).toEqual([{ id: 1 }]);
     const link = database.prepare(
-      "INSERT INTO account_identities (account_id, issuer, claim, value, linked_at) VALUES (1, ?, 'c', ?, 'now')",
+      "INSERT INTO account_identities (account_id, issuer, claim, value, subject, linked_at) VALUES (1, ?, 'c', ?, 's', 'now')",
     );
     link.run('https://a', 'x');
     expect(() => link.run('https://a', 'y')).toThrow(/UNIQUE/);

@@ -46,7 +46,12 @@ async function setup(
     },
   });
   if (linked !== null) {
-    linkIdentity(h.database, 1, { issuer: provider.url, claim: CLAIM, value: linked });
+    linkIdentity(h.database, 1, {
+      issuer: provider.url,
+      claim: CLAIM,
+      value: linked,
+      subject: 'user-1',
+    });
   }
   const start: Setup['start'] = (query, cookie) =>
     h.app.inject({
@@ -174,6 +179,40 @@ describe('signing in through the provider', () => {
     expect(String(again.headers.location)).toContain('signin-error=auth.too-many-attempts');
   });
 
+  describe('a name linked to another subject', () => {
+    // The owner's name at the provider, now given to someone else (an account recreated, a name taken
+    // over): the claim alone must never open the owner's session.
+    const TAKEN_OVER = { claims: { sub: 'user-2', preferred_username: 'vincent' } };
+
+    it('is refused, with its own code, and counted like a wrong key', async () => {
+      const h = await setup(TAKEN_OVER);
+      const callback = await h.followToCallback(await h.start('purpose=signin'));
+      expect(callback.statusCode).toBe(303);
+      expect(callback.headers.location).toBe('/?signin-error=auth.oidc-subject-changed');
+      expect(cookieValue(callback, 'kinoshelf_session')).toBe('');
+      expect(
+        h.database.prepare("SELECT COUNT(*) AS n FROM sessions WHERE method = 'oidc'").get(),
+      ).toEqual({
+        n: 0,
+      });
+      expect(JSON.stringify(h.logs.page({ limit: 200 }).entries)).toContain('another identity');
+    });
+
+    it('is signed in again once the owner links it from a session', async () => {
+      const h = await setup(TAKEN_OVER);
+      const cookie = await keySession(h);
+      const linked = await h.followToCallback(
+        await h.start('purpose=link&return=/settings', cookie),
+      );
+      expect(linked.headers.location).toBe('/settings?sso=linked#sso');
+      expect(identityOf(h.database, 1)).toMatchObject({ value: 'vincent', subject: 'user-2' });
+
+      const signedIn = await h.followToCallback(await h.start('purpose=signin'));
+      expect(signedIn.headers.location).toBe('/');
+      expect(cookieValue(signedIn, 'kinoshelf_session')).not.toBe('');
+    });
+  });
+
   it('logs the refusal with who tried, and never a token or a code', async () => {
     const h = await setup({}, { linked: 'someone-else' });
     await h.request('PUT', '/api/logs/level', { level: 'debug' });
@@ -271,6 +310,7 @@ describe('linking the account', () => {
       issuer: h.provider.url,
       claim: CLAIM,
       value: 'vincent',
+      subject: 'user-1',
     });
     expect(cookieValue(callback, 'kinoshelf_session')).toBe('');
 
@@ -327,7 +367,12 @@ describe('GET /api/session', () => {
         },
       },
     });
-    linkIdentity(h.database, 1, { issuer: provider.url, claim: CLAIM, value: 'v' });
+    linkIdentity(h.database, 1, {
+      issuer: provider.url,
+      claim: CLAIM,
+      value: 'v',
+      subject: 'user-1',
+    });
     const response = await h.app.inject({ method: 'GET', url: '/api/session' });
     expect(response.json()).toMatchObject({ oidc: { label: 'Pocket ID' } });
   });

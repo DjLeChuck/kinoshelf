@@ -341,6 +341,7 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
         issuer TEXT NOT NULL,
         claim TEXT NOT NULL,
         value TEXT NOT NULL,
+        subject TEXT NOT NULL,
         linked_at TEXT NOT NULL,
         UNIQUE (issuer, claim, value)
       );

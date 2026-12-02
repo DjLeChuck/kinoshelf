@@ -11,7 +11,12 @@ import {
 } from '../src/identities.js';
 import { createSession, sessionOf } from '../src/sessions.js';
 
-const ME = { issuer: 'https://id.example', claim: 'preferred_username', value: 'vincent' };
+const ME = {
+  issuer: 'https://id.example',
+  claim: 'preferred_username',
+  value: 'vincent',
+  subject: 'sub-1',
+};
 
 const fresh = () => migrated(new Database(':memory:'));
 
@@ -19,10 +24,19 @@ describe('identities', () => {
   it('finds the account of a linked identity, and only for that exact one', () => {
     const database = fresh();
     linkIdentity(database, 1, ME);
-    expect(linkedAccount(database, ME)).toBe(1);
+    expect(linkedAccount(database, ME)).toEqual({ accountId: 1, subjectMatches: true });
     expect(linkedAccount(database, { ...ME, value: 'other' })).toBeUndefined();
     expect(linkedAccount(database, { ...ME, issuer: 'https://evil.example' })).toBeUndefined();
     expect(linkedAccount(database, { ...ME, claim: 'email' })).toBeUndefined();
+  });
+
+  it('tells a name that now belongs to another subject', () => {
+    const database = fresh();
+    linkIdentity(database, 1, ME);
+    expect(linkedAccount(database, { ...ME, subject: 'sub-2' })).toEqual({
+      accountId: 1,
+      subjectMatches: false,
+    });
   });
 
   it('replaces the identity of the account when linking again', () => {

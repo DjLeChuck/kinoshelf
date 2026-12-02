@@ -400,9 +400,13 @@ and works everywhere; **only the one identity linked to the owner's account open
 - **Accounts are one line** (`accounts`, migration `server:006`): the owner is id 1 (`OWNER_ACCOUNT_ID`), made by the
   migration even on a new base. A session says whose it is and how it was opened (`account_id`, `method` `key` | `oidc`,
   `sessionOf`). `setApiKey` still empties `sessions`, so replacing the key signs the OIDC sessions out too.
-- **An identity is the issuer, a claim and its value, never `sub`** (`account_identities`, one per account for now):
-  the owner can read it, and the claim (`usernameClaim`, `preferred_username` by default) is theirs to choose. Changing the
-  issuer or the claim, or removing the block, drops the links (`dropStaleIdentities`, `unlinkAll`).
+- **An identity is the issuer, a claim and its value, plus the provider's `sub`** (`account_identities`, one per account
+  for now): the owner can read the claim (`usernameClaim`, `preferred_username` by default, theirs to choose), but a claim
+  can be edited or reused, so the `sub` of the ID token is kept when the link is made (`subject`, never typed by the owner)
+  and must match at every sign-in: the same name under another `sub` is refused (`auth.oidc-subject-changed`, a warn
+  under `auth`, counted like a wrong key), and only a new link made from a session changes it. Changing the issuer or
+  the claim, or removing the block, drops the links (`dropStaleIdentities`, `unlinkAll`) and ends the sessions the
+  provider opened (`endOidcSessions`); so does unlinking.
 - **The link travels in the transaction, not in the cookie.** The provider's redirect back is a cross-site navigation, so
   the `Strict` session cookie is not sent to `/callback`: `start` reads the session (same origin) and keeps `accountId` in
   the transaction (`OidcTransactions`, in memory, 10 min, 100 at most, one use per `state`); `callback` trusts only the
