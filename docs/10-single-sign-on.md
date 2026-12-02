@@ -83,6 +83,12 @@ The provider sends the browser back to the redirect URI, so it has to be the add
   `https://kinoshelf.example.com`: `http(s)://host[:port]`, with no path. The redirect URI and the cookie's
   `Secure` flag follow it. The server refuses to start with a value that is not of that shape.
 
+Starting a sign-in is open to anyone who reaches the server, and the address it sends the provider back to
+is built from what the request says, which the client writes. So Kinoshelf builds it only when you said
+the address (`KINOSHELF_PUBLIC_URL`), declared a proxy (`KINOSHELF_TRUST_PROXY`), or was reached by a local
+name or an IP address (or one listed in `KINOSHELF_ALLOWED_HOSTS`). Any other name is refused
+(`auth.oidc-host-not-allowed`): set `KINOSHELF_PUBLIC_URL`.
+
 ## Plain HTTP
 
 An issuer in `http` is refused (`auth.oidc-insecure-issuer`), unless its host is local: an IP address,

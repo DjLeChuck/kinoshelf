@@ -392,6 +392,8 @@ export const en = {
   'error.auth.oidc-expired': 'This sign-in took too long or was already used. Start it again.',
   'error.auth.oidc-failed':
     'The provider’s answer could not be verified. If it keeps happening, check that this server’s clock is right.',
+  'error.auth.oidc-host-not-allowed':
+    'Kinoshelf was reached through an address it cannot trust to come back to. Set KINOSHELF_PUBLIC_URL to the address you use (or open it through a local name or IP address), then try again.',
   'error.auth.oidc-insecure-issuer':
     'The provider’s address ({host}) is plain HTTP and not a local one. Use HTTPS.',
   'error.auth.oidc-not-configured': 'Single sign-on is not set up.',

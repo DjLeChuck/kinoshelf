@@ -71,6 +71,9 @@ All notable changes to Kinoshelf are written here. The format follows
 - Tidying a library no longer removes an empty folder that has no twin: it may be the mount point of a share that is
   not mounted, which looks exactly like one. An empty folder now goes only beside a folder holding a video with the
   same name, as the others do.
+- Starting a single sign-on no longer builds the redirect address from a `Host` header anyone could send: without
+  `KINOSHELF_PUBLIC_URL` or a declared proxy, only a local name or IP address (or one in
+  `KINOSHELF_ALLOWED_HOSTS`) is accepted, and the sign-in page says to set `KINOSHELF_PUBLIC_URL` otherwise.
 
 ## [1.1.1] - 2026-11-21
 

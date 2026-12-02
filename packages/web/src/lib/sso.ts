@@ -103,6 +103,7 @@ const KNOWN_ERRORS = new Set([
   'auth.oidc-claim-missing',
   'auth.oidc-expired',
   'auth.oidc-failed',
+  'auth.oidc-host-not-allowed',
   'auth.oidc-insecure-issuer',
   'auth.oidc-not-configured',
   'auth.oidc-not-linked',

@@ -3,7 +3,8 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 import type { AttemptLimiter } from './attempts.js';
 import { hasIdentityFor, linkedAccount, linkIdentity, unlinkIdentity } from './identities.js';
 import { OidcError, type OidcClient, type OidcPurpose } from './oidc.js';
-import { oidcSettings, publicOrigin, redirectUriOf } from './oidc-config.js';
+import { allowedHosts, isLocalHost } from './local-host.js';
+import { oidcSettings, publicOrigin, publicUrlOf, redirectUriOf } from './oidc-config.js';
 import { errorSchema } from './schemas.js';
 import { accountOf, sessionToken } from './session-routes.js';
 import { createSession, readCookie, SESSION_TTL_MS, sessionCookie, sessionOf } from './sessions.js';
@@ -20,6 +21,8 @@ export interface OidcRoutesContext {
   config: () => Config;
   env: Readonly<Record<string, string | undefined>>;
   attempts: AttemptLimiter;
+  /** `KINOSHELF_TRUST_PROXY` names a proxy: the host and protocol then come from it, not the client. */
+  trustProxy: boolean;
   /** The `auth` component's logger. Never given a token, a `code` or a request address. */
   log: FastifyBaseLogger;
 }
@@ -148,6 +151,17 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
           ) {
             throw new OidcError('auth.oidc-not-linked');
           }
+        }
+        // The address the provider will send the browser back to is built from what the request
+        // says: `Host` is the client's to write, and the route is public. It is believed only when
+        // the owner said the address (`KINOSHELF_PUBLIC_URL`), a declared proxy gave it, or the
+        // name is one no page on the internet can make its own (as for the first key).
+        if (
+          publicUrlOf(ctx.env) === undefined &&
+          !ctx.trustProxy &&
+          !isLocalHost(request.host, allowedHosts(ctx.env))
+        ) {
+          throw new OidcError('auth.oidc-host-not-allowed', {}, `host ${request.host}`);
         }
         const { url, binding } = await ctx.oidc.begin({
           purpose,

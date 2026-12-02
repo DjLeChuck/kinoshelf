@@ -415,6 +415,8 @@ export const fr: Record<keyof typeof en, string> = {
     'Cette connexion a pris trop de temps ou a déjà servi. Recommencez-la.',
   'error.auth.oidc-failed':
     'La réponse du fournisseur n’a pas pu être vérifiée. Si cela persiste, vérifiez l’heure de ce serveur.',
+  'error.auth.oidc-host-not-allowed':
+    'Kinoshelf a été joint par une adresse à laquelle il ne peut pas confier le retour de la connexion. Définissez KINOSHELF_PUBLIC_URL avec l’adresse que vous utilisez (ou ouvrez-le par un nom local ou une adresse IP), puis réessayez.',
   'error.auth.oidc-insecure-issuer':
     'L’adresse du fournisseur ({host}) est en HTTP simple et n’est pas locale. Utilisez HTTPS.',
   'error.auth.oidc-not-configured': 'La connexion unique n’est pas configurée.',

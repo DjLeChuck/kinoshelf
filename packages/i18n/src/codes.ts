@@ -28,6 +28,7 @@ export const API_ERROR_CODES = [
   'auth.oidc-claim-missing',
   'auth.oidc-expired',
   'auth.oidc-failed',
+  'auth.oidc-host-not-allowed',
   'auth.oidc-insecure-issuer',
   'auth.oidc-not-configured',
   'auth.oidc-not-linked',

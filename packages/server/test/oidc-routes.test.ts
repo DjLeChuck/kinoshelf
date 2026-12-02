@@ -225,6 +225,40 @@ describe('signing in through the provider', () => {
     }
   });
 
+  describe('the address the provider sends the browser back to', () => {
+    const startAt = (h: Setup, host: string) =>
+      h.app.inject({
+        method: 'GET',
+        url: '/api/auth/oidc/start?purpose=signin',
+        headers: { host },
+      });
+
+    it('is not built from a Host no one vouched for', async () => {
+      const h = await setup();
+      const refused = await startAt(h, 'kinoshelf.example.com');
+      expect(refused.statusCode).toBe(303);
+      expect(refused.headers.location).toBe('/?signin-error=auth.oidc-host-not-allowed');
+      expect(refused.headers['set-cookie']).toBeUndefined();
+    });
+
+    it.each([
+      ['an address the owner gave', { KINOSHELF_PUBLIC_URL: 'https://kinoshelf.example.com' }],
+      ['a proxy the owner declared', { KINOSHELF_TRUST_PROXY: '127.0.0.1' }],
+      ['a host the owner allowed', { KINOSHELF_ALLOWED_HOSTS: 'kinoshelf.example.com' }],
+    ])('is built from %s', async (_name, env) => {
+      const h = await setup({}, { env });
+      const started = await startAt(h, 'kinoshelf.example.com');
+      expect(started.statusCode).toBe(302);
+    });
+
+    it('is built from a local name or an IP address', async () => {
+      const h = await setup();
+      for (const host of ['kinoshelf.local', '192.168.1.20:8484', 'nas']) {
+        expect((await startAt(h, host)).statusCode, host).toBe(302);
+      }
+    });
+  });
+
   it('refuses a user nobody linked before even going to the provider', async () => {
     const h = await setup({}, { linked: null });
     const started = await h.start('purpose=signin');

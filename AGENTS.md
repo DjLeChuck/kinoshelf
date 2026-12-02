@@ -420,7 +420,7 @@ and works everywhere; **only the one identity linked to the owner's account open
   `KINOSHELF_OIDC_*`, read-only in the Settings, 409 `settings.oidc-from-env`. An incomplete block (no secret) is not
   usable. `KINOSHELF_PUBLIC_URL` (`http(s)://host[:port]`, checked at start) gives the address the redirect URI and the
   cookie's `Secure` follow, else `request.protocol://request.host` (so `KINOSHELF_TRUST_PROXY` matters). It is frozen in
-  the transaction and reused when the code is traded.
+  the transaction and reused when the code is traded. **`start` is public, so the address is not taken from `Host` on trust**: without `KINOSHELF_PUBLIC_URL` or a declared `KINOSHELF_TRUST_PROXY`, a host that is not local (`isLocalHost`, `KINOSHELF_ALLOWED_HOSTS`) is refused with `auth.oidc-host-not-allowed` (`OidcRoutesContext.trustProxy`).
 - **`openid-client` (v6) and `jose` are the exception to "no dependency"**: verifying tokens is not written by hand.
   `openid-client` does not check the **signature** of an ID token received from the token endpoint (the specification
   lets TLS stand in), and an issuer on a local network may be plain `http`, so `OidcClient.verifySignature` checks it

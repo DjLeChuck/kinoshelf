@@ -675,6 +675,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     config: () => configStore.config,
     env: options.env,
     attempts,
+    trustProxy: trustProxy !== false,
     log: noted('auth'),
   };
   registerSessionRoutes(
