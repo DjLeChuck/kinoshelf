@@ -6,6 +6,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Added
 
 - You can sign in to the web UI through an OpenID Connect provider (Pocket ID, Tinyauth, Authelia, Authentik…)
@@ -302,7 +304,8 @@ First stable release.
   binaries for Linux (x64, arm64) and macOS (arm64), with ffprobe included and a `SHA256SUMS` file.
 - **Documentation** site built from `docs/`.
 
-[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DjLeChuck/kinoshelf/releases/tag/v1.0.0
