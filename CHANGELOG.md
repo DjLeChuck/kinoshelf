@@ -49,6 +49,9 @@ All notable changes to Kinoshelf are written here. The format follows
   aside the waiting files it holds (#32).
 - Arrivals ignores in bulk: **Ignore all the files already in the library** in one click, and tick boxes to
   ignore or transfer several releases together (`POST /api/entries/ignore`) (#32).
+- The documentation exists in French: every page of the site has a French edition under `/fr/`, with its own
+  screenshots, and a language menu on each page. English stays the source, and the `Docs` workflow says which
+  French pages are outdated (`make docs-i18n`) without ever blocking the build.
 
 ### Changed
 
