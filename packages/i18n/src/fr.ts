@@ -414,7 +414,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.auth.oidc-expired':
     'Cette connexion a pris trop de temps ou a déjà servi. Recommencez-la.',
   'error.auth.oidc-failed':
-    'La réponse du fournisseur n’a pas pu être vérifiée. Si cela persiste, vérifiez l’heure de ce serveur.',
+    'La connexion n’a pas pu aboutir. La raison est dans le journal (Système › Journaux) ; une heure décalée sur ce serveur en est une cause fréquente.',
   'error.auth.oidc-host-not-allowed':
     'Kinoshelf a été joint par une adresse à laquelle il ne peut pas confier le retour de la connexion. Définissez KINOSHELF_PUBLIC_URL avec l’adresse que vous utilisez (ou ouvrez-le par un nom local ou une adresse IP), puis réessayez.',
   'error.auth.oidc-insecure-issuer':

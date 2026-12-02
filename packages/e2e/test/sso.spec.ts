@@ -91,12 +91,12 @@ test('signs in through the provider, lands on the page asked for and can write',
   await signOut(page);
 });
 
-test('sends an identity that is not linked back with the reason', async ({ page, request }) => {
+test('sends an identity that is not linked back, without saying why', async ({ page, request }) => {
   await request.post(`${OIDC_URL}/__user`, { data: { username: 'mallory' } });
   await page.goto('/');
   await page.getByRole('link', { name: `Sign in with ${LABEL}` }).click();
 
-  await expect(page.getByRole('alert')).toContainText('not linked to Kinoshelf');
+  await expect(page.getByRole('alert')).toContainText('could not be completed');
   // Told once: the address is cleaned, so a reload does not say it again.
   await expect(page).toHaveURL(`${BASE_URL}/`);
   await page.reload();

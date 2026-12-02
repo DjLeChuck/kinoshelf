@@ -391,7 +391,7 @@ export const en = {
     'The provider did not send “{claim}”, which names you here. Check the claim set in the settings.',
   'error.auth.oidc-expired': 'This sign-in took too long or was already used. Start it again.',
   'error.auth.oidc-failed':
-    'The provider’s answer could not be verified. If it keeps happening, check that this server’s clock is right.',
+    'The sign-in could not be completed. The reason is in the log (System › Logs); a clock that is out of step on this server is a common one.',
   'error.auth.oidc-host-not-allowed':
     'Kinoshelf was reached through an address it cannot trust to come back to. Set KINOSHELF_PUBLIC_URL to the address you use (or open it through a local name or IP address), then try again.',
   'error.auth.oidc-insecure-issuer':
