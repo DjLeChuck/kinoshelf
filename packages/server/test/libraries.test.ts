@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadConfig } from '@kinoshelf/core';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -340,6 +340,89 @@ describe('libraries', () => {
     const sibling = join(media, 'movies-4k');
     await mkdir(sibling);
     expect(await code({ name: '4K', source: sibling, type: 'movie' })).toEqual([201, undefined]);
+  });
+
+  describe('a source is judged where the disk reads it', () => {
+    const create = async (h: Harness, source: string, name = 'L') => {
+      const response = await h.request('POST', '/api/libraries', { name, source, type: 'movie' });
+      return [response.statusCode, response.json<{ error?: { code: string } }>().error?.code] as [
+        number,
+        string | undefined,
+      ];
+    };
+
+    it('sees through `..` and links when comparing two libraries', async () => {
+      const h = await served();
+      const media = await makeDir();
+      const movies = join(media, 'movies');
+      await mkdir(movies);
+      expect(await create(h, movies, 'Movies')).toEqual([201, undefined]);
+
+      // The same folder, written another way, or reached through a link.
+      expect(await create(h, join(media, 'other', '..', 'movies'), 'Again')).toEqual([
+        409,
+        'library.source-taken',
+      ]);
+      const link = join(media, 'link');
+      await symlink(movies, link);
+      expect(await create(h, link, 'Linked')).toEqual([409, 'library.source-taken']);
+      const around = join(media, 'around');
+      await symlink(media, around);
+      expect(await create(h, around, 'Around')).toEqual([409, 'library.source-overlaps']);
+      // And moving one library onto another with a PATCH is no way round it.
+      const kids = join(media, 'kids');
+      await mkdir(kids);
+      expect(await create(h, kids, 'Kids')).toEqual([201, undefined]);
+      const patched = await h.request('PATCH', '/api/libraries/kids', { source: link });
+      expect(patched.statusCode).toBe(409);
+    });
+
+    it('writes the source without `..` or a trailing slash, and the schema wants it absolute', async () => {
+      const h = await served();
+      const media = await makeDir();
+      await mkdir(join(media, 'movies'));
+      await mkdir(join(media, 'x'));
+      const made = await h.request('POST', '/api/libraries', {
+        name: 'Movies',
+        source: `${media}/x/../movies/`,
+        type: 'movie',
+      });
+      expect(made.statusCode).toBe(201);
+      expect(made.json<{ source: string }>().source).toBe(join(media, 'movies'));
+
+      expect(await create(h, 'movies', 'Relative')).toEqual([400, 'request.invalid']);
+    });
+
+    it('refuses a system folder reached through a link or `..`, and /etc', async () => {
+      const h = await served();
+      const media = await makeDir();
+      const proc = join(media, 'proc');
+      await symlink('/proc', proc);
+      expect(await create(h, proc, 'Proc')).toEqual([422, 'fs.system-folder']);
+      expect(await create(h, `${media}/${'../'.repeat(12)}etc`, 'Etc')).toEqual([
+        422,
+        'fs.system-folder',
+      ]);
+      expect(await create(h, '/etc', 'Etc')).toEqual([422, 'fs.system-folder']);
+    });
+
+    it('refuses the config folder and what holds or lies in it', async () => {
+      const h = await served();
+      const { configDir } = h;
+      await mkdir(join(configDir, 'replaced'));
+      expect(await create(h, configDir, 'Config')).toEqual([422, 'library.source-in-config']);
+      expect(await create(h, join(configDir, 'replaced'), 'Replaced')).toEqual([
+        422,
+        'library.source-in-config',
+      ]);
+      expect(await create(h, join(configDir, '..'), 'Parent')).toEqual([
+        422,
+        'library.source-in-config',
+      ]);
+      const link = join(await makeDir(), 'cfg');
+      await symlink(configDir, link);
+      expect(await create(h, link, 'Link')).toEqual([422, 'library.source-in-config']);
+    });
   });
 
   it('keeps a library an arrival folder points at', async () => {

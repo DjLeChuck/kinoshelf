@@ -92,6 +92,7 @@ export const API_ERROR_CODES = [
   'maintenance.backup-failed',
   'library.source-taken',
   'library.source-overlaps',
+  'library.source-in-config',
   'library.wrong-type',
   'plex.not-signed-in',
   'plex.pin-unknown',

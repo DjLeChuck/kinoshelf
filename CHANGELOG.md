@@ -64,6 +64,10 @@ All notable changes to Kinoshelf are written here. The format follows
   are closed at the next start.
 - `/index.html` is served with the same content security policy, `X-Frame-Options` and referrer policy as `/`:
   it could be framed and ran without a policy.
+- A library's folder is now judged where the disk reads it: `..` and links are resolved before checking that
+  two libraries do not share or nest their folders, so a link can no longer get round the rule. `/etc` and
+  `/boot` join the system folders refused, and so does Kinoshelf's own config folder (`replaced/` and the
+  backups would have been scanned as media). A source is saved without `..` or a trailing slash.
 
 ## [1.1.1] - 2026-11-21
 

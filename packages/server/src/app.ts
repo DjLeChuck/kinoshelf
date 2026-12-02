@@ -842,6 +842,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     });
     registerLibraryRoutes(api, {
       config: configStore,
+      configDir: options.configDir,
       artwork,
       collections: collectionStore,
       collectionEditor,

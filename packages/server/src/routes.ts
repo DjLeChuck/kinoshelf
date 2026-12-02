@@ -3,7 +3,7 @@ import { BATCH_TYPES, type PlanItem } from '@kinoshelf/core';
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
-import { isSystemPath } from './system-paths.js';
+import { isSystemFolder } from './system-paths.js';
 import { workKindOf, type ArrivalState, type Entry, type EntryStore } from './entries.js';
 import { resolutionOf } from './library-items.js';
 import type { EventBus } from './events.js';
@@ -322,8 +322,8 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
         },
       },
     },
-    (request, reply) => {
-      if (isSystemPath(request.body.path)) {
+    async (request, reply) => {
+      if (await isSystemFolder(request.body.path)) {
         throw new ApiError(422, 'fs.system-folder', { path: request.body.path });
       }
       const job = jobs.create(request.body.path, request.body.apply ?? false);

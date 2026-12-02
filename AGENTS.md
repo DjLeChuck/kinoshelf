@@ -778,7 +778,7 @@ one of two kinds, told apart by which of `type` / `into` it has (exactly one):
 
 `threshold` and `watch` are allowed on both. Ids are generated from the name (`libraryId`) and never
 change; two libraries cannot share a source (`library.source-taken`); neither a source nor a job
-path may be `/`, `/proc`, `/sys` or `/dev` (`fs.system-folder`); the config refuses an `into`
+path may be `/`, `/proc`, `/sys`, `/dev`, `/etc` or `/boot` (`fs.system-folder`, judged on the path as written **and** once its links are resolved: `isSystemFolder`, `resolvedPath`), and a source may not hold the config folder or lie in it (`library.source-in-config`); sources are compared by `realpath` (overlap, same folder) but stored with `resolve` only (no `..`, no trailing slash), so a mount reached through a link keeps the name its owner gave; the config refuses an `into`
 that names a missing library or one of the wrong type (`library.invalid` in the API), and the API
 refuses to delete a library an arrival folder points at (`library.in-use`). There is no global
 `destination`: `resolveSettings` sends a kind to the first library of its type unless a flag or

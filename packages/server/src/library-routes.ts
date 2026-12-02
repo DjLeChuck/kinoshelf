@@ -1,7 +1,7 @@
 import type { Artwork } from './artwork.js';
 import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { basename, dirname, extname, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, resolve } from 'node:path';
 import {
   errnoCode,
   buildProfile,
@@ -28,7 +28,7 @@ import { ApiError } from './api-error.js';
 import type { ImdbNfo } from './imdb-nfo.js';
 import { hasCollections, type CollectionEditor, type CollectionStore } from './collections.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
-import { isSystemPath } from './system-paths.js';
+import { isSystemFolder, resolvedPath, sharesFolder } from './system-paths.js';
 import { largestFirst } from './versions.js';
 import { isInside } from './notify/paths.js';
 import type { SeriesFilesStore } from './series-files.js';
@@ -97,6 +97,8 @@ import type { ConfigStore } from './settings.js';
 
 export interface LibraryContext {
   readonly config: ConfigStore;
+  /** Kinoshelf's own folder: no library may read it, nor hold it. */
+  readonly configDir: string;
   readonly jobs: JobStore;
   readonly entries: EntryStore;
   readonly items: LibraryItemStore;
@@ -172,9 +174,19 @@ interface PatchBody {
 }
 
 /** A path the library names must be a folder that exists now, not a typo found at the first scan. */
-async function requireFolder(path: string): Promise<void> {
-  if (isSystemPath(path)) {
+async function requireFolder(path: string, configDir: string): Promise<void> {
+  // A relative path would be read from wherever the server happens to run.
+  if (!isAbsolute(path)) {
+    throw new ApiError(400, 'fs.not-absolute');
+  }
+  // Judged where it ends up: `..` and links can lead anywhere the name does not say.
+  if (await isSystemFolder(path)) {
     throw new ApiError(422, 'fs.system-folder', { path });
+  }
+  // The config folder holds `replaced/`, `backups/` and the database: scanned as media, they would
+  // be offered as arrivals, tidied or renamed.
+  if (sharesFolder(await resolvedPath(path), await resolvedPath(configDir))) {
+    throw new ApiError(422, 'library.source-in-config');
   }
   try {
     if (!(await stat(path)).isDirectory()) {
@@ -191,9 +203,9 @@ async function requireFolder(path: string): Promise<void> {
   }
 }
 
-async function validate(body: PatchBody): Promise<void> {
+async function validate(body: PatchBody, configDir: string): Promise<void> {
   if (body.source) {
-    await requireFolder(body.source);
+    await requireFolder(body.source, configDir);
   }
   if (body.names) {
     // The core's own refusal, with its code and parameters, says what is wrong with a name; the
@@ -202,20 +214,41 @@ async function validate(body: PatchBody): Promise<void> {
   }
 }
 
+/** Where each library's folder really is, links resolved, to compare what the disk reads. */
+async function realSources(libraries: readonly LibraryConfig[]): Promise<Map<string, string>> {
+  return new Map(
+    await Promise.all(
+      libraries.map(async (library): Promise<[string, string]> => [
+        library.id,
+        await resolvedPath(library.source),
+      ]),
+    ),
+  );
+}
+
 function requireSourceFree(
   libraries: readonly LibraryConfig[],
   source: string,
+  real: string,
+  realOthers: ReadonlyMap<string, string>,
   own?: string,
 ): void {
   const others = libraries.filter((library) => library.id !== own);
-  const same = others.find((library) => library.source === source);
+  // The real place of a library not seen when the paths were resolved (a race with another
+  // request) is its written one.
+  const placeOf = (library: LibraryConfig): string => realOthers.get(library.id) ?? library.source;
+  const same = others.find((library) => library.source === source || placeOf(library) === real);
   if (same) {
     throw new ApiError(409, 'library.source-taken', { name: same.name });
   }
   // A folder inside another is read by both: the files of the inner one belong to two scans, and
   // a downloads folder holding a library would offer the library's own files as arrivals.
   const nested = others.find(
-    (library) => isInside(source, library.source) || isInside(library.source, source),
+    (library) =>
+      isInside(source, library.source) ||
+      isInside(library.source, source) ||
+      isInside(real, placeOf(library)) ||
+      isInside(placeOf(library), real),
   );
   if (nested) {
     throw new ApiError(409, 'library.source-overlaps', { name: nested.name });
@@ -487,16 +520,20 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
     },
     async (request, reply) => {
       const body = request.body;
-      await validate(body);
+      await validate(body, ctx.configDir);
+      // Written without `..` or a trailing slash; the links are only resolved to compare.
+      const source = resolve(body.source);
+      const real = await resolvedPath(source);
+      const realOthers = await realSources(store.config.libraries ?? []);
       let created: LibraryConfig | undefined;
       await write((current) => {
         const libraries = current.libraries ?? [];
-        requireSourceFree(libraries, body.source);
+        requireSourceFree(libraries, source, real, realOthers);
         const id = libraryId(body.name, new Set(libraries.map((library) => library.id)));
         created = {
           id,
           name: body.name,
-          source: body.source,
+          source,
           ...(body.type !== undefined && { type: body.type }),
           ...(body.into !== undefined && { into: body.into }),
           ...(body.naming !== undefined && { naming: body.naming }),
@@ -544,13 +581,16 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
     async (request) => {
       const { id } = request.params;
       const previous = find(store.config, id);
-      await validate(request.body);
+      await validate(request.body, ctx.configDir);
+      const source = request.body.source === undefined ? undefined : resolve(request.body.source);
+      const real = source === undefined ? undefined : await resolvedPath(source);
+      const realOthers = await realSources(store.config.libraries ?? []);
       let updated: LibraryConfig | undefined;
       await write((current) => {
         const existing = find(current, id);
         const libraries = current.libraries ?? [];
-        if (request.body.source !== undefined) {
-          requireSourceFree(libraries, request.body.source, id);
+        if (source !== undefined && real !== undefined) {
+          requireSourceFree(libraries, source, real, realOthers, id);
         }
         const merged: Record<string, unknown> = { ...existing };
         for (const [key, value] of Object.entries(request.body)) {
@@ -558,7 +598,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
             // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
             delete merged[key];
           } else if (value !== undefined) {
-            merged[key] = value;
+            merged[key] = key === 'source' ? source : value;
           }
         }
         updated = merged as unknown as LibraryConfig;
@@ -566,7 +606,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           library.id === id ? (updated as LibraryConfig) : library,
         );
       });
-      if (request.body.source !== undefined && request.body.source !== previous.source) {
+      if (source !== undefined && source !== previous.source) {
         // What the old folder held is not what the new one holds: the next scan tells.
         items.forget(id);
         ctx.completeness.forget(id);

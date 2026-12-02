@@ -389,6 +389,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.library.source-taken': 'La bibliothèque « {name} » lit déjà ce dossier.',
   'error.library.source-overlaps':
     'Ce dossier chevauche celui de « {name} » : l’un contient l’autre. Déclarez chaque dossier séparément, sans imbrication (par exemple /media/films comme bibliothèque, pas /media).',
+  'error.library.source-in-config':
+    'Ce dossier contient les données propres à Kinoshelf (la base, les sauvegardes, les fichiers mis de côté) ou se trouve dedans : choisissez un dossier de médias.',
   'error.library.wrong-type': 'La bibliothèque « {name} » ne contient pas ce type d’œuvre.',
   'error.queue.entry-not-found': 'Ce fichier n’est plus dans la file.',
   'error.queue.entry-held':

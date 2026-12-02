@@ -140,7 +140,7 @@ Each entry of `libraries` is either a library or an downloads folder (see
 | `watch`     | —                              | `true` to submit what lands in `source`         |
 
 Rules the file enforces: ids are lowercase letters, digits and dashes and are generated from the
-name; two folders cannot share a source nor contain one another (`library.source-overlaps`); a source cannot be `/`, `/proc`, `/sys` or `/dev`; `into`
+name; two folders cannot share a source nor contain one another (`library.source-overlaps`); a source cannot be `/`, `/proc`, `/sys`, `/dev`, `/etc` or `/boot`, nor hold Kinoshelf's own config folder or lie inside it (`library.source-in-config`). Folders are compared where the disk reads them, `..` and links resolved, so a link to a folder another library reads counts as the same one; `into`
 must name existing libraries of the right type. A library's profile is its own `naming`/`metadata`,
 else the global ones, else the defaults. `names` holds the masks of a type, all or none: `movieFolder` and
 `movieFile` for a movie library, `seriesFolder`, `seasonFolder` and `episodeFile` for a series library (see

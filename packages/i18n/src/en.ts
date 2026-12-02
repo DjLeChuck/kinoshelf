@@ -368,6 +368,8 @@ export const en = {
   'error.library.source-taken': 'The library “{name}” already reads this folder.',
   'error.library.source-overlaps':
     'This folder overlaps the one of “{name}”: one contains the other. Declare each folder on its own, without nesting (for example /media/movies as a library, not /media).',
+  'error.library.source-in-config':
+    'This folder holds Kinoshelf’s own data (the database, the backups, the files set aside) or lies inside it: choose a media folder.',
   'error.library.wrong-type': 'The library “{name}” does not hold this kind of work.',
   'error.queue.entry-not-found': 'This file is not in the queue any more.',
   'error.queue.entry-held': 'A transfer of this file is waiting or running: wait for it to end.',
