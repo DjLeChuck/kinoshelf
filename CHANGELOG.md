@@ -52,6 +52,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Changed
 
+- The installation page and the Docker Compose example say who can reach Kinoshelf with `'8484:8484'` or
+  `'127.0.0.1:8484:8484'`, and that the folder picker shows every folder the container's user can read.
 - The Configuration page now says where a webhook may point (anywhere, the local network included, on purpose) and
   what that means for who holds the API key.
 

@@ -583,7 +583,11 @@ format follows the Kodi wiki's templates, saved pages are not in the repository)
   (`identity`): a file that differs since (a poster the user replaced, an
   NFO edited by hand or by a player) is kept (`undo.destination-changed`), video included; entries
   journaled before carry none and are trusted. Undo deletes what Kinoshelf made, then prunes only the
-  directories it created. A copy or hardlink whose original is gone (or replaced) is kept
+  directories it created. **Known window, accepted**: `madeByUs` and the undo judge a file by its size and date alone (and
+  `moveAcrossDevices` by its size), so a file replaced by another of the same size and date between the check and the
+  write goes unseen; the backup is kept, and the journal says what was done. A key from `KINOSHELF_API_KEY` is checked for
+  length only (32 at least) and stored as an unsalted SHA-256, which suits a random key (`openssl rand -base64 32`, what the
+  docs say) and not a chosen phrase. A copy or hardlink whose original is gone (or replaced) is kept
   (`undo.last-copy`): it is the only one left. An undo that fails partway marks the entries it did
   revert, and a retry leaves them alone. Images come with `ImageSize` (`preview`, `standard`, `original`; `size`
   in the profile, `standard` by default and `original` for a fanart or a logo) through `provider.imageUrl`.

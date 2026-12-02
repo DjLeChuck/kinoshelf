@@ -37,6 +37,13 @@ services:
     stop_grace_period: 5m
 ```
 
+**Who can reach it.** `'8484:8484'` opens the port on every interface of the machine: any device of your
+network can reach Kinoshelf, over plain HTTP, behind the API key. That is what you want to open it from another
+computer. `'127.0.0.1:8484:8484'` keeps it to the machine itself: choose it when a reverse proxy on that machine
+adds TLS (then also set `KINOSHELF_TRUST_PROXY` and `KINOSHELF_PUBLIC_URL`, see
+[Configuration](6-configuration.md)), or when you only use Kinoshelf from a terminal there. Do not forward the
+port to the internet as it is.
+
 Images are published on GHCR for `linux/amd64` and `linux/arm64`. The container keeps its database
 and `config.yaml` in `/config`, listens on `8484`, and its `HEALTHCHECK` calls `/health`. Inside it,
 `kinoshelf` (the CLI) and `kinoshelf-server` are on the PATH.
@@ -47,6 +54,10 @@ Set `PUID` and `PGID` to the owner of your media folders (`id <user>`; 1000 by d
 runs as that user, so what it moves, copies or links belongs to you. It gives `/config` to this user
 at start and never touches the permissions of the media folders, which that user must be able to
 read and write.
+
+Keep that user unprivileged, and mount only the folders Kinoshelf needs. Whoever holds the API key can
+browse, from the Settings' folder picker, every folder that user can read (names only, never file
+contents), and can have any of them scanned: what is not mounted in the container cannot be seen.
 
 - **TrueNAS**: use the `apps` user (568). Kinoshelf moves, links and writes files, so that user
   needs write access to the datasets holding your libraries and downloads folders: make it their

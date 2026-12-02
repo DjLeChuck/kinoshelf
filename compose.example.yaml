@@ -4,8 +4,10 @@ services:
   kinoshelf:
     image: ghcr.io/djlechuck/kinoshelf:latest
     restart: unless-stopped
-    # Reachable from the whole network, over plain HTTP. For this machine only, write
-    # '127.0.0.1:8484:8484'; from elsewhere, prefer a reverse proxy that adds TLS.
+    # '8484:8484' opens the port on every interface: any device of your network can reach Kinoshelf
+    # (over plain HTTP, behind the API key), which is what you want to open it from your PC.
+    # '127.0.0.1:8484:8484' keeps it to this machine: choose it when a reverse proxy on the same
+    # machine adds TLS, or when you only use Kinoshelf from a terminal there.
     ports:
       - '8484:8484'
     environment:
