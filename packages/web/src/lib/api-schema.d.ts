@@ -389,6 +389,24 @@ export interface paths {
                                     to: string;
                                 }[];
                             } | null;
+                            /** @description Sign-in through an OpenID Connect provider. `source` is `env` when `KINOSHELF_OIDC_ISSUER` is set: the whole block then comes from the environment and cannot be changed here (409 `settings.oidc-from-env`). The secret is never returned. */
+                            oidc: {
+                                /** @enum {string|null} */
+                                source: "env" | "file" | null;
+                                issuer: string | null;
+                                clientId: string | null;
+                                secretConfigured: boolean;
+                                scopes: string[];
+                                usernameClaim: string;
+                                buttonLabel: string | null;
+                                /** @description What to register at the provider: the address of the callback. */
+                                redirectUri: string;
+                                /** @description What the account of this session is linked to at the provider. */
+                                identity: {
+                                    value: string;
+                                    linkedAt: string;
+                                } | null;
+                            };
                             webhooks: {
                                 /** @description Names this webhook in a `PATCH`. */
                                 id: string;
@@ -503,6 +521,15 @@ export interface paths {
                                 to: string;
                             }[] | null;
                         } | null;
+                        oidc?: {
+                            /** Format: uri */
+                            issuer: string;
+                            clientId: string;
+                            clientSecret?: string;
+                            scopes?: string[] | null;
+                            usernameClaim?: string | null;
+                            buttonLabel?: string | null;
+                        } | null;
                         webhooks?: {
                             id?: string;
                             /** Format: uri */
@@ -578,6 +605,24 @@ export interface paths {
                                     to: string;
                                 }[];
                             } | null;
+                            /** @description Sign-in through an OpenID Connect provider. `source` is `env` when `KINOSHELF_OIDC_ISSUER` is set: the whole block then comes from the environment and cannot be changed here (409 `settings.oidc-from-env`). The secret is never returned. */
+                            oidc: {
+                                /** @enum {string|null} */
+                                source: "env" | "file" | null;
+                                issuer: string | null;
+                                clientId: string | null;
+                                secretConfigured: boolean;
+                                scopes: string[];
+                                usernameClaim: string;
+                                buttonLabel: string | null;
+                                /** @description What to register at the provider: the address of the callback. */
+                                redirectUri: string;
+                                /** @description What the account of this session is linked to at the provider. */
+                                identity: {
+                                    value: string;
+                                    linkedAt: string;
+                                } | null;
+                            };
                             webhooks: {
                                 /** @description Names this webhook in a `PATCH`. */
                                 id: string;

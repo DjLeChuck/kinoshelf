@@ -4,7 +4,8 @@ import { loadConfig } from '@kinoshelf/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isValidApiKey } from '../src/auth.js';
 import { defaultLanguageOf, presentSettings } from '../src/settings.js';
-import { isValidSession } from '../src/sessions.js';
+import { linkIdentity } from '../src/identities.js';
+import { sessionOf } from '../src/sessions.js';
 import {
   cleanup,
   harness,
@@ -419,8 +420,8 @@ describe('POST /api/settings/api-key', () => {
     });
     expect(response.statusCode).toBe(200);
     const fresh = String(response.headers['set-cookie']).split(';')[0]?.split('=')[1] ?? '';
-    expect(isValidSession(h.database, fresh)).toBe(true);
-    expect(isValidSession(h.database, cookie.split('=')[1] ?? '')).toBe(false);
+    expect(sessionOf(h.database, fresh)).toEqual({ accountId: 1, method: 'key' });
+    expect(sessionOf(h.database, cookie.split('=')[1] ?? '')).toBeUndefined();
   });
 
   it('is refused while the key comes from the environment', async () => {
@@ -446,6 +447,179 @@ describe('TMDB key set by the environment', () => {
   it('still takes the other TMDB settings', async () => {
     const h = await withConfig('', { env: { TMDB_API_KEY: 'from-env' } });
     expect((await h.patch({ tmdb: { language: 'fr' } })).statusCode).toBe(200);
+  });
+});
+
+const PROVIDER = {
+  issuer: 'https://id.example.com',
+  clientId: 'kinoshelf',
+  clientSecret: 'OIDCSECRET-123456',
+};
+
+describe('OIDC settings', () => {
+  type OidcBody = SettingsBody & {
+    oidc: {
+      source: string | null;
+      issuer: string | null;
+      secretConfigured: boolean;
+      scopes: string[];
+      usernameClaim: string;
+      buttonLabel: string | null;
+      redirectUri: string;
+      identity: { value: string } | null;
+    };
+  };
+  const oidcOf = async (h: Awaited<ReturnType<typeof withConfig>>) =>
+    ((await h.get()) as OidcBody).oidc;
+
+  it('reports nothing set, with the defaults and the callback address', async () => {
+    const h = await withConfig('');
+    expect(await oidcOf(h)).toMatchObject({
+      source: null,
+      issuer: null,
+      secretConfigured: false,
+      scopes: ['openid', 'profile', 'email'],
+      usernameClaim: 'preferred_username',
+      buttonLabel: null,
+      identity: null,
+    });
+    expect((await oidcOf(h)).redirectUri).toMatch(/\/api\/auth\/oidc\/callback$/);
+  });
+
+  it('builds the callback address from KINOSHELF_PUBLIC_URL when it is set', async () => {
+    const h = await withConfig('', { env: { KINOSHELF_PUBLIC_URL: 'https://films.example.com' } });
+    expect((await oidcOf(h)).redirectUri).toBe('https://films.example.com/api/auth/oidc/callback');
+  });
+
+  it('saves the block, never returns the secret, and says it is set', async () => {
+    const h = await withConfig('');
+    const response = await h.patch({ oidc: PROVIDER });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain(PROVIDER.clientSecret);
+    expect(await h.file()).toContain(PROVIDER.clientSecret);
+    expect(await oidcOf(h)).toMatchObject({
+      source: 'file',
+      issuer: PROVIDER.issuer,
+      secretConfigured: true,
+      buttonLabel: 'id.example.com',
+    });
+  });
+
+  it('keeps the saved secret when a patch leaves it out', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: PROVIDER });
+    const withoutSecret = { issuer: PROVIDER.issuer, clientId: PROVIDER.clientId };
+    expect(
+      (await h.patch({ oidc: { ...withoutSecret, buttonLabel: 'Pocket ID' } })).statusCode,
+    ).toBe(200);
+    expect(await h.file()).toContain(PROVIDER.clientSecret);
+    expect((await oidcOf(h)).buttonLabel).toBe('Pocket ID');
+  });
+
+  it('refuses a block with no secret to keep', async () => {
+    const h = await withConfig('');
+    const withoutSecret = { issuer: PROVIDER.issuer, clientId: PROVIDER.clientId };
+    expect((await h.patch({ oidc: withoutSecret })).statusCode).toBe(409);
+    expect(await h.file()).toBe('');
+  });
+
+  it('adds `openid` to scopes that lack it', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: { ...PROVIDER, scopes: ['email'] } });
+    expect((await oidcOf(h)).scopes).toEqual(['openid', 'email']);
+  });
+
+  it('removes the block, and the links with it, with null', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: PROVIDER });
+    linkIdentity(h.database, 1, {
+      issuer: PROVIDER.issuer,
+      claim: 'preferred_username',
+      value: 'vincent',
+    });
+    await h.patch({ oidc: null });
+    expect((await oidcOf(h)).source).toBeNull();
+    expect(h.database.prepare('SELECT COUNT(*) AS n FROM account_identities').get()).toEqual({
+      n: 0,
+    });
+    expect(await h.file()).not.toContain(PROVIDER.clientSecret);
+  });
+
+  it('shows the link of the session’s account, and drops it when the issuer changes', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: PROVIDER });
+    linkIdentity(h.database, 1, {
+      issuer: PROVIDER.issuer,
+      claim: 'preferred_username',
+      value: 'vincent',
+    });
+    expect((await oidcOf(h)).identity).toMatchObject({ value: 'vincent' });
+
+    // Another client at the same issuer: the link stands.
+    await h.patch({ oidc: { ...PROVIDER, clientId: 'other' } });
+    expect((await oidcOf(h)).identity).toMatchObject({ value: 'vincent' });
+
+    await h.patch({ oidc: { ...PROVIDER, issuer: 'https://other.example.com' } });
+    expect((await oidcOf(h)).identity).toBeNull();
+    expect(h.database.prepare('SELECT COUNT(*) AS n FROM account_identities').get()).toEqual({
+      n: 0,
+    });
+  });
+
+  it('drops the link when the claim that names the user changes', async () => {
+    const h = await withConfig('');
+    await h.patch({ oidc: PROVIDER });
+    linkIdentity(h.database, 1, {
+      issuer: PROVIDER.issuer,
+      claim: 'preferred_username',
+      value: 'vincent',
+    });
+    await h.patch({ oidc: { ...PROVIDER, usernameClaim: 'email' } });
+    expect((await oidcOf(h)).identity).toBeNull();
+  });
+
+  describe('set by the environment', () => {
+    const env = {
+      KINOSHELF_OIDC_ISSUER: PROVIDER.issuer,
+      KINOSHELF_OIDC_CLIENT_ID: 'from-env',
+      KINOSHELF_OIDC_CLIENT_SECRET: 'ENVSECRET-654321',
+      KINOSHELF_OIDC_SCOPES: 'openid groups',
+      KINOSHELF_OIDC_USERNAME_CLAIM: 'email',
+      KINOSHELF_OIDC_BUTTON_LABEL: 'Company SSO',
+    };
+
+    it('takes the whole block from the variables, and ignores the file’s', async () => {
+      const h = await withConfig(
+        `oidc:\n  issuer: https://file.example.com\n  clientId: file\n  clientSecret: FILESECRET\n`,
+        { env },
+      );
+      const response = await h.request('GET', '/api/settings');
+      expect(response.body).not.toContain('ENVSECRET');
+      expect(response.body).not.toContain('FILESECRET');
+      expect(await oidcOf(h)).toMatchObject({
+        source: 'env',
+        issuer: PROVIDER.issuer,
+        clientId: 'from-env',
+        secretConfigured: true,
+        scopes: ['openid', 'groups'],
+        usernameClaim: 'email',
+        buttonLabel: 'Company SSO',
+      });
+    });
+
+    it('refuses a change, which the variables would override', async () => {
+      const h = await withConfig('', { env });
+      const response = await h.patch({ oidc: PROVIDER });
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toEqual({ error: { code: 'settings.oidc-from-env' } });
+      expect((await h.patch({ oidc: null })).statusCode).toBe(409);
+      expect(await h.file()).toBe('');
+    });
+
+    it('still takes the other settings', async () => {
+      const h = await withConfig('', { env });
+      expect((await h.patch({ locale: 'fr' })).statusCode).toBe(200);
+    });
   });
 });
 

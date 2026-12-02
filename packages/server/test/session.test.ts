@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Database } from '@kinoshelf/core';
 import { generateApiKey, hasApiKey, setApiKey } from '../src/auth.js';
 import { migrated } from '../src/database.js';
-import { createSession, endSession, isValidSession, readCookie } from '../src/sessions.js';
+import { createSession, endSession, readCookie, sessionOf } from '../src/sessions.js';
 import { cleanup, harness } from './harness.js';
 
 afterEach(cleanup);
 
 const HOST = 'kinoshelf.local';
+const KEY = { accountId: 1, method: 'key' } as const;
 
 async function signIn(
   h: Awaited<ReturnType<typeof harness>>,
@@ -28,29 +29,35 @@ describe('session store', () => {
   it('keeps only a hash, expires, and ends on request', () => {
     const database = migrated(new Database(':memory:'));
     const now = new Date('2026-10-28T10:00:00Z');
-    const token = createSession(database, now);
+    const token = createSession(database, KEY, now);
     expect(JSON.stringify(database.prepare('SELECT * FROM sessions').all())).not.toContain(token);
-    expect(isValidSession(database, token, now)).toBe(true);
-    expect(isValidSession(database, 'other', now)).toBe(false);
-    expect(isValidSession(database, token, new Date('2026-11-04T10:00:01Z'))).toBe(false);
+    expect(sessionOf(database, token, now)).toEqual({ accountId: 1, method: 'key' });
+    expect(sessionOf(database, 'other', now)).toBeUndefined();
+    expect(sessionOf(database, token, new Date('2026-11-04T10:00:01Z'))).toBeUndefined();
 
     endSession(database, token);
-    expect(isValidSession(database, token, now)).toBe(false);
+    expect(sessionOf(database, token, now)).toBeUndefined();
   });
 
   it('sweeps expired sessions when a new one opens', () => {
     const database = migrated(new Database(':memory:'));
-    createSession(database, new Date('2026-01-01T00:00:00Z'));
-    createSession(database, new Date('2026-10-28T00:00:00Z'));
+    createSession(database, KEY, new Date('2026-01-01T00:00:00Z'));
+    createSession(database, KEY, new Date('2026-10-28T00:00:00Z'));
     expect(database.prepare('SELECT COUNT(*) AS n FROM sessions').get()).toEqual({ n: 1 });
   });
 
   it('is replaced when the API key changes', () => {
     const database = migrated(new Database(':memory:'));
     setApiKey(database, generateApiKey());
-    const token = createSession(database);
+    const token = createSession(database, KEY);
     setApiKey(database, generateApiKey());
-    expect(isValidSession(database, token)).toBe(false);
+    expect(sessionOf(database, token)).toBeUndefined();
+  });
+
+  it('records how a session was opened', () => {
+    const database = migrated(new Database(':memory:'));
+    const token = createSession(database, { accountId: 1, method: 'oidc' });
+    expect(sessionOf(database, token)).toEqual({ accountId: 1, method: 'oidc' });
   });
 
   it('reads one cookie among several', () => {

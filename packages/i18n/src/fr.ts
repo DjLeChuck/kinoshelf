@@ -404,6 +404,8 @@ export const fr: Record<keyof typeof en, string> = {
     'La clé d’API est définie par KINOSHELF_API_KEY, qui la remettrait au prochain démarrage. Modifiez plutôt la variable.',
   'error.settings.tmdb-key-from-env':
     'La clé TMDB est définie par TMDB_API_KEY, qui l’emporte sur config.yaml. Modifiez ou retirez plutôt la variable.',
+  'error.settings.oidc-from-env':
+    'La connexion unique est définie par les variables KINOSHELF_OIDC_*, qui l’emportent sur config.yaml. Modifiez ou retirez plutôt les variables.',
   'error.plex.not-signed-in': 'Plex n’accepte plus cette connexion. Reconnectez-vous.',
   'error.plex.pin-unknown': 'Cette connexion à Plex n’est plus valide. Recommencez-la.',
   'error.plex.unreachable': 'plex.tv est injoignable ({detail}). Réessayez dans un instant.',

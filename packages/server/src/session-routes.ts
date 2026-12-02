@@ -8,8 +8,9 @@ import { errorSchema } from './schemas.js';
 import {
   createSession,
   endSession,
-  isValidSession,
+  OWNER_ACCOUNT_ID,
   readCookie,
+  sessionOf,
   SESSION_COOKIE,
   SESSION_TTL_MS,
   sessionCookie,
@@ -83,7 +84,7 @@ export function registerSessionRoutes(
     (request) => {
       const token = sessionToken(request);
       return {
-        authenticated: token !== undefined && isValidSession(database, token),
+        authenticated: token !== undefined && sessionOf(database, token) !== undefined,
         setup: !hasApiKey(database),
         command: serverCommand(),
       };
@@ -173,7 +174,7 @@ export function registerSessionRoutes(
         return reply.code(401).send({ error: { code: 'auth.unauthorized' } });
       }
       attempts.succeeded(request.ip);
-      const token = createSession(database);
+      const token = createSession(database, { accountId: OWNER_ACCOUNT_ID, method: 'key' });
       void reply.header(
         'set-cookie',
         sessionCookie(token, { secure: request.protocol === 'https', maxAgeMs: SESSION_TTL_MS }),

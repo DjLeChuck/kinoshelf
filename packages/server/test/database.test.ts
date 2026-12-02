@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Database } from '@kinoshelf/core';
-import { migrated } from '../src/database.js';
+import { applyMigrations, Database } from '@kinoshelf/core';
+import { migrated, SERVER_MIGRATIONS } from '../src/database.js';
 
 describe('server schema', () => {
   it('is created once and left alone by a second opening', () => {
@@ -18,6 +18,7 @@ describe('server schema', () => {
       { name: 'server:003-unreadable-videos' },
       { name: 'server:004-duplicate-arrivals' },
       { name: 'server:005-skipped-videos' },
+      { name: 'server:006-accounts' },
     ]);
     expect(database.prepare('SELECT path, apply FROM jobs').get()).toEqual({
       path: '/a',
@@ -33,5 +34,31 @@ describe('server schema', () => {
     item.run('films', '/f/a.mkv');
     expect(() => item.run('shows', '/f/a.mkv')).not.toThrow();
     expect(() => item.run('films', '/f/a.mkv')).toThrow(/UNIQUE/);
+  });
+
+  it('gives the sessions of an older base the owner account', () => {
+    const database = new Database(':memory:');
+    applyMigrations(database, SERVER_MIGRATIONS.slice(0, 5));
+    database
+      .prepare("INSERT INTO sessions (hash, created_at, expires_at) VALUES ('h', 'now', 'later')")
+      .run();
+
+    migrated(database);
+
+    expect(database.prepare('SELECT account_id, method FROM sessions').get()).toEqual({
+      account_id: 1,
+      method: 'key',
+    });
+    expect(database.prepare('SELECT id FROM accounts').all()).toEqual([{ id: 1 }]);
+  });
+
+  it('makes the owner account on a new base too, and holds one identity per account', () => {
+    const database = migrated(new Database(':memory:'));
+    expect(database.prepare('SELECT id FROM accounts').all()).toEqual([{ id: 1 }]);
+    const link = database.prepare(
+      "INSERT INTO account_identities (account_id, issuer, claim, value, linked_at) VALUES (1, ?, 'c', ?, 'now')",
+    );
+    link.run('https://a', 'x');
+    expect(() => link.run('https://a', 'y')).toThrow(/UNIQUE/);
   });
 });

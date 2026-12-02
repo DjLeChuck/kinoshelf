@@ -594,6 +594,7 @@ export const settingsSchema = {
     'plexAccount',
     'plex',
     'jellyfin',
+    'oidc',
     'webhooks',
     'watch',
     'processing',
@@ -640,6 +641,44 @@ export const settingsSchema = {
         url: { type: 'string' },
         tokenConfigured: { type: 'boolean' },
         paths: pathMappings,
+      },
+    },
+    oidc: {
+      type: 'object',
+      description:
+        'Sign-in through an OpenID Connect provider. `source` is `env` when ' +
+        '`KINOSHELF_OIDC_ISSUER` is set: the whole block then comes from the environment and ' +
+        'cannot be changed here (409 `settings.oidc-from-env`). The secret is never returned.',
+      required: [
+        'source',
+        'issuer',
+        'clientId',
+        'secretConfigured',
+        'scopes',
+        'usernameClaim',
+        'buttonLabel',
+        'redirectUri',
+        'identity',
+      ],
+      properties: {
+        source: { type: 'string', enum: ['env', 'file'], nullable: true },
+        issuer: { type: 'string', nullable: true },
+        clientId: { type: 'string', nullable: true },
+        secretConfigured: { type: 'boolean' },
+        scopes: { type: 'array', items: { type: 'string' } },
+        usernameClaim: { type: 'string' },
+        buttonLabel: { type: 'string', nullable: true },
+        redirectUri: {
+          type: 'string',
+          description: 'What to register at the provider: the address of the callback.',
+        },
+        identity: {
+          type: 'object',
+          nullable: true,
+          description: 'What the account of this session is linked to at the provider.',
+          required: ['value', 'linkedAt'],
+          properties: { value: { type: 'string' }, linkedAt: { type: 'string' } },
+        },
       },
     },
     webhooks: {
@@ -761,6 +800,19 @@ export const settingsPatchSchema = {
         url: httpUrl,
         token: nullable({ type: 'string', minLength: 1 }),
         paths: nullable(pathMappings),
+      },
+    }),
+    oidc: nullable({
+      type: 'object',
+      required: ['issuer', 'clientId'],
+      additionalProperties: false,
+      properties: {
+        issuer: httpUrl,
+        clientId: { type: 'string', minLength: 1 },
+        clientSecret: { type: 'string', minLength: 1 },
+        scopes: nullable({ type: 'array', minItems: 1, items: { type: 'string', minLength: 1 } }),
+        usernameClaim: nullable({ type: 'string', minLength: 1 }),
+        buttonLabel: nullable({ type: 'string', minLength: 1 }),
       },
     }),
     webhooks: {

@@ -12,6 +12,7 @@ import {
 import { detectLocale } from '@kinoshelf/i18n';
 import { tmdbKeyFromEnv } from '@kinoshelf/provider-tmdb';
 import { ApiError } from './api-error.js';
+import { DEFAULT_OIDC_SCOPES, DEFAULT_USERNAME_CLAIM, oidcSettings } from './oidc-config.js';
 import { redactUrl } from './notify/paths.js';
 
 type PathMapping = { from: string; to: string };
@@ -32,6 +33,17 @@ export interface SettingsPatch {
     url: string;
     token?: Nullable<string>;
     paths?: Nullable<PathMapping[]>;
+  }>;
+  /**
+   * `null` removes the block. A `clientSecret` left out keeps the saved one, like the other secrets.
+   */
+  oidc?: Nullable<{
+    issuer: string;
+    clientId: string;
+    clientSecret?: string;
+    scopes?: Nullable<string[]>;
+    usernameClaim?: Nullable<string>;
+    buttonLabel?: Nullable<string>;
   }>;
   /** The whole list: a webhook left out is removed. */
   webhooks?: {
@@ -83,6 +95,25 @@ export function defaultLanguageOf(configured: 'en' | 'fr' | undefined, env: Env)
   return named ? named : metadataLanguageFor(detectLocale(undefined, configured, env));
 }
 
+function presentOidc(config: Config, env: Env): object {
+  const {
+    source,
+    config: effective,
+    issuer,
+    clientId,
+    secretConfigured,
+  } = oidcSettings(config, env);
+  return {
+    source,
+    issuer,
+    clientId,
+    secretConfigured,
+    scopes: effective?.scopes ?? DEFAULT_OIDC_SCOPES,
+    usernameClaim: effective?.usernameClaim ?? DEFAULT_USERNAME_CLAIM,
+    buttonLabel: effective?.buttonLabel ?? null,
+  };
+}
+
 /**
  * What the UI may know of the configuration. Secrets (API keys, tokens, the path of a webhook,
  * its headers) are never sent back: only whether they are set, so a page or a log of the
@@ -118,6 +149,8 @@ export function presentSettings(config: Config, env: Env): unknown {
           paths: jellyfin.paths ?? [],
         }
       : null,
+    // `redirectUri` and `identity` need a request and a session: `settings-routes.ts` adds them.
+    oidc: presentOidc(config, env),
     webhooks: webhooks.map((webhook) => ({
       id: webhookId(webhook.url),
       target: redactUrl(webhook.url),
@@ -170,7 +203,7 @@ function merged(
 /** Turns a request into the edits of `config.yaml`, against the configuration as it is now. */
 export function editsFor(patch: SettingsPatch, config: Config): ConfigEdit[] {
   const edits: ConfigEdit[] = [];
-  const { tmdb, plex, jellyfin, webhooks, watch, processing, retention } = patch;
+  const { tmdb, plex, jellyfin, oidc, webhooks, watch, processing, retention } = patch;
 
   if (tmdb?.apiKey !== undefined) {
     edits.push(set(['apiKey', 'tmdb'], tmdb.apiKey));
@@ -203,6 +236,11 @@ export function editsFor(patch: SettingsPatch, config: Config): ConfigEdit[] {
         edits.push(set(['apiKey', 'jellyfin'], token));
       }
     }
+  }
+
+  if (oidc !== undefined) {
+    // The secret lives in the block, so a patch without one keeps it through `merged`.
+    edits.push(set(['oidc'], oidc === null ? null : merged(config.oidc, oidc)));
   }
 
   if (webhooks !== undefined) {

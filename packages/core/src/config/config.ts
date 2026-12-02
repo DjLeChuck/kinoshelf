@@ -135,6 +135,23 @@ const configSchema = z
         jellyfin: z.string().min(1).optional(),
       })
       .optional(),
+    /**
+     * Server: sign in to the web UI through an OpenID Connect provider. The secret stays here, not
+     * in `apiKey` (one key per metadata service). Defaults are applied by the server.
+     */
+    oidc: z
+      .strictObject({
+        issuer: httpUrl,
+        clientId: z.string().min(1),
+        clientSecret: z.string().min(1),
+        /** Default `openid profile email`; `openid` is added when missing. */
+        scopes: z.array(z.string().min(1)).optional(),
+        /** The claim that names the user, linked to the owner's account (default `preferred_username`). */
+        usernameClaim: z.string().min(1).optional(),
+        /** Default: the issuer's host name. */
+        buttonLabel: z.string().min(1).optional(),
+      })
+      .optional(),
     /** Language of the tool itself. */
     locale: z.enum(['en', 'fr']).optional(),
     /** Language of the titles fetched from TMDB, e.g. `fr` or `en-US`. */

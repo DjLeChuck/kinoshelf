@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { ReadableStreamDefaultReader } from 'node:stream/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LogStore, parseLine, scrub } from '../src/logs.js';
+import { oidcSecrets } from '../src/oidc-config.js';
 import { cleanup, harness, makeDir } from './harness.js';
 
 afterEach(cleanup);
@@ -158,6 +159,14 @@ describe('LogStore', () => {
     expect(await readFile(join(directory, 'kinoshelf.log'), 'utf8')).not.toContain(
       'tmdb-key-123456',
     );
+  });
+
+  it('wipes the OIDC client secret, whether the file or the environment holds it', () => {
+    const secrets = oidcSecrets(
+      { oidc: { issuer: 'https://id.example', clientId: 'k', clientSecret: 'FILE-SECRET-1' } },
+      { KINOSHELF_OIDC_CLIENT_SECRET: 'ENV-SECRET-2' },
+    );
+    expect(scrub('a FILE-SECRET-1 b ENV-SECRET-2', secrets)).toBe('a •••• b ••••');
   });
 
   it('skips a line that is not pino’s', () => {

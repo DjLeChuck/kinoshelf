@@ -59,7 +59,7 @@ import { LibraryItemStore, LibrarySnapshot } from './library-items.js';
 import { JobRunner, type ExecutionRunner, type JobProcessor } from './runner.js';
 import { healthSchema } from './schemas.js';
 import { Service } from './service.js';
-import { isValidSession } from './sessions.js';
+import { sessionOf } from './sessions.js';
 import { OnboardingStore } from './onboarding.js';
 import { registerOnboardingRoutes } from './onboarding-routes.js';
 import { PlexTv, type PlexTvOptions } from './notify/plex-auth.js';
@@ -665,7 +665,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       const safe = request.method === 'GET' || request.method === 'HEAD';
       if (
         token !== undefined &&
-        isValidSession(options.database, token) &&
+        sessionOf(options.database, token) !== undefined &&
         (safe || sameOrigin(request))
       ) {
         done();

@@ -382,6 +382,8 @@ export const en = {
     'The API key is set by KINOSHELF_API_KEY, which would put it back at the next start. Change the variable instead.',
   'error.settings.tmdb-key-from-env':
     'The TMDB key is set by TMDB_API_KEY, which takes precedence over config.yaml. Change or remove the variable instead.',
+  'error.settings.oidc-from-env':
+    'Single sign-on is set by the KINOSHELF_OIDC_* variables, which take precedence over config.yaml. Change or remove the variables instead.',
   'error.plex.not-signed-in': 'Plex no longer accepts this sign-in. Sign in again.',
   'error.plex.pin-unknown': 'This Plex sign-in is no longer valid. Start it again.',
   'error.plex.unreachable': 'plex.tv cannot be reached ({detail}). Try again in a moment.',

@@ -8,14 +8,22 @@ import {
 } from '@kinoshelf/core';
 import { tmdbKeyFromEnv } from '@kinoshelf/provider-tmdb';
 import type { Database } from '@kinoshelf/core';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ApiError } from './api-error.js';
 import { generateApiKey, hasApiKey, setApiKey } from './auth.js';
 import type { EventBus } from './events.js';
+import { dropStaleIdentities, identityOf, unlinkAll } from './identities.js';
+import { oidcSettings, publicOrigin, redirectUriOf } from './oidc-config.js';
 import { errorSchema, settingsPatchSchema, settingsSchema } from './schemas.js';
 import type { PlexSession } from './plex-session.js';
 import type { Service } from './service.js';
-import { createSession, SESSION_TTL_MS, sessionCookie } from './sessions.js';
+import {
+  createSession,
+  OWNER_ACCOUNT_ID,
+  SESSION_TTL_MS,
+  sessionCookie,
+  sessionOf,
+} from './sessions.js';
 import { sessionToken } from './session-routes.js';
 import { editsFor, presentSettings, type ConfigStore, type SettingsPatch } from './settings.js';
 
@@ -74,8 +82,34 @@ function plexAccount(session: PlexSession): 'signed-in' | 'expired' | null {
 }
 
 export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContext): void {
-  const present = (): unknown => ({
+  /** The account of the request: its session's, or the owner's for a script holding the key. */
+  const accountOf = (request: FastifyRequest): number => {
+    const token = sessionToken(request);
+    return (
+      (token === undefined ? undefined : sessionOf(ctx.database, token)?.accountId) ??
+      OWNER_ACCOUNT_ID
+    );
+  };
+
+  const presentOidc = (request: FastifyRequest): object => {
+    const base = presentSettings(ctx.store.config, ctx.env) as { oidc: object };
+    const { config } = oidcSettings(ctx.store.config, ctx.env);
+    const linked = identityOf(ctx.database, accountOf(request));
+    // A link to another issuer or claim could never sign in: it is not shown as one.
+    const identity =
+      config !== null && linked?.issuer === config.issuer && linked.claim === config.usernameClaim
+        ? { value: linked.value, linkedAt: linked.linkedAt }
+        : null;
+    return {
+      ...base.oidc,
+      redirectUri: redirectUriOf(publicOrigin(request, ctx.env)),
+      identity,
+    };
+  };
+
+  const present = (request: FastifyRequest): unknown => ({
     ...(presentSettings(ctx.store.config, ctx.env) as object),
+    oidc: presentOidc(request),
     apiKey: { source: apiKeySource(ctx) },
     plexAccount: plexAccount(ctx.plexSession),
     namingExamples: namingExamples(),
@@ -93,7 +127,7 @@ export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContex
         response: { 200: settingsSchema, 401: errorSchema },
       },
     },
-    present,
+    (request) => present(request),
   );
 
   api.patch<{ Body: SettingsPatch }>(
@@ -120,11 +154,31 @@ export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContex
         // The variable wins at every start and at every lookup: a key saved here would be dead.
         throw new ApiError(409, 'settings.tmdb-key-from-env');
       }
+      if (
+        request.body.oidc !== undefined &&
+        oidcSettings(ctx.store.config, ctx.env).source === 'env'
+      ) {
+        // The variables win as a whole, so a block saved here would be dead.
+        throw new ApiError(409, 'settings.oidc-from-env');
+      }
       if (Object.keys(request.body).length > 0) {
         await ctx.store.update((current) => editsFor(request.body, current));
+        if (request.body.oidc !== undefined) {
+          // A link made at another issuer, or read from another claim, could never sign in again;
+          // with the block removed, nothing is left for any link to point at.
+          const { config } = oidcSettings(ctx.store.config, ctx.env);
+          if (config === null) {
+            unlinkAll(ctx.database);
+          } else {
+            dropStaleIdentities(ctx.database, {
+              issuer: config.issuer,
+              claim: config.usernameClaim,
+            });
+          }
+        }
         ctx.events.emit('settings');
       }
-      return present();
+      return present(request);
     },
   );
 
@@ -168,17 +222,23 @@ export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContex
         // The variable would put the old key back at the next start.
         throw new ApiError(409, 'settings.api-key-from-env');
       }
+      // Read before `setApiKey`, which ends every session, this one included.
+      const token = sessionToken(request);
+      const owner = token === undefined ? undefined : sessionOf(ctx.database, token);
       const apiKey = generateApiKey();
       setApiKey(ctx.database, apiKey);
-      // Replacing the key ends every session, this one included: reopen it for the browser that
-      // asked, which just proved it holds one.
-      if (sessionToken(request) !== undefined) {
+      // Reopen it for the browser that asked, which just proved it holds one: same account, and
+      // the key is what opened this one now.
+      if (token !== undefined) {
         void reply.header(
           'set-cookie',
-          sessionCookie(createSession(ctx.database), {
-            secure: request.protocol === 'https',
-            maxAgeMs: SESSION_TTL_MS,
-          }),
+          sessionCookie(
+            createSession(ctx.database, {
+              accountId: owner?.accountId ?? OWNER_ACCOUNT_ID,
+              method: 'key',
+            }),
+            { secure: request.protocol === 'https', maxAgeMs: SESSION_TTL_MS },
+          ),
         );
       }
       return { apiKey };

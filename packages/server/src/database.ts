@@ -324,6 +324,32 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
       ALTER TABLE jobs ADD COLUMN skipped TEXT;
     `,
   },
+  {
+    // The owner's account, always id 1 (a base that never signed in has it too), so a session says
+    // whose it is and a sign-in through an identity provider has someone to link to. One identity
+    // per account for now (`UNIQUE (account_id)`): several comes with multiple accounts.
+    name: 'server:006-accounts',
+    sql: `
+      CREATE TABLE accounts (
+        id INTEGER PRIMARY KEY,
+        created_at TEXT NOT NULL
+      );
+      INSERT INTO accounts (id, created_at) VALUES (1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+      CREATE TABLE account_identities (
+        account_id INTEGER NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+        issuer TEXT NOT NULL,
+        claim TEXT NOT NULL,
+        value TEXT NOT NULL,
+        linked_at TEXT NOT NULL,
+        UNIQUE (issuer, claim, value)
+      );
+
+      ALTER TABLE sessions ADD COLUMN account_id INTEGER REFERENCES accounts(id);
+      ALTER TABLE sessions ADD COLUMN method TEXT NOT NULL DEFAULT 'key';
+      UPDATE sessions SET account_id = 1;
+    `,
+  },
 ];
 
 /** Opens the single SQLite file of the config directory, shared with the CLI and the cache. */

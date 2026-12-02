@@ -56,6 +56,11 @@ describe('the diagnostic archive', () => {
       config: {
         libraries: [...librariesAt(await makeDir())],
         apiKey: { tmdb: 'TMDBSECRET1234', plex: 'PLEXSECRET5678' },
+        oidc: {
+          issuer: 'https://id.example.com',
+          clientId: 'kinoshelf',
+          clientSecret: 'OIDCSECRET9012',
+        },
         notify: { webhooks: [{ url: 'https://hooks.example.com/SECRETPATH?token=WEBHOOKSECRET' }] },
       },
     });
@@ -95,6 +100,7 @@ describe('the diagnostic archive', () => {
     for (const secret of [
       'TMDBSECRET1234',
       'PLEXSECRET5678',
+      'OIDCSECRET9012',
       'SECRETPATH',
       'WEBHOOKSECRET',
       h.apiKey,

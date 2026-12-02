@@ -30,6 +30,20 @@ export interface Settings {
     readonly tokenConfigured: boolean;
     readonly paths: readonly PathMapping[];
   } | null;
+  /** Single sign-on. `source: 'env'` means the whole block is set by the environment. */
+  readonly oidc: {
+    readonly source: 'env' | 'file' | null;
+    readonly issuer: string | null;
+    readonly clientId: string | null;
+    readonly secretConfigured: boolean;
+    readonly scopes: readonly string[];
+    readonly usernameClaim: string;
+    readonly buttonLabel: string | null;
+    /** What to register at the provider. */
+    readonly redirectUri: string;
+    /** What this session's account is linked to, if anything. */
+    readonly identity: { readonly value: string; readonly linkedAt: string } | null;
+  };
   readonly webhooks: readonly {
     readonly id: string;
     readonly target: string;

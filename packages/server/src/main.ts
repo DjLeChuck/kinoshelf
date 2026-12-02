@@ -23,6 +23,7 @@ import { openDatabase } from './database.js';
 import { LOG_LEVELS, LogStore } from './logs.js';
 import { PlexTv } from './notify/plex-auth.js';
 import { runNotifyCommand } from './notify-command.js';
+import { oidcSecrets, publicUrlOf } from './oidc-config.js';
 import { PlexSession } from './plex-session.js';
 import { createShutdown } from './shutdown.js';
 import { join } from 'node:path';
@@ -123,6 +124,12 @@ if (fromEnv !== undefined && fromEnv !== '') {
   }
 }
 
+try {
+  publicUrlOf(process.env);
+} catch (error) {
+  failStartup(error);
+}
+
 const host = process.env.KINOSHELF_HOST ?? '0.0.0.0';
 const port = Number(process.env.KINOSHELF_PORT ?? 8484);
 
@@ -140,6 +147,7 @@ const logs = new LogStore({
     config.apiKey?.tmdb ?? '',
     config.apiKey?.plex ?? '',
     config.apiKey?.jellyfin ?? '',
+    ...oidcSecrets(config, process.env),
     ...(config.notify?.webhooks ?? []).flatMap((hook) => [
       hook.url,
       ...Object.values(hook.headers ?? {}),
