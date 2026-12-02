@@ -86,11 +86,36 @@ export class SeriesFilesStore {
   }
 }
 
-const exists = (path: string): Promise<boolean> =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
+/** A share that does not answer: one `access` must not hold the whole pass for ever. */
+const LOOKUP_TIMEOUT_MS = 60_000;
+
+/**
+ * Only "not there" (`ENOENT`, `ENOTDIR`) is absent. Any other error (`EIO`, `EACCES`, a share that
+ * went away) says nothing about the file, so it fails the pass: the rows kept are the ones read
+ * before, rather than a library full of false "missing show files".
+ */
+const exists = async (path: string): Promise<boolean> => {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      access(path),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(Object.assign(new Error(`No answer for ${path}`), { code: 'ETIMEDOUT' }));
+        }, LOOKUP_TIMEOUT_MS);
+      }),
+    ]);
+    return true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      return false;
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 /** A video that sits where the profile wants it: only there is a show's folder known. */
 const placed = (item: LibraryItem): boolean =>
