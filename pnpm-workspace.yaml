@@ -4,3 +4,9 @@ packages:
 # esbuild ships its own binary.
 allowBuilds:
   esbuild: true
+# Dependencies of the dev tools (the docs site, eslint) that carry advisories their parents have not
+# caught up with: vitepress 1.x asks for vite ^5.4, which has no fix; cross-spawn 7.0.6 is fixed in 7.1.
+overrides:
+  vitepress>vite: ^6.4.4
+  cross-spawn: ^7.1.2
+  minimatch: ^11.0.8
