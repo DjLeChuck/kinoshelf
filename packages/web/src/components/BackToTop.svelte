@@ -37,6 +37,15 @@
     box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
   }
 
+  /* On a phone the panel takes the whole width: the button rides above its pill instead of under it
+     (44 px pill, 8 px gap, 16 px margin, with a little slack). The panel unfolded covers it, which is
+     what the person just asked for. */
+  @media (max-width: 640px) {
+    :global(body:has(.tray)) .top {
+      bottom: 76px;
+    }
+  }
+
   .top:hover:not(:disabled) {
     background: var(--surface-2);
   }

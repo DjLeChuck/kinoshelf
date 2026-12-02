@@ -143,7 +143,8 @@
     position: fixed;
     right: 16px;
     bottom: 16px;
-    z-index: 20;
+    /* Above the back-to-top button, which gives way to it on a phone. */
+    z-index: 21;
     display: flex;
     flex-direction: column;
     align-items: stretch;
