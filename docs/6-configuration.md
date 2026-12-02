@@ -162,6 +162,16 @@ webhook is told what happened.
 - **Events** (`on`): `transferred`, `failed`, `needs-review` (default: `transferred` and `failed`).
 - **Headers**: a webhook can send extra `headers`. Addresses and headers are secrets: the Settings
   never show them again, and the logs wipe them.
+- **Where a webhook may point**: anywhere. Unlike the image addresses (`allowLocalImageUrls`), a
+  webhook address is not checked against the local network, on purpose: ntfy, Gotify, Home Assistant
+  or n8n usually run on your own network, often on the same machine. Kinoshelf sends a `POST` (its
+  body is fixed by the format, never read from the address) and does not follow redirections, so the
+  address you type is the only one it contacts. Only whoever holds the API key or a signed-in session
+  can add or change a webhook, so treat that access as you would a shell on the server: someone who
+  has it can make Kinoshelf send a request to any address it can reach (the host itself, other
+  machines of the network, a cloud provider's metadata address), and read only the status that
+  comes back in the deliveries list. Keep the API key private, and on a shared network restrict who
+  can reach Kinoshelf (see [Single sign-on](10-single-sign-on.md) and the reverse proxy notes).
 - **Plex library**: `section` forces one Plex library; left out, Kinoshelf finds the right one from
   the folder the file went to.
 - **Other paths**: if the media server sees the folders under other paths, map them with

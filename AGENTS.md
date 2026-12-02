@@ -284,6 +284,10 @@ nowhere: a custom profile file is to be discussed again.
   device). A token typed in `apiKey.plex` wins in `Notifier.configure`; signing in removes it.
   `KINOSHELF_PLEX_TV_URL` points at a fake plex.tv (the e2e stack, and `test/fake-plex-tv.ts` which
   checks the signatures against the registered key).
+- **Webhooks are free to point anywhere, local network included** (decided, `docs/6-configuration.md`): unlike a custom image
+  address (`allowLocalImageUrls`), no SSRF filter, because ntfy, Gotify and Home Assistant are on the owner's network. What
+  stays: `redirect: 'manual'` (a redirection would carry the headers elsewhere), a body fixed by the format, and the owner's
+  key (or session) to set one. Do not add a filter "for safety" without reopening that decision.
 - **Exposed server** (`app.ts`, `attempts.ts`, `web.ts`): everything under `/api` needs the key, the
   OpenAPI document included (only `/health` and the sign-in/setup routes are public). An address with
   ten wrong keys in ten minutes gets a 429 (`auth.too-many-attempts`), a right key included: that is

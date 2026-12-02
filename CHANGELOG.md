@@ -50,6 +50,11 @@ All notable changes to Kinoshelf are written here. The format follows
 - Arrivals ignores in bulk: **Ignore all the files already in the library** in one click, and tick boxes to
   ignore or transfer several releases together (`POST /api/entries/ignore`) (#32).
 
+### Changed
+
+- The Configuration page now says where a webhook may point (anywhere, the local network included, on purpose) and
+  what that means for who holds the API key.
+
 ### Fixed
 
 - Dependencies with known denial-of-service advisories are updated (`fast-xml-parser`, which reads Plex's answers,
