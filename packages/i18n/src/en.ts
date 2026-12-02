@@ -1914,7 +1914,8 @@ export const en = {
   'web.settings.sso.claim.hint':
     'What identifies you at the provider, and what the link below is made of. Empty: preferred_username. Changing it unlinks your account.',
   'web.settings.sso.label': 'Button label',
-  'web.settings.sso.label.hint': 'Empty: the provider’s host name.',
+  'web.settings.sso.label.hint':
+    'The button reads “Sign in with …” followed by this text. Empty: the provider’s host name.',
   'web.settings.sso.redirect': 'Redirect URI',
   'web.settings.sso.redirect.hint':
     'Register exactly this address at the provider. Behind a proxy, set KINOSHELF_PUBLIC_URL if it is not the one you use.',

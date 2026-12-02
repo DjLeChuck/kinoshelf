@@ -1974,7 +1974,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.sso.claim.hint':
     'Ce qui vous identifie chez le fournisseur, et ce dont le lien ci-dessous est fait. Vide : preferred_username. Le changer délie votre compte.',
   'web.settings.sso.label': 'Libellé du bouton',
-  'web.settings.sso.label.hint': 'Vide : le nom d’hôte du fournisseur.',
+  'web.settings.sso.label.hint':
+    'Le bouton affichera « Se connecter avec … » suivi de ce texte. Vide : le nom d’hôte du fournisseur.',
   'web.settings.sso.redirect': 'URI de redirection',
   'web.settings.sso.redirect.hint':
     'Déclarez exactement cette adresse chez le fournisseur. Derrière un proxy, définissez KINOSHELF_PUBLIC_URL si ce n’est pas celle que vous utilisez.',
