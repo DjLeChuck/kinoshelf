@@ -27,6 +27,17 @@ describe('the web UI', () => {
     expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
   });
 
+  it('protects every way to the page the same, /index.html included', async () => {
+    const { app } = await withWeb();
+    for (const url of ['/', '/index.html', '/libraries/movies']) {
+      const response = await app.inject(url);
+      expect(response.statusCode, url).toBe(200);
+      expect(response.headers['content-security-policy'], url).toContain("frame-ancestors 'none'");
+      expect(response.headers['x-frame-options'], url).toBe('DENY');
+      expect(response.headers['referrer-policy'], url).toBe('same-origin');
+    }
+  });
+
   it('serves hashed assets as immutable', async () => {
     const { app } = await withWeb();
     const response = await app.inject('/assets/app-3f2a.js');

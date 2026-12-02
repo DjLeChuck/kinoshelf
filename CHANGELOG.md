@@ -62,6 +62,8 @@ All notable changes to Kinoshelf are written here. The format follows
   and a config folder Kinoshelf creates is `0700`. They hold the Plex sign-in key and the path of every
   file, and used to follow the umask (often readable by the group and others). Files from an earlier version
   are closed at the next start.
+- `/index.html` is served with the same content security policy, `X-Frame-Options` and referrer policy as `/`:
+  it could be framed and ran without a policy.
 
 ## [1.1.1] - 2026-11-21
 

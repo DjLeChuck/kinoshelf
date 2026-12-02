@@ -66,6 +66,12 @@ export async function registerWeb(app: FastifyInstance, root: string): Promise<v
     setHeaders: (response, path) => {
       response.header('x-content-type-options', 'nosniff');
       response.header('cache-control', path.includes('/assets/') ? IMMUTABLE : 'no-cache');
+      // The file itself, `/index.html` included, is the page as much as `/` is: same protections.
+      if (extname(path) === '.html') {
+        response.header('content-security-policy', CSP);
+        response.header('x-frame-options', 'DENY');
+        response.header('referrer-policy', 'same-origin');
+      }
     },
   });
 
