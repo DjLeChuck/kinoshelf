@@ -70,16 +70,30 @@ describe('isLocalAddress', () => {
     'fe80::1',
     '::ffff:10.0.0.1',
     '::ffff:7f00:1',
+    '64:ff9b::a00:1', // NAT64 to 10.0.0.1
+    '64:ff9b::808:808', // NAT64, even to a public address
+    '2002:c0a8:101::1', // 6to4 of 192.168.1.1
+    '2002:7f00:1::', // 6to4 of 127.0.0.1
+    '2001::1', // Teredo
+    'fec0::1', // site-local
+    '::2',
+    '::7f00:1',
+    'ff02::1',
+    'not-an-address',
   ])('blocks %s', (address) => {
     expect(isLocalAddress(address)).toBe(true);
   });
 
-  it.each(['93.184.216.34', '172.32.0.1', '8.8.8.8', '2606:4700:4700::1111'])(
-    'lets %s through',
-    (address) => {
-      expect(isLocalAddress(address)).toBe(false);
-    },
-  );
+  it.each([
+    '93.184.216.34',
+    '172.32.0.1',
+    '8.8.8.8',
+    '2606:4700:4700::1111',
+    '2a00:1450:4007:80d::200e',
+    '2002:808:808::1', // 6to4 of 8.8.8.8
+  ])('lets %s through', (address) => {
+    expect(isLocalAddress(address)).toBe(false);
+  });
 });
 
 describe('dimensionsOf', () => {

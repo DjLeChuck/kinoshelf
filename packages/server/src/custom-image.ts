@@ -63,12 +63,37 @@ export function isLocalAddress(address: string): boolean {
     const low = parseInt(hex[2], 16);
     return blockedV4(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
   }
-  return (
-    ip === '::' ||
-    ip === '::1' ||
-    /^f[cd]/.test(ip) || // unique local
-    /^fe[89ab]/.test(ip) || // link-local
-    /^ff/.test(ip) // multicast
+  if (isIP(ip) !== 6) {
+    // Not an address at all: nothing here may be trusted to be public.
+    return true;
+  }
+  const groups = groupsOf(ip);
+  const first = groups[0] ?? 0;
+  // Only global unicast (2000::/3) is public. Everything else is refused outright: loopback,
+  // unique-local, link-local, site-local (fec0::/10), multicast, the unspecified `::/96` and the
+  // NAT64 prefix `64:ff9b::/96`, which would reach any IPv4 address of the network through a gateway.
+  if ((first & 0xe000) !== 0x2000) {
+    return true;
+  }
+  // 6to4 carries an IPv4 address in bits 16 to 48, and Teredo (2001::/32) hides one: judged by it,
+  // or refused when it cannot be read.
+  if (first === 0x2002) {
+    const high = groups[1] ?? 0;
+    const low = groups[2] ?? 0;
+    return blockedV4(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
+  }
+  return first === 0x2001 && groups[1] === 0;
+}
+
+/** The eight 16-bit groups of an IPv6 address (the form `URL` gives back: compressed, hex). */
+function groupsOf(ip: string): number[] {
+  const normal = new URL(`http://[${ip}]`).hostname.replace(/^\[|\]$/g, '');
+  const [head = '', tail] = normal.split('::');
+  const before = head === '' ? [] : head.split(':');
+  const after = tail === undefined || tail === '' ? [] : tail.split(':');
+  const fill = tail === undefined ? 0 : 8 - before.length - after.length;
+  return [...before, ...Array<string>(Math.max(fill, 0)).fill('0'), ...after].map((group) =>
+    parseInt(group, 16),
   );
 }
 
