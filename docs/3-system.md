@@ -102,7 +102,7 @@ A grid of cards, each saying what it does and what it leaves alone, and asking b
   Kinoshelf wrote and nobody edited is changed; the old ones are set aside in `replaced/` and the
   History undoes the whole batch. It needs the setting on and the file downloaded; it is refused while a
   scan, a transfer, a tidy-up or an undo runs.
-- **Back up the database**: a consistent copy to `<config>/backups/kinoshelf-YYYYMMDD-HHMM.sqlite`
+- **Back up the journal database**: a consistent copy to `<config>/backups/kinoshelf-YYYYMMDD-HHMM.sqlite`
   (UTC), then the oldest beyond the number to keep (Settings › Retention, 3) are removed.
 - **Compact**: `VACUUM`. Refused while a scan or a transfer runs, since it holds the server for its
   duration.

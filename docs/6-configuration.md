@@ -105,7 +105,7 @@ notify:
 | `metadataLanguage`      | a TMDB code (`fr`, `en-US`) | follows the locale                       | language of the titles, overviews and logos asked of TMDB                         |
 | `naming`                | `no-id`, `with-id`          | `no-id`                                  | the `{tmdb-<id>}` tag in names ([Output options](5-output-options.md))            |
 | `metadata`              | `nfo`, `none`               | `nfo`                                    | NFO and artwork beside the videos                                                 |
-| `mode`                  | `copy`, `hardlink`, `move`  | automatic                                | how a file reaches its destination (an downloads folder's own `mode` wins)        |
+| `mode`                  | `copy`, `hardlink`, `move`  | automatic                                | how a file reaches its destination (a downloads folder's own `mode` wins)         |
 | `threshold`             | 0 to 100                    | 85                                       | minimum score for an automatic match                                              |
 | `detectPictureSize`     | `true`, `false`             | `true`                                   | read a size with `ffprobe` when the name gives none and another version is there  |
 | `allowLocalImageUrls`   | `true`, `false`             | `false`                                  | let an image address of your own point at the local network                       |
@@ -122,7 +122,7 @@ it was queued with, shown in the History.
 
 ### Libraries
 
-Each entry of `libraries` is either a library or an downloads folder (see
+Each entry of `libraries` is either a library or a downloads folder (see
 [Concepts](1-web-ui.md#two-kinds-of-folders)).
 
 | Key         | Library (`type`)               | Downloads folder (`into`)                       |

@@ -147,7 +147,7 @@ The lists show a movie or an episode **once**, whatever its number of files:
   has its own `<file>.nfo` (no player reads a shared one) and its own copy of the episode's
   thumbnail (`<file>-thumb.jpg`), since a player picks the one of the version being played.
   The page of an episode nonetheless shows **one** NFO status and **one** thumbnail for the episode:
-  **Generate the missing NFO** writes the absent ones for every version and never touches one that
+  **Complete…**, from the list, writes the absent ones for every version and never touches one that
   exists.
 
 ## Metadata and artwork
@@ -167,12 +167,13 @@ when [that setting](5-output-options.md#imdb-ratings) is on and, for a movie, it
 
 ### Changing an image
 
-From the page of a movie or a show: **Change the image** replaces the poster, the background (fanart)
-or the logo with one of the images TMDB offers (in every language, sorted and filtered by language)
-or with an address of your own. From the page of an episode, the same changes its thumbnail, and
+From the page of a movie or a show: **Change the poster**, **Change the background** or **Change the logo**
+replaces the poster, the background (fanart) or the logo with one of the images TMDB offers (in every language, sorted and filtered by language)
+or with an address of your own. From the page of an episode, **Change the image** changes its thumbnail, and
 writes the one picture for every version of the episode.
 
-- JPEG and PNG only, in the format the profile writes (a poster is JPEG, a logo PNG); WebP is refused.
+- JPEG and PNG only, in the format the profile writes (a poster is JPEG, a logo PNG); WebP is refused. An
+  image over 20 MB is refused too, one already in the folder included.
 - An address is downloaded by the server (http or https, three redirections, 15 s, 20 MB) and
   previewed before it is saved. Addresses on your local network are refused unless
   **Allow image addresses on the local network** is ticked in the settings (`allowLocalImageUrls`).
@@ -200,7 +201,7 @@ In a movie library that writes NFO, a **collection** (a saga) exists for a playe
   **Choose TMDB's images** keeps those previews as the choice of every collection that has none (nothing is
   sent until you use **Send pending images**).
 - A collection image is kept by Kinoshelf (in `<config>/collection-images/`), never in a movie's
-  folder. **Send** pushes the chosen images to Plex and Jellyfin (found by collection name). The state
+  folder. **Send to Plex** or **Send to Jellyfin** pushes the chosen images to Plex and Jellyfin (found by collection name). The state
   of each is `default`, `pending`, `sent`, `missing` (the server has no such collection yet: neither
   server creates one for a lone movie) or `error`. A `missing` image is tried again after each scan
   and every 15 minutes. Kodi is out of scope.

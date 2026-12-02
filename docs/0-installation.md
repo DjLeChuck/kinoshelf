@@ -192,7 +192,7 @@ minutes are over.
 ## Updating
 
 Docker: `docker compose pull && docker compose up -d`. The database migrates itself at start, and
-only forward: keep a backup (System › Maintenance › Back up the database) before a big jump.
+only forward: keep a backup (System › Maintenance › Back up the journal database) before a big jump.
 
 ## Where the data is
 
