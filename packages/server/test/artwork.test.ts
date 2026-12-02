@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { sniff } from '../src/artwork.js';
 import { itemId } from '../src/library-items.js';
 import { cleanup, fakeProvider, harness, makeDir, put } from './harness.js';
 
@@ -578,5 +579,15 @@ describe('the image of an episode', () => {
     expect(
       codeOf(await apply(h, base, [{ type: 'poster', source: 'tmdb', value: '/poster.jpg' }])),
     ).toBe('image.not-editable');
+  });
+});
+
+describe('sniff', () => {
+  it('takes the whole PNG signature and a JPEG marker, not the first two bytes', () => {
+    expect(sniff(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('png');
+    expect(sniff(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0]))).toBe('jpeg');
+    expect(sniff(Uint8Array.from([0x89, 0x50, 0x00, 0x00]))).toBeUndefined();
+    expect(sniff(Uint8Array.from([0xff, 0xd8, 0x00, 0x00]))).toBeUndefined();
+    expect(sniff(Uint8Array.from([]))).toBeUndefined();
   });
 });

@@ -59,6 +59,7 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- An image is recognised by its whole PNG signature or its JPEG marker, not by its first two bytes, when you choose a collection image from TMDB or from a movie.
 - A show's files (`tvshow.nfo`, posters…) are no longer reported missing when the disk fails to answer (an I/O error, a share that went away): only a file that is not there counts as missing, and the previous result is kept until the next successful look.
 - A subtitle or NFO that is a symbolic link is no longer taken along with its video: a release is untrusted, and a
   link pointing at another file would have been copied into the library or moved in as a link. Such a file is left
