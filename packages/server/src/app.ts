@@ -193,6 +193,7 @@ const COLLECTION_RETRY_MS = 15 * 60_000;
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const logs = options.logs ?? new LogStore();
+  const trustProxy = trustProxyOf(options.env.KINOSHELF_TRUST_PROXY);
   const app = Fastify({
     logger:
       options.logger || options.logs
@@ -207,7 +208,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         : false,
     // A request is one line, at `debug` (below): two at `info` each would drown the rest.
     logController: new LogController({ disableRequestLogging: true }),
-    trustProxy: trustProxyOf(options.env.KINOSHELF_TRUST_PROXY),
+    trustProxy,
     // Fastify strips unknown fields by default; a client sending `dryRun` must hear it is not
     // supported rather than believe it was honored.
     ajv: { customOptions: { removeAdditional: false } },
@@ -225,6 +226,28 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         { component: 'http' },
         `${request.method} ${path} ${reply.statusCode} · ${Math.round(reply.elapsedTime)} ms`,
       );
+    }
+    done();
+  });
+  // Nobody is trusted to forward an address, yet one arrived: a reverse proxy is in front and
+  // `KINOSHELF_TRUST_PROXY` does not name it, so every client counts as the proxy and ten wrong
+  // keys lock everyone out, the owner included. Told once per run, not per request.
+  let forwardedWarned = false;
+  app.addHook('onRequest', (request, _reply, done) => {
+    if (
+      !forwardedWarned &&
+      trustProxy === false &&
+      request.headers['x-forwarded-for'] !== undefined
+    ) {
+      forwardedWarned = true;
+      app.log
+        .child({ component: 'auth' })
+        .warn(
+          { ip: request.ip },
+          'A request carries X-Forwarded-For but KINOSHELF_TRUST_PROXY is not set: every client is counted as the proxy (' +
+            request.ip +
+            '). Set it to the proxy’s address.',
+        );
     }
     done();
   });

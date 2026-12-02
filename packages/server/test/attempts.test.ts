@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { AttemptLimiter, MAX_FAILURES, WINDOW_MS } from '../src/attempts.js';
+import { AttemptLimiter, MAX_FAILURES, WINDOW_MS, addressKey } from '../src/attempts.js';
+import { LogStore } from '../src/logs.js';
 import { cleanup, harness } from './harness.js';
 
 afterEach(cleanup);
@@ -43,6 +44,53 @@ describe('AttemptLimiter', () => {
     limiter.succeeded('a');
     limiter.failed('a');
     expect(limiter.waitFor('a')).toBe(0);
+  });
+});
+
+describe('addressKey', () => {
+  it('keeps IPv4 as is and groups IPv6 by /64', () => {
+    expect(addressKey('10.0.0.1')).toBe('10.0.0.1');
+    expect(addressKey('::ffff:10.0.0.1')).toBe('::ffff:10.0.0.1');
+    expect(addressKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(addressKey('2001:0db8:0001:0002:1:2:3:4')).toBe('2001:db8:1:2::/64');
+    expect(addressKey('2001:db8::5')).toBe('2001:db8:0:0::/64');
+    expect(addressKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+  });
+
+  it('counts the addresses of one /64 together', () => {
+    const limiter = new AttemptLimiter();
+    for (let i = 0; i < MAX_FAILURES; i += 1) {
+      limiter.failed(`2001:db8:1:2::${i + 1}`);
+    }
+    expect(limiter.waitFor('2001:db8:1:2:ffff::9')).toBeGreaterThan(0);
+    expect(limiter.waitFor('2001:db8:1:3::1')).toBe(0);
+  });
+});
+
+describe('X-Forwarded-For without a declared proxy', () => {
+  const forwarded = (h: Awaited<ReturnType<typeof harness>>) =>
+    h.app.inject({ url: '/health', headers: { 'x-forwarded-for': '203.0.113.7' } });
+
+  const warnings = (logs: LogStore) =>
+    logs.page({ component: 'auth', level: 'warn', q: 'X-Forwarded-For', limit: 10 }).entries;
+
+  it('warns once under auth', async () => {
+    const logs = new LogStore();
+    const h = await harness({ logs });
+    await forwarded(h);
+    await forwarded(h);
+    expect(warnings(logs)).toHaveLength(1);
+  });
+
+  it('says nothing when a proxy is declared, or when no header comes', async () => {
+    const logs = new LogStore();
+    const trusting = await harness({ logs, env: { KINOSHELF_TRUST_PROXY: '127.0.0.1' } });
+    await forwarded(trusting);
+    expect(warnings(logs)).toHaveLength(0);
+
+    const plain = await harness({ logs });
+    await plain.app.inject({ url: '/health' });
+    expect(warnings(logs)).toHaveLength(0);
   });
 });
 

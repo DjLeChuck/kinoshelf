@@ -76,5 +76,5 @@ key) is the reference for parameters and responses; this is the map.
 - **First key**: `POST /api/setup/api-key` works only while no key exists and only through a local
   host name (see [Installation](0-installation.md#first-key)).
 - **Behind a proxy**, the rate limit and the origin checks read the address the proxy forwards, so
-  `KINOSHELF_TRUST_PROXY` must name it.
+  `KINOSHELF_TRUST_PROXY` must name it (see [Installation](0-installation.md#behind-a-reverse-proxy)).
 - The web is served with a strict content security policy: nothing is loaded from another origin.

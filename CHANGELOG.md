@@ -55,6 +55,9 @@ All notable changes to Kinoshelf are written here. The format follows
 - A file of an organized library that you validate by hand (choosing its work in "To validate") was taken
   for a duplicate of itself and set aside as already in the library: it stayed under "To organize" but a
   rename answered "This selection has nothing left to do". A library file is never its own duplicate now.
+- The wrong-key limit counts an IPv6 client by its /64, so rotating addresses no longer dodges it, and the log
+  warns once when a request carries `X-Forwarded-For` while `KINOSHELF_TRUST_PROXY` is not set (every client
+  then counts as the proxy). The installation guide explains both.
 
 ## [1.1.1] - 2026-11-21
 
