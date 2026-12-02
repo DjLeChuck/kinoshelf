@@ -193,7 +193,7 @@ page already filtered.
 background with a progress bar you can leave and come back to. A file moved or replaced since the
 batch is left alone, a copy or hardlink whose original is gone is kept (it is the only one left),
 the metadata files the batch wrote are removed, and the folders it created are pruned. A batch whose
-transfer is still being written cannot be undone yet: wait for it to end.
+transfer is still being written cannot be undone yet: wait for it to end. One undo runs at a time: while one runs, another batch's undo is refused.
 
 The selected line is in the address (`/history/<id>`), so you can link to it.
 

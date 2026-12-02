@@ -854,7 +854,8 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           'not undone yet can be, not only the last (a move goes back where it came from). Each ' +
           'file is checked as it is now: whatever a later batch moved on or took the place of is ' +
           'skipped and reported, never forced. `dryRun` only checks. 409 `batch.undo-in-progress` ' +
-          'while a task of this batch runs, 409 `batch.already-undone`, 409 `batch.execution-running` ' +
+          'while a task of this batch runs, 409 `batch.another-undo-running` while one of another batch ' +
+          'does, 409 `batch.already-undone`, 409 `batch.execution-running` ' +
           'while the batch is still being written.',
         params: idParams,
         body: dryRunBody,
@@ -866,6 +867,11 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       const { id } = request.params;
       if (ctx.undos.isRunning(id)) {
         throw new ApiError(409, 'batch.undo-in-progress');
+      }
+      // Two undos read the disk, then act, across awaits: on batches that touched the same file
+      // (one moved it, a later one moved it on) they would trip over each other.
+      if (ctx.undos.anyRunning()) {
+        throw new ApiError(409, 'batch.another-undo-running');
       }
       service.assertUndoable(id);
       // The executor journals each file as it finishes: undoing now would mark the later ones

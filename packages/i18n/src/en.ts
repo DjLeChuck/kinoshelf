@@ -296,6 +296,8 @@ export const en = {
   'error.batch.already-undone': 'This batch was already undone.',
   'error.batch.execution-running':
     'This batch is still being written: wait for the transfer to end before undoing it.',
+  'error.batch.another-undo-running':
+    'Another batch is being undone: wait for it to end before undoing a second one.',
   'error.batch.undo-in-progress': 'This batch is already being undone.',
   'error.fs.not-a-directory': '{path} is a file, not a folder.',
   'error.fs.not-absolute': 'A path must be absolute (it starts with /).',

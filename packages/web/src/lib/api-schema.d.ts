@@ -11055,7 +11055,7 @@ export interface paths {
         put?: never;
         /**
          * Start undoing a batch
-         * @description Starts a task and answers 202 at once (reverting a big batch on a share takes minutes): `GET /api/batches/{id}/undo` says how far it has got and gives the report. Any batch not undone yet can be, not only the last (a move goes back where it came from). Each file is checked as it is now: whatever a later batch moved on or took the place of is skipped and reported, never forced. `dryRun` only checks. 409 `batch.undo-in-progress` while a task of this batch runs, 409 `batch.already-undone`, 409 `batch.execution-running` while the batch is still being written.
+         * @description Starts a task and answers 202 at once (reverting a big batch on a share takes minutes): `GET /api/batches/{id}/undo` says how far it has got and gives the report. Any batch not undone yet can be, not only the last (a move goes back where it came from). Each file is checked as it is now: whatever a later batch moved on or took the place of is skipped and reported, never forced. `dryRun` only checks. 409 `batch.undo-in-progress` while a task of this batch runs, 409 `batch.another-undo-running` while one of another batch does, 409 `batch.already-undone`, 409 `batch.execution-running` while the batch is still being written.
          */
         post: {
             parameters: {

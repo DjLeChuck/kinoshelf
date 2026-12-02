@@ -40,6 +40,7 @@ export const API_ERROR_CODES = [
   'batch.already-undone',
   'batch.undo-in-progress',
   'batch.execution-running',
+  'batch.another-undo-running',
   'batch.not-found',
   'events.too-many',
   'execution.not-found',

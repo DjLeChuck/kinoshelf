@@ -309,6 +309,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.batch.already-undone': 'Ce lot a déjà été annulé.',
   'error.batch.execution-running':
     'Ce lot est encore en cours d’écriture : attendez la fin du transfert avant de l’annuler.',
+  'error.batch.another-undo-running':
+    'Un autre lot est en cours d’annulation : attendez la fin avant d’en annuler un second.',
   'error.batch.undo-in-progress': 'Ce lot est déjà en cours d’annulation.',
   'error.fs.not-a-directory': '{path} est un fichier, pas un dossier.',
   'error.fs.not-absolute': 'Un chemin doit être absolu (il commence par /).',
