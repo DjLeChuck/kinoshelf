@@ -57,6 +57,14 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A custom image address can no longer reach the local network through an IPv6 form that embeds an IPv4 address
+  (NAT64, 6to4, Teredo, site-local): only global IPv6 addresses are accepted, and a 6to4 one is judged by the IPv4
+  address it carries.
+- A folder path with a NUL byte, or longer than 4096 characters, and a library search over 200 characters are
+  refused as a bad request instead of failing with a server error.
+- One log line can no longer fill the log with a huge value (long fields are cut at 2000 characters), and the
+  “wrong API key” lines are limited to 20 a minute, the rest being counted in the next one, so a flood of refused
+  requests does not push everything else out of the log.
 - Dependencies with known denial-of-service advisories are updated (`fast-xml-parser`, which reads Plex's answers,
   and `@fastify/static` with its `glob`/`minimatch`), and so are the development tools' (the docs site's `vite`,
   `minimatch`, `cross-spawn`): `pnpm audit` reports nothing.

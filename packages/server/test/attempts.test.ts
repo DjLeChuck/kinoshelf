@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { AttemptLimiter, MAX_FAILURES, WINDOW_MS, addressKey } from '../src/attempts.js';
+import {
+  AttemptLimiter,
+  LOG_BUDGET,
+  MAX_FAILURES,
+  WINDOW_MS,
+  addressKey,
+} from '../src/attempts.js';
 import { LogStore } from '../src/logs.js';
 import { cleanup, harness } from './harness.js';
 
@@ -34,6 +40,16 @@ describe('AttemptLimiter', () => {
     now = WINDOW_MS;
     limiter.failed('a');
     expect(limiter.waitFor('a')).toBe(0);
+  });
+
+  it('writes at most a budget of refusals a minute, then says how many it left out', () => {
+    let now = 1_000_000;
+    const limiter = new AttemptLimiter(() => now);
+    const written = Array.from({ length: LOG_BUDGET + 30 }, () => limiter.refusalNotice());
+    expect(written.filter((notice) => notice !== undefined)).toHaveLength(LOG_BUDGET);
+    now += 60_000;
+    expect(limiter.refusalNotice()).toEqual({ suppressed: 30 });
+    expect(limiter.refusalNotice()).toEqual({ suppressed: 0 });
   });
 
   it('forgets an address once it gives the right key', () => {

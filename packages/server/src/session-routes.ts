@@ -193,7 +193,13 @@ export function registerSessionRoutes(
       }
       if (!isValidApiKey(database, request.body.apiKey)) {
         attempts.failed(request.ip);
-        request.log.warn({ ip: request.ip }, 'Refused a sign-in with a wrong API key');
+        const notice = attempts.refusalNotice();
+        if (notice) {
+          request.log.warn(
+            { ip: request.ip, ...(notice.suppressed > 0 && { suppressed: notice.suppressed }) },
+            'Refused a sign-in with a wrong API key',
+          );
+        }
         return reply.code(401).send({ error: { code: 'auth.unauthorized' } });
       }
       attempts.succeeded(request.ip);

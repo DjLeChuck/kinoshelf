@@ -230,7 +230,7 @@ nowhere: a custom profile file is to be discussed again.
   mounted folders exist). It lists sub-folders (and YAML files when asked), names only, hidden
   entries left out, symlinks shown as their target, at most 2000 entries. It is not restricted to
   configured roots, which is what is being chosen: the API key already lets its holder submit any
-  path to `POST /api/jobs`. Keep it to names; never return file contents. The Plex/Jellyfin path
+  path to `POST /api/jobs`. Keep it to names; never return file contents. Any path a client sends is a `pathString` (no NUL, 4096 at most): a NUL made `stat` throw a bare 500. The Plex/Jellyfin path
   mappings only "Path in Kinoshelf" uses it; the other side is a path on _their_ machine, typed.
 - `ParsedMedia.volume` (`Kill.Bill.Vol.2`, `Deathly.Hallows.Part.2`, movies only: guessit's `volume`
   or `part`) is compared with the installment number in a candidate's title (`Volume 2`, `Part II`,
@@ -318,6 +318,8 @@ badge before it is built.
   line to stdout (`docker logs`). A line carries a `component` (`server` by default, else named by the code that
   logs it: `http`, `scan`, `transfer`, `watcher`, `tmdb`, `notify`, `collections`, `maintenance`, `auth`; `app.log.child({ component })`) and optionally a
   `job`. A request is one `http` line at `debug` (never the reads of `/api/logs` or `/api/events`).
+- **A line is bounded** (`clampLine`, 8 KB: long fields cut at 2000 characters, still a JSON line), and the refused-key lines are
+  limited to 20 a minute (`AttemptLimiter.refusalNotice`, the next one counts what was left out).
 - **Secrets are wiped when a line is written** (`scrub`): the values the settings and the environment hold (TMDB,
   API, Plex and Jellyfin keys, webhook addresses and headers, read at each line since the settings change) and the
   shapes that carry one anyway (`api_key=`, `token=`, `X-Plex-Token=`, `Bearer …`). The list, the file and the
@@ -643,7 +645,7 @@ format follows the Kodi wiki's templates, saved pages are not in the repository)
     redirections, 15 s, 20 MB. Addresses on the local network are refused by default
     (`allowLocalImageUrls` in `config.yaml`, Settings › Processing; no variable, so no 409). The check
     is on the **resolved IP at connection time** (`lookup` of `http.request`, not `fetch`) and at every
-    redirection. `POST .../images/preview` downloads the same way, for the dialog, and keeps nothing;
+    redirection. Only global IPv6 (`2000::/3`) is public: NAT64, Teredo and site-local are refused whole, and 6to4 is judged by the IPv4 it carries (`isLocalAddress`). `POST .../images/preview` downloads the same way, for the dialog, and keeps nothing;
     it answers with the image as a `data:` address, the only foreign thing the page's policy allows.
     Every image is downloaded before any is written: one failure changes nothing.
 - **An episode's thumbnail** (`kind: episode-thumb`, `<video>-thumb.jpg` beside the video, one per version): TMDB's

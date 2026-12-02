@@ -1,6 +1,9 @@
 /** Wrong keys an address may try within the window before it is made to wait. */
 export const MAX_FAILURES = 10;
 export const WINDOW_MS = 10 * 60_000;
+/** Refusals written to the log per minute, all addresses together. */
+export const LOG_BUDGET = 20;
+const LOG_WINDOW_MS = 60_000;
 /** Addresses remembered at most: a flood of addresses forgets the oldest, never grows memory. */
 const MAX_ADDRESSES = 10_000;
 
@@ -40,6 +43,7 @@ export function addressKey(address: string): string {
  */
 export class AttemptLimiter {
   private readonly failures = new Map<string, { count: number; since: number }>();
+  private budget = { since: 0, logged: 0, suppressed: 0 };
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -73,6 +77,27 @@ export class AttemptLimiter {
       }
     }
     this.failures.set(address, { count: 1, since: now });
+  }
+
+  /**
+   * Whether a refused key may be written to the log now. A flood from many addresses would push
+   * everything useful out of the 5000 lines, so past `LOG_BUDGET` lines a minute the rest are only
+   * counted, and the next one that is written says how many were left out.
+   */
+  refusalNotice(): { suppressed: number } | undefined {
+    const now = this.now();
+    if (now - this.budget.since >= LOG_WINDOW_MS) {
+      const suppressed = this.budget.suppressed;
+      this.budget = { since: now, logged: 0, suppressed: 0 };
+      this.budget.logged = 1;
+      return { suppressed };
+    }
+    if (this.budget.logged >= LOG_BUDGET) {
+      this.budget.suppressed += 1;
+      return undefined;
+    }
+    this.budget.logged += 1;
+    return { suppressed: 0 };
   }
 
   succeeded(address: string): void {

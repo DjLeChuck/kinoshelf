@@ -713,7 +713,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           return;
         }
         attempts.failed(request.ip);
-        request.log.warn({ ip: request.ip }, 'Refused a request with a wrong API key');
+        const notice = attempts.refusalNotice();
+        if (notice) {
+          request.log.warn(
+            { ip: request.ip, ...(notice.suppressed > 0 && { suppressed: notice.suppressed }) },
+            'Refused a request with a wrong API key',
+          );
+        }
       }
       // A browser session is only honored with the cookie's own safeguards: a write must come
       // from the UI's origin.

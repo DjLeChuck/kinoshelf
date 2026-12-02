@@ -3,7 +3,7 @@ import { chmod, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReadableStreamDefaultReader } from 'node:stream/web';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LogStore, parseLine, scrub } from '../src/logs.js';
+import { clampLine, LogStore, MAX_LINE_BYTES, parseLine, scrub } from '../src/logs.js';
 import { oidcSecrets } from '../src/oidc-config.js';
 import { cleanup, harness, makeDir } from './harness.js';
 
@@ -40,6 +40,33 @@ describe('scrub', () => {
   });
 });
 
+describe('clampLine', () => {
+  const line = (fields: Record<string, unknown>): string =>
+    JSON.stringify({ time: '2026-01-01T00:00:00.000Z', level: 40, msg: 'hello', ...fields });
+
+  it('leaves a normal line alone', () => {
+    expect(clampLine(line({ ip: '1.2.3.4' }))).toBe(line({ ip: '1.2.3.4' }));
+  });
+
+  it('cuts a huge text field and stays a line the page can read', () => {
+    const clamped = clampLine(line({ cause: 'x'.repeat(100_000) }));
+    expect(clamped.length).toBeLessThan(MAX_LINE_BYTES);
+    const entry = parseLine(clamped, 1);
+    expect(entry?.message).toBe('hello');
+    expect(String(entry?.data.cause)).toMatch(/^x+…$/);
+  });
+
+  it('keeps the message of a line with many fields, or no JSON at all', () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [`k${String(i)}`, 'y'.repeat(1900)]),
+    );
+    const manyEntry = parseLine(clampLine(line(many)), 1);
+    expect(manyEntry?.message).toBe('hello');
+    expect(manyEntry?.data.truncated).toBe(true);
+    expect(clampLine('z'.repeat(50_000)).length).toBeLessThan(MAX_LINE_BYTES);
+  });
+});
+
 describe('parseLine', () => {
   it('reads pino’s levels, the component and the job, and keeps the rest as data', () => {
     const entry = parseLine(
@@ -73,6 +100,16 @@ describe('parseLine', () => {
 });
 
 describe('LogStore', () => {
+  it('keeps a line with a huge value short, and still readable', () => {
+    const echoed: string[] = [];
+    const store = new LogStore({ echo: (text) => echoed.push(text) });
+    store.write(line(INFO, 'big', { cause: 'x'.repeat(200_000) }));
+    const [entry] = store.page({ limit: 1 }).entries;
+    expect(entry?.message).toBe('big');
+    expect(String(entry?.data.cause).length).toBeLessThan(MAX_LINE_BYTES);
+    expect((echoed[0] ?? '').length).toBeLessThan(MAX_LINE_BYTES);
+  });
+
   it('pages back with `before` and says how much is left', () => {
     const store = new LogStore();
     for (let i = 1; i <= 5; i++) {

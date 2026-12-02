@@ -76,6 +76,51 @@ export interface LogPage {
   readonly fileBytes: number;
 }
 
+/** A line longer than this is shortened before it is kept: one huge value must not fill the 5000 lines' memory. */
+export const MAX_LINE_BYTES = 8 * 1024;
+/** What a single text field may keep of itself once its line is too long. */
+const MAX_FIELD_CHARS = 2000;
+
+/**
+ * Keeps a line a valid JSON line: the long text fields are cut (`…` marks it), and a line that is
+ * still too long, or no JSON at all, is replaced by its message alone. Cutting the raw text would
+ * leave something the page could not parse.
+ */
+export function clampLine(line: string): string {
+  if (line.length <= MAX_LINE_BYTES) {
+    return line;
+  }
+  let object: Record<string, unknown> | undefined;
+  try {
+    const parsed: unknown = JSON.parse(line);
+    object =
+      typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : undefined;
+  } catch {
+    object = undefined;
+  }
+  const cut = (value: unknown): unknown =>
+    typeof value === 'string' && value.length > MAX_FIELD_CHARS
+      ? `${value.slice(0, MAX_FIELD_CHARS)}…`
+      : value;
+  if (object !== undefined) {
+    const shortened = JSON.stringify(
+      Object.fromEntries(Object.entries(object).map(([key, value]) => [key, cut(value)])),
+    );
+    if (shortened.length <= MAX_LINE_BYTES) {
+      return shortened;
+    }
+  }
+  return JSON.stringify({
+    time: typeof object?.time === 'string' ? object.time : new Date().toISOString(),
+    level: object?.level ?? 40,
+    component: object?.component,
+    msg: cut(typeof object?.msg === 'string' ? object.msg : line),
+    truncated: true,
+  });
+}
+
 export interface LogStoreOptions {
   /** Where `kinoshelf.log` and its rotations live; unset keeps the lines in memory only. */
   readonly directory?: string;
@@ -193,7 +238,7 @@ export class LogStore {
 
   /** Pino's destination: one call per line, which ends with a newline. */
   write(chunk: string): void {
-    const line = scrub(chunk.replace(/\n$/, ''), this.options.secrets?.() ?? []);
+    const line = clampLine(scrub(chunk.replace(/\n$/, ''), this.options.secrets?.() ?? []));
     this.options.echo?.(line);
     if (this.keep(line)) {
       this.append(`${line}\n`);
