@@ -539,9 +539,17 @@ export const MAX_SELECTION = 5000;
 /** Where a notification goes: plain web addresses only, never `file:`, `ftp:` or the like. */
 const httpUrl = { type: 'string', format: 'uri', pattern: '^https?://' } as const;
 
+/** Past this a page is no longer asked for: a library holds tens of thousands of files, not millions. */
+export const MAX_OFFSET = 100_000;
+/**
+ * The history reads every line it skips (the journal's batches and all the jobs are merged and
+ * sorted in memory), so its reach is shorter: filters (`type`, `status`, a period) get to older ones.
+ */
+export const MAX_HISTORY_OFFSET = 10_000;
+
 export const paging = {
   limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
-  offset: { type: 'integer', minimum: 0, default: 0 },
+  offset: { type: 'integer', minimum: 0, maximum: MAX_OFFSET, default: 0 },
 } as const;
 
 /** A page of a list, as a route's handler reads it: validation fills in the defaults above. */

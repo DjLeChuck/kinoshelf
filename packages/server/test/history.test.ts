@@ -1,4 +1,5 @@
 import { ExecutionStore } from '../src/executions.js';
+import { MAX_HISTORY_OFFSET } from '../src/schemas.js';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteJournal } from '@kinoshelf/core';
@@ -65,6 +66,19 @@ const view = async (h: Harness, query = ''): Promise<{ total: number; items: Lin
 const list = async (h: Harness, query = ''): Promise<Line[]> => (await view(h, query)).items;
 
 describe('GET /api/history', () => {
+  it('refuses an offset that would read the whole journal', async () => {
+    const h = await harness();
+    expect(
+      (await h.request('GET', `/api/history?offset=${String(MAX_HISTORY_OFFSET)}`)).statusCode,
+    ).toBe(200);
+    for (const offset of [MAX_HISTORY_OFFSET + 1, 1_000_000_000]) {
+      expect((await h.request('GET', `/api/history?offset=${String(offset)}`)).statusCode).toBe(
+        400,
+      );
+    }
+    expect((await h.request('GET', `/api/history?offset=-1`)).statusCode).toBe(400);
+  });
+
   it('is empty before anything ran', async () => {
     const h = await harness();
     expect(await list(h)).toEqual([]);

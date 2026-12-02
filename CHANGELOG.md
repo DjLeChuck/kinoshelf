@@ -52,6 +52,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A list can no longer be asked for a page a billion lines deep: `offset` is capped (100 000, and 10 000 for the
+  History, which reads every line it skips), so one request cannot make the server read the whole journal.
 - Starting a single sign-on can no longer be used to flood the server: one address keeps at most 5 attempts in
   flight, so it cannot push out yours, and an identity provider that does not answer is not asked again for 5 seconds.
 - The sign-in page no longer tells a stranger why a single sign-on attempt failed (not set up, account not linked,

@@ -25,6 +25,7 @@ import {
   jobSchema,
   matchBodySchema,
   notificationTestSchema,
+  MAX_HISTORY_OFFSET,
   paging,
   previewSchema,
   sizeSchema,
@@ -793,6 +794,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           type: 'object',
           properties: {
             ...paging,
+            offset: { ...paging.offset, maximum: MAX_HISTORY_OFFSET },
             type: { type: 'string', enum: [...BATCH_TYPES, 'analysis'] },
             status: {
               type: 'string',
