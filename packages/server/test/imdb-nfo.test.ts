@@ -117,6 +117,21 @@ describe('POST /api/libraries/:id/imdb-nfo', () => {
   });
 });
 
+describe('POST /api/libraries/:id/imdb-nfo while something else runs', () => {
+  it('is refused during a scan, like the task over every library', async () => {
+    const { h, nfo, download, add } = await organized();
+    download();
+    const scan = await h.request('POST', '/api/libraries/films/scan');
+    expect(scan.statusCode).toBe(202);
+    const refused = await add();
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: { code: 'maintenance.imdb-nfo-busy' } });
+    await h.app.jobs.idle();
+    expect((await add()).statusCode).toBe(200);
+    expect(await readFile(nfo, 'utf8')).toContain('name="imdb"');
+  });
+});
+
 describe('POST /api/maintenance/imdb-nfo', () => {
   it('runs over every library as a task and reports what it did', async () => {
     const { h, nfo, download } = await organized();

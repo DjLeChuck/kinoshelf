@@ -138,6 +138,8 @@ export interface LibraryContext {
   ) => Promise<MovieDetails | SeriesDetails | null>;
   readonly events: EventBus;
   readonly runner: JobRunner;
+  /** A scan, a transfer, an undo or a tidy-up runs: what rewrites files of the library must wait. */
+  readonly busy: () => boolean;
   readonly progress: ProgressTracker;
   /** Shapes a job like `GET /api/jobs/{id}`. */
   readonly presentJob: (job: ReturnType<JobStore['create']>) => unknown;
@@ -1216,7 +1218,8 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           'the batch undoable from the history. An NFO that already has the rating (`already`) or ' +
           'whose work the downloaded file does not know (`noRating`) is left alone. ' +
           '409 `imdb.not-enabled` / `imdb.not-downloaded` while the setting is off or the file ' +
-          'is not there yet.',
+          'is not there yet, and 409 `maintenance.imdb-nfo-busy` while a scan, a transfer, a tidy-up ' +
+          'or an undo runs.',
         params: idParams,
         body: {
           type: 'object',
@@ -1247,6 +1250,9 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       const library = find(store.config, request.params.id);
       if (library.type === undefined) {
         throw new ApiError(409, 'library.not-typed');
+      }
+      if (ctx.busy()) {
+        throw new ApiError(409, 'maintenance.imdb-nfo-busy');
       }
       const { tmdbId } = request.body;
       if (!ctx.imdbNfo.works(library).includes(tmdbId)) {

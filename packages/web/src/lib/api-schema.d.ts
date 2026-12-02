@@ -4374,7 +4374,7 @@ export interface paths {
         put?: never;
         /**
          * Add IMDb’s rating to the NFO of one movie or show
-         * @description Adds IMDb’s rating to the NFO of the work, in the file as it is (the IMDb id is the one the NFO names, TMDB is not asked), on the same terms as a collection change: only an NFO Kinoshelf wrote and nobody edited since (`kept` otherwise), the old one set aside, the batch undoable from the history. An NFO that already has the rating (`already`) or whose work the downloaded file does not know (`noRating`) is left alone. 409 `imdb.not-enabled` / `imdb.not-downloaded` while the setting is off or the file is not there yet.
+         * @description Adds IMDb’s rating to the NFO of the work, in the file as it is (the IMDb id is the one the NFO names, TMDB is not asked), on the same terms as a collection change: only an NFO Kinoshelf wrote and nobody edited since (`kept` otherwise), the old one set aside, the batch undoable from the history. An NFO that already has the rating (`already`) or whose work the downloaded file does not know (`noRating`) is left alone. 409 `imdb.not-enabled` / `imdb.not-downloaded` while the setting is off or the file is not there yet, and 409 `maintenance.imdb-nfo-busy` while a scan, a transfer, a tidy-up or an undo runs.
          */
         post: {
             parameters: {

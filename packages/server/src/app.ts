@@ -848,6 +848,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       sends: collectionSends,
       events,
     });
+    const tidyTasks = new Map<string, TidyTask>();
     registerLibraryRoutes(api, {
       config: configStore,
       configDir: options.configDir,
@@ -874,6 +875,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       details: (kind, id) => service.details(kind, id),
       events,
       runner,
+      busy: () =>
+        runner.busy ||
+        undos.anyRunning() ||
+        [...tidyTasks.values()].some(({ status }) => status === 'running'),
       presentJob: jobPresenter({ jobs, entries, executions, progress }),
       progress,
     });
@@ -905,7 +910,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       report,
     });
     registerTmdbRoutes(api, tmdbUsage);
-    const tidyTasks = new Map<string, TidyTask>();
     const databaseTasks = new DatabaseTasks({
       log: noted('maintenance'),
       database: options.database,

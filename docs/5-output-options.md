@@ -148,7 +148,8 @@ the rating. To add it to the others:
 
 The rating is inserted in the file as it is, with no request to TMDB, and **only if Kinoshelf wrote the
 NFO and nobody edited it since**: one from another tool, or changed by hand, is left alone and counted.
-The old file is set aside in `<config>/replaced/` and the batch can be undone from the History.
+The old file is set aside in `<config>/replaced/` and the batch can be undone from the History. Like the
+task over every library, it waits while a scan, a transfer, a tidy-up or an undo runs.
 
 A `.nfo` already beside a video (another tool's, edited by hand) is never deleted nor overwritten: when
 Kinoshelf writes its own, the other one stays where it is, and `kinoshelf tidy` reports it. Subtitles
