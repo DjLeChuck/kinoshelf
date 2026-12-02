@@ -286,9 +286,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   imdbRatings.onChange = () => {
     progress.announce();
   };
-  const undos = new UndoTasks(() => {
-    progress.announce();
-  });
+  const undos = new UndoTasks(
+    () => {
+      progress.announce();
+    },
+    (error) => {
+      app.log.error({ error: String(error) }, 'Telling that an undo ended failed');
+    },
+  );
   const collectionSends = new SendTasks(() => {
     progress.announce();
   });

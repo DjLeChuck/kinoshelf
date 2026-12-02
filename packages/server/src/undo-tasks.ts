@@ -31,6 +31,8 @@ export class UndoTasks {
   constructor(
     /** Tells the clients something moved (the `progress` topic, with no payload). */
     private readonly announce: () => void,
+    /** What went wrong in `ended`, once the files were reverted: nothing to undo, only to say. */
+    private readonly onEndedError: (error: unknown) => void = () => undefined,
   ) {}
 
   of(batchId: string): UndoTask | undefined {
@@ -88,7 +90,13 @@ export class UndoTasks {
       .finally(() => {
         task.current = null;
         this.announce();
-        ended(task);
+        // The files are reverted by now: a failing listener must not become an unhandled
+        // rejection, which ends the process.
+        try {
+          ended(task);
+        } catch (error) {
+          this.onEndedError(error);
+        }
       });
     return task;
   }

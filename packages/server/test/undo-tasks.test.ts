@@ -84,4 +84,20 @@ describe('UndoTasks', () => {
     expect(tasks.of('b0')).toBeUndefined();
     expect(tasks.of('b24')).toBeDefined();
   });
+
+  it('keeps going when the listener of the end throws, and says so', async () => {
+    const onEndedError = vi.fn();
+    const tasks = new UndoTasks(vi.fn(), onEndedError);
+    const task = tasks.start(
+      'b',
+      false,
+      () => Promise.resolve(report('b')),
+      () => {
+        throw new Error('listener broke');
+      },
+    );
+    await settle();
+    expect(task.status).toBe('done');
+    expect(onEndedError).toHaveBeenCalledOnce();
+  });
 });

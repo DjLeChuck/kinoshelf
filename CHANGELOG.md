@@ -59,6 +59,7 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A failure when an undo ends can no longer end the server.
 - Adding IMDb's rating to one movie's NFO waits for a running scan, transfer, undo or tidy-up, like the task over every library.
 - A connection cut while the IMDb ratings download no longer ends the server or leaves the task stuck; the download and the unpacked file are bounded, and no redirection is followed.
 - Undoing a batch whose transfer is still being written is refused (409), instead of marking the files written afterwards as undone without reverting them.
