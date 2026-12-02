@@ -164,7 +164,7 @@ describe('signing in through the provider', () => {
     for (let i = 0; i < 10; i++) {
       const callback = await h.followToCallback(await h.start('purpose=signin'));
       expect(callback.statusCode).toBe(303);
-      expect(callback.headers.location).toBe('/?signin-error=auth.oidc-not-linked');
+      expect(callback.headers.location).toBe('/?signin-error=auth.oidc-failed');
       expect(cookieValue(callback, 'kinoshelf_session')).toBe('');
     }
     const key = await h.app.inject({
@@ -259,18 +259,43 @@ describe('signing in through the provider', () => {
     });
   });
 
+  it('keeps the cause of an unreachable provider to the log, out of the address', async () => {
+    const down = 'http://127.0.0.1:1';
+    const logs = new LogStore();
+    const h = await harness({
+      logs,
+      config: {
+        libraries: [...librariesAt(await makeDir())],
+        oidc: { issuer: down, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET },
+      },
+    });
+    linkIdentity(h.database, 1, {
+      issuer: down,
+      claim: CLAIM,
+      value: 'vincent',
+      subject: 'user-1',
+    });
+    const started = await h.app.inject({
+      method: 'GET',
+      url: '/api/auth/oidc/start?purpose=signin',
+      headers: { host: HOST },
+    });
+    expect(started.headers.location).toBe('/?signin-error=auth.oidc-failed');
+    expect(JSON.stringify(logs.page({ limit: 200 }).entries)).toContain('auth.oidc-unreachable');
+  });
+
   it('refuses a user nobody linked before even going to the provider', async () => {
     const h = await setup({}, { linked: null });
     const started = await h.start('purpose=signin');
     expect(started.statusCode).toBe(303);
-    expect(started.headers.location).toBe('/?signin-error=auth.oidc-not-linked');
+    expect(started.headers.location).toBe('/?signin-error=auth.oidc-failed');
     expect(h.provider.received).toHaveLength(0);
   });
 
-  it('says so when nothing is configured', async () => {
+  it('answers like any other failure when nothing is configured', async () => {
     const h = await setup({}, { configured: false });
     const started = await h.start('purpose=signin');
-    expect(started.headers.location).toBe('/?signin-error=auth.oidc-not-configured');
+    expect(started.headers.location).toBe('/?signin-error=auth.oidc-failed');
   });
 
   it('brings back what the provider refused with', async () => {
@@ -418,7 +443,7 @@ describe('unlinking', () => {
     expect((await h.request('DELETE', '/api/auth/oidc/identity')).statusCode).toBe(204);
     expect(identityOf(h.database, 1)).toBeUndefined();
     const started = await h.start('purpose=signin');
-    expect(started.headers.location).toBe('/?signin-error=auth.oidc-not-linked');
+    expect(started.headers.location).toBe('/?signin-error=auth.oidc-failed');
   });
 
   it('ends the sessions the provider opened', async () => {

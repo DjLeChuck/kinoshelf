@@ -52,6 +52,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- The sign-in page no longer tells a stranger why a single sign-on attempt failed (not set up, account not linked,
+  provider unreachable and its error text): the answer is the same for all of them and the cause is in the log.
 - Behind a proxy that ends TLS and `KINOSHELF_PUBLIC_URL` set (no `KINOSHELF_TRUST_PROXY`), the session cookie from the
   API-key sign-in was not `Secure` while the OIDC cookies were. Every cookie now follows the same rule.
 - A file of an organized library that you validate by hand (choosing its work in "To validate") was taken

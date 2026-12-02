@@ -63,6 +63,25 @@ const cookieOf = (value: string, maxAge: number, secure: boolean): string =>
     ...(secure ? ['Secure'] : []),
   ].join('; ');
 
+/**
+ * The codes a sign-in that nobody is signed in for may show. `start` is public: telling "not set up"
+ * from "not linked" from "provider unreachable" (and its error text, addresses of the local network
+ * included) would let anyone probe the installation. The rest is one answer; the cause is in the log.
+ */
+const PUBLIC_SIGNIN_CODES = new Set([
+  'auth.too-many-attempts',
+  'auth.oidc-expired',
+  'auth.oidc-host-not-allowed',
+  'auth.oidc-provider-error',
+  'auth.oidc-subject-changed',
+]);
+
+function shownError(purpose: OidcPurpose, error: OidcError): OidcError {
+  return purpose === 'link' || PUBLIC_SIGNIN_CODES.has(error.code)
+    ? error
+    : new OidcError('auth.oidc-failed');
+}
+
 /** What a refused sign-in or link shows: the page it started from, and the code to translate. */
 function failureUrl(
   purpose: OidcPurpose,
@@ -183,10 +202,11 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
         target = await settle();
       } catch (error) {
         const refusal = asOidcError(error);
-        if (refusal.detail !== undefined) {
-          ctx.log.warn({ code: refusal.code, cause: refusal.detail }, 'OIDC sign-in not started');
-        }
-        target = { url: failureUrl(purpose, refusal), status: 303 };
+        ctx.log.warn(
+          { code: refusal.code, params: refusal.params, cause: refusal.detail },
+          'OIDC sign-in not started',
+        );
+        target = { url: failureUrl(purpose, shownError(purpose, refusal)), status: 303 };
       }
       return redirect(reply, target.url, target.status);
     },
@@ -280,12 +300,13 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
         if (purpose === 'signin') {
           ctx.attempts.failed(request.ip);
         }
-        if (refusal.detail !== undefined) {
-          // The cause, for the owner reading the log: a clock that is out of step looks like an
-          // expired token here. Never the code, nor a token.
-          ctx.log.warn({ code: refusal.code, cause: refusal.detail }, 'OIDC sign-in refused');
-        }
-        url = failureUrl(purpose, refusal);
+        // The cause, for the owner reading the log: a clock that is out of step looks like an
+        // expired token here. Never the code, nor a token.
+        ctx.log.warn(
+          { code: refusal.code, params: refusal.params, cause: refusal.detail },
+          'OIDC sign-in refused',
+        );
+        url = failureUrl(purpose, shownError(purpose, refusal));
       }
       return finish(url);
     },

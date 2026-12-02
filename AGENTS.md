@@ -416,6 +416,10 @@ and works everywhere; **only the one identity linked to the owner's account open
   `?signin-error=<code>` (or `?sso-error=` for a link) and `…-detail`, translated by the web from a **list of known codes**
   (`ssoErrorOf`: an address is anyone's to write). They are public and outside `sameOrigin`; the `state` is the protection.
   `return` is a path of this server only (`safeReturn`), or `/`: anything else is an open redirect.
+  **A sign-in nobody is signed in for says little** (`PUBLIC_SIGNIN_CODES`, `shownError`): `start` is public, so "not set up",
+  "not linked", "provider unreachable" (with the error text, which names internal addresses) and a missing claim all answer
+  `auth.oidc-failed`; only the attempt limit, an expired transaction, a refused host, the provider's own `error` and a changed
+  `sub` keep their code. The cause (code, params, detail) goes to the `auth` log. A link, made from a session, keeps every code.
 - **The block is all file or all environment** (`oidcSettings`): `KINOSHELF_OIDC_ISSUER` set means every field comes from
   `KINOSHELF_OIDC_*`, read-only in the Settings, 409 `settings.oidc-from-env`. An incomplete block (no secret) is not
   usable. `KINOSHELF_PUBLIC_URL` (`http(s)://host[:port]`, checked at start) gives the address the redirect URI and the
