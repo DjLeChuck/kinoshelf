@@ -15,7 +15,7 @@ VERSION ?= 1.0.0-dev
 .DEFAULT_GOAL := help
 
 .PHONY: help hooks install build build-web dev-server dev-web typecheck lint format format-check test test-corpus \
-        docs-dev docs-build docs-preview test-e2e test-live corpus-report corpus-record check docker-build ffprobe sea sea-run test-sea sea-archive smoke-sea players-up players-down players-seed seed-duplicates seed-samples players-kodi22-up players-kodi22-down flake-check clean
+        docs-dev docs-build docs-preview docs-i18n test-e2e test-live corpus-report corpus-record check docker-build ffprobe sea sea-run test-sea sea-archive smoke-sea players-up players-down players-seed seed-duplicates seed-samples players-kodi22-up players-kodi22-down flake-check clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -58,6 +58,9 @@ docs-dev: ## Serve the documentation site with live reload (VitePress, http://lo
 
 docs-build: ## Build the documentation site into docs/.vitepress/dist (a broken link fails)
 	DOCS_BASE=/ $(PNPM) docs:build
+
+docs-i18n: ## List the French pages to translate or update (docs/fr follows docs/)
+	$(PNPM) docs:i18n stale
 
 docs-preview: docs-build ## Build the documentation site and serve it as published (http://localhost:4173)
 	$(PNPM) docs:preview

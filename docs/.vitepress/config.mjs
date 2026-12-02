@@ -20,6 +20,44 @@ const PAGES = {
   '10-single-sign-on.md': 'single-sign-on.md',
 };
 
+// The English pages are the source and live at the root of `docs/`; the French edition mirrors them under
+// `docs/fr/` (same file names) and is served under `/fr/`. A page is translated from the English one: see
+// "Translations" in `docs/9-development.md`.
+const rewrites = Object.fromEntries([
+  ...Object.entries(PAGES),
+  ...Object.entries(PAGES).map(([from, to]) => [`fr/${from}`, `fr/${to}`]),
+]);
+
+/** The sidebar of one language: `prefix` is `''` for English and `/fr` for French, `t` its titles. */
+const sidebarOf = (prefix, t) => [
+  {
+    text: t.start,
+    items: [
+      { text: t.installation, link: `${prefix}/installation` },
+      { text: t.webUi, link: `${prefix}/web-ui` },
+    ],
+  },
+  {
+    text: t.using,
+    items: [
+      { text: t.libraries, link: `${prefix}/libraries` },
+      { text: t.system, link: `${prefix}/system` },
+      { text: t.downloads, link: `${prefix}/getting-downloads-in` },
+      { text: t.sso, link: `${prefix}/single-sign-on` },
+    ],
+  },
+  {
+    text: t.reference,
+    items: [
+      { text: t.output, link: `${prefix}/output-options` },
+      { text: t.configuration, link: `${prefix}/configuration` },
+      { text: t.cli, link: `${prefix}/cli` },
+      { text: t.api, link: `${prefix}/api` },
+    ],
+  },
+  { text: t.contributing, items: [{ text: t.development, link: `${prefix}/development` }] },
+];
+
 export default defineConfig({
   title: 'Kinoshelf',
   description:
@@ -28,7 +66,7 @@ export default defineConfig({
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,
   lastUpdated: true,
-  rewrites: PAGES,
+  rewrites,
   // `README.md` is the note GitHub shows when browsing the folder, not a page of the site.
   srcExclude: ['README.md'],
   // A broken link fails the build, which is the point of building it in CI. Only the addresses of
@@ -38,43 +76,108 @@ export default defineConfig({
   themeConfig: {
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'Kinoshelf' },
     siteTitle: false,
-    search: { provider: 'local' },
+    search: {
+      provider: 'local',
+      options: {
+        locales: {
+          fr: {
+            translations: {
+              button: { buttonText: 'Rechercher', buttonAriaLabel: 'Rechercher' },
+              modal: {
+                displayDetails: 'Afficher le détail',
+                resetButtonTitle: 'Effacer la recherche',
+                backButtonTitle: 'Fermer la recherche',
+                noResultsText: 'Aucun résultat pour',
+                footer: {
+                  selectText: 'sélectionner',
+                  selectKeyAriaLabel: 'entrée',
+                  navigateText: 'naviguer',
+                  navigateUpKeyAriaLabel: 'flèche haut',
+                  navigateDownKeyAriaLabel: 'flèche bas',
+                  closeText: 'fermer',
+                  closeKeyAriaLabel: 'échap',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     nav: [
       { text: 'Get started', link: '/installation' },
       { text: 'Reference', link: '/configuration' },
     ],
-    sidebar: [
-      {
-        text: 'Get started',
-        items: [
-          { text: 'Installation', link: '/installation' },
-          { text: 'Concepts and web UI', link: '/web-ui' },
-        ],
-      },
-      {
-        text: 'Using Kinoshelf',
-        items: [
-          { text: 'Libraries', link: '/libraries' },
-          { text: 'System', link: '/system' },
-          { text: 'Getting downloads in', link: '/getting-downloads-in' },
-          { text: 'Single sign-on (OIDC)', link: '/single-sign-on' },
-        ],
-      },
-      {
-        text: 'Reference',
-        items: [
-          { text: 'Output options', link: '/output-options' },
-          { text: 'Configuration', link: '/configuration' },
-          { text: 'Command line', link: '/cli' },
-          { text: 'REST API', link: '/api' },
-        ],
-      },
-      { text: 'Contributing', items: [{ text: 'Development', link: '/development' }] },
-    ],
+    sidebar: sidebarOf('', {
+      start: 'Get started',
+      installation: 'Installation',
+      webUi: 'Concepts and web UI',
+      using: 'Using Kinoshelf',
+      libraries: 'Libraries',
+      system: 'System',
+      downloads: 'Getting downloads in',
+      sso: 'Single sign-on (OIDC)',
+      reference: 'Reference',
+      output: 'Output options',
+      configuration: 'Configuration',
+      cli: 'Command line',
+      api: 'REST API',
+      contributing: 'Contributing',
+      development: 'Development',
+    }),
     socialLinks: [{ icon: 'github', link: REPOSITORY }],
     editLink: { pattern: `${REPOSITORY}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
     footer: {
       message: 'Released under the MIT license. Not endorsed or certified by TMDB.',
+    },
+  },
+  locales: {
+    root: { label: 'English', lang: 'en-US' },
+    fr: {
+      label: 'Français',
+      lang: 'fr-FR',
+      link: '/fr/',
+      description:
+        'Identifie les fichiers vidéo déjà présents sur votre disque, les renomme pour Plex ou Jellyfin et écrit leurs métadonnées.',
+      themeConfig: {
+        nav: [
+          { text: 'Démarrer', link: '/fr/installation' },
+          { text: 'Référence', link: '/fr/configuration' },
+        ],
+        sidebar: sidebarOf('/fr', {
+          start: 'Démarrer',
+          installation: 'Installation',
+          webUi: 'Concepts et interface web',
+          using: 'Utiliser Kinoshelf',
+          libraries: 'Bibliothèques',
+          system: 'Système',
+          downloads: 'Faire entrer les téléchargements',
+          sso: 'Authentification unique (OIDC)',
+          reference: 'Référence',
+          output: 'Options de sortie',
+          configuration: 'Configuration',
+          cli: 'Ligne de commande',
+          api: 'API REST',
+          contributing: 'Contribuer',
+          development: 'Développement',
+        }),
+        editLink: {
+          pattern: `${REPOSITORY}/edit/main/docs/:path`,
+          text: 'Modifier cette page sur GitHub',
+        },
+        footer: {
+          message: 'Publié sous licence MIT. Ni approuvé ni certifié par TMDB.',
+        },
+        outline: { label: 'Sur cette page' },
+        docFooter: { prev: 'Page précédente', next: 'Page suivante' },
+        lastUpdated: { text: 'Dernière mise à jour' },
+        returnToTopLabel: 'Retour en haut',
+        sidebarMenuLabel: 'Menu',
+        darkModeSwitchLabel: 'Apparence',
+        lightModeSwitchTitle: 'Passer au thème clair',
+        darkModeSwitchTitle: 'Passer au thème sombre',
+        langMenuLabel: 'Changer de langue',
+        skipToContentLabel: 'Aller au contenu',
+      },
     },
   },
 });

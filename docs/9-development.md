@@ -75,7 +75,7 @@ libraries in Jellyfin and Plex.
 
 - `make players-seed` fills `.work/media/arrivals` with two-second clips named like real releases
   (movies, two qualities of one, a bilingual title, series, one in two qualities, a few the matcher
-  cannot tell, one nobody can identify). Add that folder as an downloads folder pointing at the two
+  cannot tell, one nobody can identify). Add that folder as a downloads folder pointing at the two
   libraries; it shares their filesystem, so a hardlink works. Running it again only adds what is
   missing.
 - `make seed-duplicates` builds `.work/seed-duplicates` (two libraries already holding a few works, a
@@ -131,6 +131,27 @@ Rules that keep both renderings working:
   ![Alt](images/name.png#gh-dark-mode-only)
   ![Alt](images/name-light.png#gh-light-mode-only)
   ```
+
+### Translations
+
+The documentation exists in English (the source, in `docs/`) and in French (`docs/fr/`, served under
+`/fr/`, with a language menu on every page). A French page has the same file name as the English one and
+the same structure: the same headings in the same order, tables, code blocks and images. It is written by
+hand, never generated, and follows these rules:
+
+- Code, commands, options, configuration keys, environment variables and URLs stay as they are; the
+  names of the buttons, tabs and menus are the French ones of the interface (`packages/i18n/src/fr.ts`),
+  never a translation of the English label.
+- The tone is that of the interface: _vous_, never _tu_, and the typographic apostrophe (`’`).
+- Links point to the French page (`0-installation.md` stays `0-installation.md` inside `docs/fr/`), and an
+  `#anchor` is the one of the French heading.
+- A screenshot is the French one, `images/fr/name.png` (the shots are taken once per language).
+
+`docs/fr/.translation.json` records, per page, the English text that was translated. After changing an
+English page, `make docs-i18n` lists the French pages to update; `git diff <commit>..HEAD -- docs/<page>`
+shows what changed, so only that part is translated again. Once the English page is committed and its
+French page up to date, `node scripts/docs-i18n.mjs record <page>.md` records it. An outdated French page
+never blocks a build: the `Docs` workflow only says so.
 
 Keep the pages in step with the code: a user-visible feature, setting, environment variable, command or
 route is documented in the same change, and the French and English catalogs get the same keys.

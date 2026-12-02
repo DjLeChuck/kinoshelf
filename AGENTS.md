@@ -31,6 +31,8 @@ Backlog, not built: reading completion from a download client's own API (see "Ge
 
 - **Everything is in English**: code, comments, identifiers, commit messages, PR titles, docs,
   README.
+  The one exception is `docs/fr/`, the French edition of `docs/`: a translation, English staying the source
+  (`scripts/docs-i18n.mjs` tells which pages are to translate again; see "Translations" in `docs/9-development.md`).
 - **Conventional Commits** for every commit (`feat(core): …`, `fix(cli): …`, `chore: …`,
   `test(core): …`, `docs: …`). Scope = package name without the `@kinoshelf/` prefix. Imperative
   mood, subject under 72 characters. Never commit unless asked.

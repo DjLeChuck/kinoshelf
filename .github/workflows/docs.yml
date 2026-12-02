@@ -30,6 +30,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # An outdated or missing French page is said, never a reason not to publish the English ones.
+      - run: node scripts/docs-i18n.mjs stale --ci
       # A broken link fails the build.
       - run: pnpm docs:build
         env:
