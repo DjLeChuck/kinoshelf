@@ -296,9 +296,27 @@ export class CollectionScreen {
     type: CollectionImageType,
     choice: ChoiceInput,
   ): Promise<void> {
+    await this.store(library, key, type, choice, false);
+  }
+
+  /**
+   * `onlyIfNone`: the image is fetched first, which takes a while, so what the owner chose in the
+   * meantime is looked at again right before writing, and wins. Answers whether it wrote.
+   */
+  private async store(
+    library: LibraryConfig,
+    key: string,
+    type: CollectionImageType,
+    choice: ChoiceInput,
+    onlyIfNone: boolean,
+  ): Promise<boolean> {
     const collection = this.find(library, key);
     const { image, source } = await this.fetch(library, collection, type, choice);
+    if (onlyIfNone && this.deps.images.get(library.id, key, type) !== undefined) {
+      return false;
+    }
     await this.deps.images.choose(library.id, key, type, image, source);
+    return true;
   }
 
   private async fetch(
@@ -451,8 +469,12 @@ export class CollectionScreen {
           continue;
         }
         try {
-          await this.choose(library, collection.key, type, { source: 'tmdb', value: path });
-          chosen += 1;
+          // A choice the owner makes while this runs is theirs, not to be replaced by TMDB's.
+          if (
+            await this.store(library, collection.key, type, { source: 'tmdb', value: path }, true)
+          ) {
+            chosen += 1;
+          }
         } catch (error) {
           this.deps.log.warn(
             `${collection.name}: TMDB's ${type} could not be chosen (${error instanceof Error ? error.message : String(error)})`,

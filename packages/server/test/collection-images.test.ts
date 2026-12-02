@@ -307,7 +307,10 @@ async function screen(options: { plexKnows?: boolean } = {}) {
   /** What Plex answers the next uploads, one each; 200 once the list is empty. */
   const plexUploads: number[] = [];
   /** What TMDB’s image server serves: another picture makes another hash. */
-  const served = { bytes: JPEG };
+  const served: { bytes: Uint8Array; during: (() => Promise<void>) | undefined } = {
+    bytes: JPEG,
+    during: undefined,
+  };
   const plex = await fakeServer((r: Received) => {
     if (r.url === '/library/sections') {
       return { body: SECTIONS_XML };
@@ -330,7 +333,10 @@ async function screen(options: { plexKnows?: boolean } = {}) {
   const h = await harness({
     createProvider: () => saga,
     configDir,
-    fetchImage: () => Promise.resolve(served.bytes),
+    fetchImage: async () => {
+      await served.during?.();
+      return served.bytes;
+    },
     config: {
       libraries: [
         {
@@ -446,6 +452,31 @@ describe('the Collections screen', () => {
     expect(one.status).toBe('pending');
     expect(plex.received).toEqual([]);
     expect(jellyfin.received).toEqual([]);
+  });
+
+  it('does not replace an image the owner chose while TMDB’s were being adopted', async () => {
+    const { h, settled, choose, collection, served } = await screen();
+    const OWNERS = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 5, 5, 5, 5]);
+    // Adopting is fetching the image: the owner picks theirs in that very moment.
+    served.during = async () => {
+      served.during = undefined;
+      served.bytes = OWNERS;
+      expect((await choose('poster')).statusCode).toBe(204);
+      served.bytes = JPEG;
+    };
+    expect(
+      (await h.request('POST', '/api/libraries/films/collections/adopt-tmdb', {})).statusCode,
+    ).toBe(202);
+    const task = await settled();
+    expect(task.outcomes).toEqual([
+      { key: KEY, name: 'Dune - Saga', sent: 0, missing: 0, chosen: 0, failures: [] },
+    ]);
+    expect((await collection()).images.poster).not.toBeNull();
+    const file = await h.request(
+      'GET',
+      `/api/libraries/films/collections/${encodeURIComponent(KEY)}/images/poster/file`,
+    );
+    expect(new Uint8Array(file.rawPayload)).toEqual(OWNERS);
   });
 
   it('keeps a chosen image in Kinoshelf’s data and marks the servers `pending`, sending nothing', async () => {
