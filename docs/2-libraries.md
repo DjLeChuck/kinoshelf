@@ -81,7 +81,9 @@ A movie library lists movies; a series library reads as a **tree**: show, season
   confirm. **Organize** renames and moves the files to organize, **Complete** writes the missing NFO and
   images, and **Add the version to the name** adds the picture size to a file already in its folder.
   A button stays grey when nothing in the selection can use it. Hover a button, or focus it with the
-  keyboard, to read what it does (a long press on a phone); Escape closes the tip.
+  keyboard, to read what it does; Escape closes the tip. On a phone or a tablet, a small **?** sits on the
+  corner of the main buttons: tap it to read the tip, tap it again or tap elsewhere to close it (a long
+  press on the button works too).
   When a filter lists more than the page loaded, **Select all N, even those not shown** takes every
   one under the filter.
 - Long lists load by themselves as you scroll to the end; a series library lists a release to validate
