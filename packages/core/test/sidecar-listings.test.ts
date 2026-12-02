@@ -1,3 +1,4 @@
+import { symlink } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findSidecars } from '../src/planning/sidecars.js';
@@ -127,5 +128,35 @@ describe('findSidecars in a Subs folder', () => {
     await put(join(root, 'Dune.2021.fr.srt'));
     await put(join(root, 'Subs', 'French.srt'));
     expect(await suffixesOf(video)).toEqual([['Dune.2021.fr.srt', '.fr.srt']]);
+  });
+});
+
+describe('findSidecars and symbolic links', () => {
+  it('never takes a link for a sidecar, beside the video or in a Subs folder', async () => {
+    const root = await makeDir();
+    const outside = await put(join(await makeDir(), 'secret.txt'), 'private');
+    const video = await put(join(root, 'Movie.2020.mkv'));
+    await put(join(root, 'Movie.2020.de.srt'));
+    await symlink(outside, join(root, 'Movie.2020.en.srt'));
+    await symlink(outside, join(root, 'Movie.2020.nfo'));
+    await put(join(root, 'Subs', '2_French.srt'));
+    await symlink(outside, join(root, 'Subs', '3_English.srt'));
+
+    const found = await findSidecars(video);
+
+    expect(found.map(({ path }) => basename(path)).sort()).toEqual([
+      '2_French.srt',
+      'Movie.2020.de.srt',
+    ]);
+  });
+
+  it('does not read a Subs folder that is itself a link', async () => {
+    const root = await makeDir();
+    const elsewhere = await makeDir();
+    await put(join(elsewhere, '2_French.srt'));
+    const video = await put(join(root, 'Movie.2020.mkv'));
+    await symlink(elsewhere, join(root, 'Subs'));
+
+    expect(await findSidecars(video)).toEqual([]);
   });
 });

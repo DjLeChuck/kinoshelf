@@ -22,6 +22,19 @@ export const exists = (path: string): Promise<boolean> =>
     () => false,
   );
 
+/**
+ * A source that is a symbolic link is refused: `copyFile` would copy what it points at, a move or a hardlink would
+ * carry the link itself, and either way a release could pull a file from anywhere into the library. The planner
+ * leaves links out; this is the last line when something else reaches the executor. A missing source is left to
+ * the primitive, which reports it.
+ */
+async function refuseSymlink(source: string): Promise<void> {
+  const found = await lstat(source).catch(() => undefined);
+  if (found?.isSymbolicLink()) {
+    throw new KinoshelfError('source.symlink', { path: source });
+  }
+}
+
 /** Device of the nearest existing ancestor of `path` (where a new file would land). */
 export async function nearestExistingDevice(path: string): Promise<number | undefined> {
   for (let current = path; ; current = dirname(current)) {
@@ -150,6 +163,7 @@ export function isTemporaryName(name: string): boolean {
  * final name: a player never sees a partial file.
  */
 export async function copyAtomic(source: string, destination: string): Promise<void> {
+  await refuseSymlink(source);
   const temporary = temporaryPathFor(destination);
   try {
     await copyFile(source, temporary, constants.COPYFILE_EXCL);
@@ -199,6 +213,7 @@ export async function replaceAtomic(destination: string, data: Uint8Array | stri
 
 /** Hardlinks; failing explicitly, never copying instead. */
 export async function hardlinkFile(source: string, destination: string): Promise<void> {
+  await refuseSymlink(source);
   try {
     await link(source, destination);
   } catch (error) {
@@ -224,6 +239,7 @@ export async function hardlinkFile(source: string, destination: string): Promise
  * volumes it is a verified copy then a delete, which is what a move means there.
  */
 export async function moveFile(source: string, destination: string): Promise<void> {
+  await refuseSymlink(source);
   let published: 'linked' | 'renamed';
   try {
     published = await publish(source, destination);

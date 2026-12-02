@@ -1,4 +1,4 @@
-import { chmod, readdir, readFile, stat } from 'node:fs/promises';
+import { chmod, lstat, readdir, readFile, stat, symlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -178,5 +178,22 @@ describe('writeAtomic', () => {
     });
     expect(await readFile(join(dir, 'a.nfo'), 'utf8')).toBe('mine');
     expect(await readdir(dir)).toEqual(['a.nfo']);
+  });
+});
+
+describe('a source that is a symbolic link', () => {
+  // A release is untrusted: `Film.fr.srt -> ~/.ssh/id_rsa` must never reach the library, copied or moved.
+  it('is refused by copy, move and hardlink, and nothing is written', async () => {
+    const root = await makeDir();
+    const secret = await put(join(root, 'secret.txt'), 'private');
+    const link = join(root, 'Film.fr.srt');
+    await symlink(secret, link);
+
+    for (const run of [copyAtomic, moveFile, hardlinkFile]) {
+      const destination = join(root, `out-${run.name}.srt`);
+      expect(await codeOf(run(link, destination))).toBe('source.symlink');
+      await expect(lstat(destination)).rejects.toThrow();
+    }
+    expect((await lstat(link)).isSymbolicLink()).toBe(true);
   });
 });

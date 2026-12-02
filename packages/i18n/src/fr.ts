@@ -45,6 +45,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.provider.foreign-id':
     'Un identifiant du fournisseur « {received} » ne peut pas servir avec « {expected} ».',
   'error.source.missing': 'Fichier source introuvable : {path}',
+  'error.source.symlink': 'La source est un lien symbolique, jamais suivi : {path}',
   'error.template.empty-segment':
     'Le template de nom a produit un nom de dossier ou de fichier vide : {template}',
   'error.template.invalid-escape':

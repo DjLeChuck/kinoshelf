@@ -28,6 +28,16 @@ export interface LeftBehind {
   readonly reason: 'language-unknown' | 'language-taken';
 }
 
+/**
+ * The names in a folder, symbolic links left out: a release is untrusted, and a `Movie.fr.srt` pointing at
+ * `~/.ssh/id_rsa` would be copied as a subtitle (`copyFile` follows it) or moved in as a link. `discover.ts`
+ * skips links for the videos for the same reason. A `Subs` folder that is a link is not read either.
+ */
+async function readNames(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  return entries.filter((entry) => !entry.isSymbolicLink()).map((entry) => entry.name);
+}
+
 /** Folders where a release keeps its subtitles, next to the video. */
 const SUBTITLE_FOLDERS = new Set(['subs', 'sub', 'subtitles', 'subtitle']);
 
@@ -58,7 +68,7 @@ export async function sidecarsOf(
   const folder = dirname(source);
   const list = async (directory: string): Promise<string[]> => {
     try {
-      const listing = listings?.get(directory) ?? readdir(directory);
+      const listing = listings?.get(directory) ?? readNames(directory);
       listings?.set(directory, listing);
       return await listing;
     } catch {

@@ -46,6 +46,7 @@ export const en = {
   'error.profile.yaml-syntax': 'The profile is not valid YAML: {detail}',
   'error.provider.foreign-id': 'An id from provider "{received}" cannot be used with "{expected}".',
   'error.source.missing': 'Source file not found: {path}',
+  'error.source.symlink': 'The source is a symbolic link, which is never followed: {path}',
   'error.template.empty-segment':
     'The name template produced an empty folder or file name: {template}',
   'error.template.invalid-escape':

@@ -38,6 +38,7 @@ export const ERROR_CODES = [
   'profile.yaml-syntax',
   'provider.foreign-id',
   'source.missing',
+  'source.symlink',
   'task.cancelled',
   'template.empty-segment',
   'template.invalid-escape',
