@@ -1951,6 +1951,48 @@ export const fr: Record<keyof typeof en, string> = {
   'web.path.empty.file': 'Aucun dossier ni fichier YAML ici.',
   'web.path.truncated':
     'Seules les premières entrées sont affichées : saisissez le chemin pour le reste.',
+  'web.login.sso': 'Se connecter avec {label}',
+  'web.login.or': 'ou avec la clé d’API',
+  'web.settings.sso.title': 'Connexion unique (OIDC)',
+  'web.settings.sso.hint':
+    'Connectez-vous avec votre fournisseur d’identité (Pocket ID, Authelia, Authentik, Tinyauth…) sans saisir la clé d’API. La clé reste valable partout, et seule l’identité que vous liez ici peut ouvrir une session.',
+  'web.settings.sso.env':
+    'Ces réglages viennent des variables KINOSHELF_OIDC_* : modifiez les variables pour les changer.',
+  'web.settings.sso.enabled': 'Activer la connexion unique',
+  'web.settings.sso.provider': 'votre fournisseur',
+  'web.settings.sso.issuer': 'URL de l’émetteur',
+  'web.settings.sso.issuer.hint':
+    'L’adresse du fournisseur, telle que dans son document de découverte. La changer délie votre compte.',
+  'web.settings.sso.client': 'Identifiant du client',
+  'web.settings.sso.secret': 'Secret du client',
+  'web.settings.sso.secret.set': 'Un secret est enregistré. Laissez vide pour le conserver.',
+  'web.settings.sso.secret.required': 'Un nouveau fournisseur a besoin de son secret client.',
+  'web.settings.sso.scopes': 'Scopes',
+  'web.settings.sso.scopes.hint':
+    'Séparés par des espaces. Vide : openid profile email. « openid » est toujours ajouté.',
+  'web.settings.sso.claim': 'Claim qui vous désigne',
+  'web.settings.sso.claim.hint':
+    'Ce qui vous identifie chez le fournisseur, et ce dont le lien ci-dessous est fait. Vide : preferred_username. Le changer délie votre compte.',
+  'web.settings.sso.label': 'Libellé du bouton',
+  'web.settings.sso.label.hint': 'Vide : le nom d’hôte du fournisseur.',
+  'web.settings.sso.redirect': 'URI de redirection',
+  'web.settings.sso.redirect.hint':
+    'Déclarez exactement cette adresse chez le fournisseur. Derrière un proxy, définissez KINOSHELF_PUBLIC_URL si ce n’est pas celle que vous utilisez.',
+  'web.settings.sso.test': 'Tester la configuration',
+  'web.settings.sso.testing': 'Test en cours…',
+  'web.settings.sso.test.ok': 'Le fournisseur répond ({issuer}).',
+  'web.settings.sso.unsaved':
+    'Enregistrez d’abord les modifications : le test et la liaison utilisent ce qui est enregistré.',
+  'web.settings.sso.link.title': 'Votre compte',
+  'web.settings.sso.link.none': 'Pas encore lié. Liez-le pour vous connecter avec {label}.',
+  'web.settings.sso.link': 'Lier mon compte {label}',
+  'web.settings.sso.link.done': 'Lié à {value} depuis le {date}.',
+  'web.settings.sso.linked': 'Votre compte est lié.',
+  'web.settings.sso.unlink': 'Délier',
+  'web.settings.sso.unlink.warning':
+    'Délier {value} ? Vous vous connecterez avec la clé d’API jusqu’à ce que vous liiez à nouveau un compte.',
+  'web.settings.sso.unlink.confirm': 'Oui, délier',
+  'web.settings.sso.unlink.cancel': 'Annuler',
   'web.settings.access.title': 'Clé d’API',
   'web.settings.access.env':
     'La clé vient de KINOSHELF_API_KEY : changez la variable pour la remplacer.',

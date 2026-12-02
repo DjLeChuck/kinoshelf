@@ -1,6 +1,7 @@
 <script lang="ts">
   import SettingsNav from '../components/SettingsNav.svelte';
   import SettingsAccess from '../components/SettingsAccess.svelte';
+  import SettingsSignIn from '../components/SettingsSignIn.svelte';
   import SettingsGeneral from '../components/SettingsGeneral.svelte';
   import SettingsLibraries from '../components/SettingsLibraries.svelte';
   import SettingsWatch from '../components/SettingsWatch.svelte';
@@ -20,6 +21,7 @@
     { id: 'general', label: 'web.settings.general.title', group: 'base' },
     { id: 'libraries', label: 'web.settings.libraries.title', group: 'base' },
     { id: 'access', label: 'web.settings.access.title', group: 'base' },
+    { id: 'sso', label: 'web.settings.sso.title', group: 'base' },
     { id: 'watch', label: 'web.settings.watch.title', group: 'processing' },
     { id: 'processing', label: 'web.settings.processing.title', group: 'processing' },
     { id: 'retention', label: 'web.settings.retention.title', group: 'processing' },
@@ -88,6 +90,7 @@
         />
       </div>
       <div id="access"><SettingsAccess {settings} /></div>
+      <div id="sso"><SettingsSignIn {settings} {save} /></div>
       {@render group('processing')}
       <div id="watch"><SettingsWatch {settings} {save} /></div>
       <div id="processing"><SettingsProcessing {settings} {save} /></div>

@@ -39,6 +39,7 @@ describe('catalogs', () => {
     // Technical tokens aside, a French message identical to the English one is a missed one.
     // Words spelled the same in both languages are listed here, so a real omission still shows.
     const SAME_IN_BOTH: readonly string[] = [
+      'web.settings.sso.scopes',
       'entry.score',
       'web.library.scan.running',
       'web.collection.filter.label',

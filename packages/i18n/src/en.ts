@@ -1891,6 +1891,47 @@ export const en = {
   'web.path.empty': 'No sub-folder here.',
   'web.path.empty.file': 'No folder or YAML file here.',
   'web.path.truncated': 'Only the first entries are shown: type the path for the rest.',
+  'web.login.sso': 'Sign in with {label}',
+  'web.login.or': 'or with the API key',
+  'web.settings.sso.title': 'Single sign-on (OIDC)',
+  'web.settings.sso.hint':
+    'Sign in with your identity provider (Pocket ID, Authelia, Authentik, Tinyauth…) instead of typing the API key. The key keeps working everywhere, and only the identity you link here can open a session.',
+  'web.settings.sso.env':
+    'These settings come from the KINOSHELF_OIDC_* variables: change the variables to edit them.',
+  'web.settings.sso.enabled': 'Enable single sign-on',
+  'web.settings.sso.provider': 'your provider',
+  'web.settings.sso.issuer': 'Issuer URL',
+  'web.settings.sso.issuer.hint':
+    'The provider’s address, as in its discovery document. Changing it unlinks your account.',
+  'web.settings.sso.client': 'Client ID',
+  'web.settings.sso.secret': 'Client secret',
+  'web.settings.sso.secret.set': 'A secret is saved. Leave empty to keep it.',
+  'web.settings.sso.secret.required': 'A new provider needs its client secret.',
+  'web.settings.sso.scopes': 'Scopes',
+  'web.settings.sso.scopes.hint':
+    'Separated by spaces. Empty: openid profile email. “openid” is always added.',
+  'web.settings.sso.claim': 'Claim naming you',
+  'web.settings.sso.claim.hint':
+    'What identifies you at the provider, and what the link below is made of. Empty: preferred_username. Changing it unlinks your account.',
+  'web.settings.sso.label': 'Button label',
+  'web.settings.sso.label.hint': 'Empty: the provider’s host name.',
+  'web.settings.sso.redirect': 'Redirect URI',
+  'web.settings.sso.redirect.hint':
+    'Register exactly this address at the provider. Behind a proxy, set KINOSHELF_PUBLIC_URL if it is not the one you use.',
+  'web.settings.sso.test': 'Test the configuration',
+  'web.settings.sso.testing': 'Testing…',
+  'web.settings.sso.test.ok': 'The provider answers ({issuer}).',
+  'web.settings.sso.unsaved': 'Save the changes first: the test and the link use what is saved.',
+  'web.settings.sso.link.title': 'Your account',
+  'web.settings.sso.link.none': 'Not linked yet. Link it to sign in with {label}.',
+  'web.settings.sso.link': 'Link my {label} account',
+  'web.settings.sso.link.done': 'Linked to {value} since {date}.',
+  'web.settings.sso.linked': 'Your account is linked.',
+  'web.settings.sso.unlink': 'Unlink',
+  'web.settings.sso.unlink.warning':
+    'Unlink {value}? You will sign in with the API key until you link an account again.',
+  'web.settings.sso.unlink.confirm': 'Yes, unlink',
+  'web.settings.sso.unlink.cancel': 'Cancel',
   'web.settings.access.title': 'API key',
   'web.settings.access.env':
     'The key comes from KINOSHELF_API_KEY: change the variable to replace it.',
