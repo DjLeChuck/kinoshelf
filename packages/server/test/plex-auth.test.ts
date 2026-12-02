@@ -49,6 +49,27 @@ describe('the device identity and its JWT', () => {
   });
 });
 
+describe('the address the user is sent to', () => {
+  it('is on plex.tv over https, whatever code plex.tv sends back', async () => {
+    const hostile = 'a/b#c&d=https://evil.example/\\@x';
+    const fetched: string[] = [];
+    const plex = new PlexTv({
+      fetch: (url) => {
+        fetched.push(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url);
+        return Promise.resolve(Response.json({ id: 7, code: hostile }));
+      },
+    });
+    const { authUrl } = await plex.startPin(newIdentity());
+    const url = new URL(authUrl);
+    expect(fetched[0]).toMatch(/^https:\/\/clients\.plex\.tv\//);
+    expect(url.protocol).toBe('https:');
+    expect(url.origin).toBe('https://app.plex.tv');
+    expect(url.pathname).toBe('/auth');
+    // The code stays inside the fragment's own value: it cannot start a new part of the address.
+    expect(new URLSearchParams(url.hash.slice(2)).get('code')).toBe(hostile);
+  });
+});
+
 describe('plex.tv, step by step', () => {
   it('registers the key with the PIN, hands the token over once claimed, and renews it', async () => {
     const tv = await fakePlexTv();

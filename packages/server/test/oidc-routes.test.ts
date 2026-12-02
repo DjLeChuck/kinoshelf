@@ -225,6 +225,39 @@ describe('signing in through the provider', () => {
     }
   });
 
+  it.each<[string, Behavior]>([
+    ['a wrong nonce', { wrongNonce: true }],
+    ['an expired token', { expired: true }],
+    ['a token signed with the client secret', { hs256: true }],
+    ['a token signed by an unlisted key', { otherKey: true }],
+    ['another audience', { audience: 'someone-else' }],
+    ['another issuer', { tokenIssuer: 'https://elsewhere.example' }],
+    ['claims only in a failing user-info', { claimsInUserinfo: true, userinfoFails: true }],
+    ['no claim to read', { claims: { preferred_username: undefined } }],
+  ])('writes no code and no token to the log when it fails on %s', async (_name, behavior) => {
+    const h = await setup(behavior);
+    await h.request('PUT', '/api/logs/level', { level: 'debug' });
+    const started = await h.start('purpose=signin');
+    const approved = await h.provider.approve(String(started.headers.location));
+    const code = approved.searchParams.get('code') ?? '';
+    const binding = cookieValue(started, 'kinoshelf_oidc');
+    const callback = await h.app.inject({
+      method: 'GET',
+      url: `/api/auth/oidc/callback${approved.search}`,
+      headers: { host: HOST, cookie: `kinoshelf_oidc=${binding}` },
+    });
+    // It really failed, and a reason was logged: this is not a test of an empty log.
+    expect(String(callback.headers.location)).toContain('signin-error');
+    const lines = JSON.stringify(h.logs.page({ limit: 500 }).entries);
+    expect(lines).toContain('OIDC sign-in refused');
+    expect(code.length).toBeGreaterThan(5);
+    for (const secret of [code, 'access-', 'id_token', 'code_verifier', CLIENT_SECRET]) {
+      expect(lines).not.toContain(secret);
+    }
+    // No JWT either: three base64url parts, the first of which starts a JSON header.
+    expect(lines).not.toMatch(/eyJ[\w-]{8,}\.[\w-]{8,}\./);
+  });
+
   describe('the address the provider sends the browser back to', () => {
     const startAt = (h: Setup, host: string) =>
       h.app.inject({
