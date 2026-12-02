@@ -4,7 +4,13 @@ import type { AttemptLimiter } from './attempts.js';
 import { hasIdentityFor, linkedAccount, linkIdentity, unlinkIdentity } from './identities.js';
 import { OidcError, type OidcClient, type OidcPurpose } from './oidc.js';
 import { allowedHosts, isLocalHost } from './local-host.js';
-import { oidcSettings, publicOrigin, publicUrlOf, redirectUriOf } from './oidc-config.js';
+import {
+  cookieIsSecure,
+  oidcSettings,
+  publicOrigin,
+  publicUrlOf,
+  redirectUriOf,
+} from './oidc-config.js';
 import { errorSchema } from './schemas.js';
 import { accountOf, sessionToken } from './session-routes.js';
 import { createSession, readCookie, SESSION_TTL_MS, sessionCookie, sessionOf } from './sessions.js';
@@ -93,8 +99,7 @@ export function oidcButton(ctx: Pick<OidcRoutesContext, 'config' | 'env' | 'data
  * which works once and only for the browser holding the cookie.
  */
 export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesContext): void {
-  const secureOf = (request: FastifyRequest): boolean =>
-    publicOrigin(request, ctx.env).startsWith('https:');
+  const secureOf = (request: FastifyRequest): boolean => cookieIsSecure(request, ctx.env);
   const redirect = (reply: FastifyReply, url: string, status: 302 | 303): FastifyReply =>
     reply.header('cache-control', 'no-store').redirect(url, status);
 

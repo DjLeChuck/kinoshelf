@@ -684,6 +684,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     allowedHosts(options.env),
     attempts,
     oidcButton(oidcRoutes),
+    options.env,
   );
   registerOidcPublicRoutes(app, oidcRoutes);
 

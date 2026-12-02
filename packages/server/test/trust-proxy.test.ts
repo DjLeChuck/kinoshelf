@@ -41,6 +41,18 @@ describe('KINOSHELF_TRUST_PROXY', () => {
     expect(String(direct.headers['set-cookie'])).not.toContain('Secure');
   });
 
+  it('marks the session cookie Secure from KINOSHELF_PUBLIC_URL alone, as the OIDC ones', async () => {
+    const h = await harness({ env: { KINOSHELF_PUBLIC_URL: 'https://media.example.org' } });
+    const response = await h.app.inject({
+      method: 'POST',
+      url: '/api/session',
+      headers: { host: '127.0.0.1:8484', origin: 'http://127.0.0.1:8484' },
+      payload: { apiKey: h.apiKey },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(String(response.headers['set-cookie'])).toContain('Secure');
+  });
+
   it('ignores them from an address that is not the trusted proxy', async () => {
     const h = await harness({ env: { KINOSHELF_TRUST_PROXY: '10.0.0.1' } });
     expect((await behindProxy(h, 'https://media.example.org')).statusCode).toBe(401);

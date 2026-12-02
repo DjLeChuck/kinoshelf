@@ -13,7 +13,7 @@ import { ApiError } from './api-error.js';
 import { generateApiKey, hasApiKey, setApiKey } from './auth.js';
 import type { EventBus } from './events.js';
 import { dropStaleIdentities, identityOf, unlinkAll } from './identities.js';
-import { oidcSettings, publicOrigin, redirectUriOf } from './oidc-config.js';
+import { cookieIsSecure, oidcSettings, publicOrigin, redirectUriOf } from './oidc-config.js';
 import { errorSchema, settingsPatchSchema, settingsSchema } from './schemas.js';
 import type { PlexSession } from './plex-session.js';
 import type { Service } from './service.js';
@@ -228,7 +228,7 @@ export function registerSettingsRoutes(api: FastifyInstance, ctx: SettingsContex
               accountId: owner?.accountId ?? OWNER_ACCOUNT_ID,
               method: 'key',
             }),
-            { secure: request.protocol === 'https', maxAgeMs: SESSION_TTL_MS },
+            { secure: cookieIsSecure(request, ctx.env), maxAgeMs: SESSION_TTL_MS },
           ),
         );
       }

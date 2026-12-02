@@ -4,6 +4,7 @@ import { AttemptLimiter } from './attempts.js';
 import { serverCommand } from './command.js';
 import { generateApiKey, hasApiKey, isValidApiKey, setApiKey } from './auth.js';
 import { isLocalHost } from './local-host.js';
+import { cookieIsSecure } from './oidc-config.js';
 import { errorSchema } from './schemas.js';
 import {
   createSession,
@@ -90,6 +91,8 @@ export function registerSessionRoutes(
   attempts: AttemptLimiter = new AttemptLimiter(),
   /** The button the sign-in page offers: set once a provider is configured and an identity linked. */
   oidcButton: () => { label: string } | null = () => null,
+  /** Where the public address may be set (`KINOSHELF_PUBLIC_URL`), for the cookie's `Secure`. */
+  env: Readonly<Record<string, string | undefined>> = {},
 ): void {
   app.get(
     '/api/session',
@@ -197,7 +200,7 @@ export function registerSessionRoutes(
       const token = createSession(database, { accountId: OWNER_ACCOUNT_ID, method: 'key' });
       void reply.header(
         'set-cookie',
-        sessionCookie(token, { secure: request.protocol === 'https', maxAgeMs: SESSION_TTL_MS }),
+        sessionCookie(token, { secure: cookieIsSecure(request, env), maxAgeMs: SESSION_TTL_MS }),
       );
       return { authenticated: true };
     },
@@ -223,7 +226,7 @@ export function registerSessionRoutes(
       return reply
         .header(
           'set-cookie',
-          sessionCookie('', { secure: request.protocol === 'https', maxAgeMs: 0 }),
+          sessionCookie('', { secure: cookieIsSecure(request, env), maxAgeMs: 0 }),
         )
         .code(204)
         .send();

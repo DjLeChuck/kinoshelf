@@ -143,4 +143,11 @@ export function publicOrigin(request: FastifyRequest, env: Env): string {
   return publicUrlOf(env) ?? `${request.protocol}://${request.host}`;
 }
 
+/**
+ * Whether a cookie set now is `Secure`: one rule for the session cookie (key sign-in, key change)
+ * and the OIDC ones, so a proxy that ends TLS cannot leave one of them readable over HTTP.
+ */
+export const cookieIsSecure = (request: FastifyRequest, env: Env): boolean =>
+  publicOrigin(request, env).startsWith('https:');
+
 export const redirectUriOf = (origin: string): string => `${origin}/api/auth/oidc/callback`;
