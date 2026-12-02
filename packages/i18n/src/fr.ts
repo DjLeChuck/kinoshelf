@@ -307,6 +307,8 @@ export const fr: Record<keyof typeof en, string> = {
     'La première clé ne peut être créée que par une adresse locale (une adresse IP, localhost ou un nom comme nas.local). Pour utiliser {host}, ajoutez-le à KINOSHELF_ALLOWED_HOSTS.',
   'error.auth.unauthorized': 'Clé d’API incorrecte, ou session expirée.',
   'error.batch.already-undone': 'Ce lot a déjà été annulé.',
+  'error.batch.execution-running':
+    'Ce lot est encore en cours d’écriture : attendez la fin du transfert avant de l’annuler.',
   'error.batch.undo-in-progress': 'Ce lot est déjà en cours d’annulation.',
   'error.fs.not-a-directory': '{path} est un fichier, pas un dossier.',
   'error.fs.not-absolute': 'Un chemin doit être absolu (il commence par /).',

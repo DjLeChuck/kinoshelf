@@ -294,6 +294,8 @@ export const en = {
     'The first key can only be created through a local address (an IP address, localhost, or a name such as nas.local). To use {host}, add it to KINOSHELF_ALLOWED_HOSTS.',
   'error.auth.unauthorized': 'Wrong API key, or your session has expired.',
   'error.batch.already-undone': 'This batch was already undone.',
+  'error.batch.execution-running':
+    'This batch is still being written: wait for the transfer to end before undoing it.',
   'error.batch.undo-in-progress': 'This batch is already being undone.',
   'error.fs.not-a-directory': '{path} is a file, not a folder.',
   'error.fs.not-absolute': 'A path must be absolute (it starts with /).',

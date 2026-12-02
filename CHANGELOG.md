@@ -59,6 +59,7 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- Undoing a batch whose transfer is still being written is refused (409), instead of marking the files written afterwards as undone without reverting them.
 - Linking your account to an identity another account already holds no longer removes the link you had: the
   change is made as a whole or not at all.
 - Single sign-on over plain `http` now needs a private or loopback IP address (or a name, or a host you listed in

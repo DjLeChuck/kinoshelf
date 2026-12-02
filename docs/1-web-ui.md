@@ -192,7 +192,8 @@ page already filtered.
 **Undo** shows what would be restored (a check first), then asks for confirmation, and runs in the
 background with a progress bar you can leave and come back to. A file moved or replaced since the
 batch is left alone, a copy or hardlink whose original is gone is kept (it is the only one left),
-the metadata files the batch wrote are removed, and the folders it created are pruned.
+the metadata files the batch wrote are removed, and the folders it created are pruned. A batch whose
+transfer is still being written cannot be undone yet: wait for it to end.
 
 The selected line is in the address (`/history/<id>`), so you can link to it.
 

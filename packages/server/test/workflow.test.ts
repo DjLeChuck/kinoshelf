@@ -725,6 +725,21 @@ describe('POST /api/batches/{id}/undo', () => {
     expect((await read()).undo).toMatchObject({ status: 'done', dryRun: false });
   });
 
+  it('refuses to undo a batch whose transfer is still being written', async () => {
+    const h = await harness();
+    const { jobId } = await analyzed(h);
+    const execution = await transfer(h, jobId);
+    const { batchId } = execution;
+    for (const status of ['running', 'queued']) {
+      h.database.prepare('UPDATE executions SET status = ? WHERE id = ?').run(status, execution.id);
+      const refused = await h.undo(batchId);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toEqual({ error: { code: 'batch.execution-running' } });
+    }
+    h.database.prepare("UPDATE executions SET status = 'done' WHERE id = ?").run(execution.id);
+    expect((await h.undo(batchId)).statusCode).toBe(200);
+  });
+
   it('refuses a batch already undone with 409, and answers 404 for an unknown one', async () => {
     const h = await harness();
     const { jobId } = await analyzed(h);
