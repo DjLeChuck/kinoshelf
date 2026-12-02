@@ -145,7 +145,8 @@ function contentOf(folder: Folder): { files: string[]; folders: string[] } {
  * - it holds nothing but NFO, images and subtitles (`otherFiles` is 0);
  * - a sibling that holds a video bears the same name (`twinKey`): the work lives on there, and this
  *   folder is what a former tool left behind. A folder with no twin may be a share not mounted, a
- *   download not started, or the only trace of a work, and is never touched;
+ *   download not started, or the only trace of a work, and is never touched, an empty one included
+ *   (an unmounted share is an empty folder, and its mount point must stay);
  * - it is still without a video right before its files move.
  */
 export async function removeOrphanFolders(
@@ -175,15 +176,17 @@ export async function removeOrphanFolders(
       skip('other-files');
       continue;
     }
-    if (orphan.files === 0) {
-      await removeEmptyFolder(orphan.path, options.dryRun, folders);
-      continue;
-    }
     const found = findTwin(orphan.path, root);
     const twin = found?.path;
     const approximate = found?.approximate ? ({ approximate: true } as const) : {};
+    // An empty folder needs a twin too: it may be the mount point of a share that is not mounted,
+    // which looks exactly like one and must stay for the mount to find.
     if (twin === undefined) {
       skip('no-twin');
+      continue;
+    }
+    if (orphan.files === 0) {
+      await removeEmptyFolder(orphan.path, twin, options.dryRun, folders);
       continue;
     }
     if (options.dryRun) {
@@ -218,16 +221,17 @@ export async function removeOrphanFolders(
 }
 
 /**
- * A folder with no file anywhere under it has nothing to keep, so it needs no twin and no journal
- * entry (undo would only recreate an empty folder). It goes folder by folder, deepest first, with
+ * A folder with no file anywhere under it has nothing to keep, so it needs no journal entry (undo
+ * would only recreate an empty folder); its twin says it is a leftover, not a mount point. It goes folder by folder, deepest first, with
  * `rmdir`, which refuses a folder that got a file meanwhile.
  */
 async function removeEmptyFolder(
   path: string,
+  twin: string,
   dryRun: boolean,
   results: TidiedFolder[],
 ): Promise<void> {
-  const base = { path, files: 0, empty: true } as const;
+  const base = { path, twin, files: 0, empty: true } as const;
   if (dryRun) {
     results.push({ ...base, status: 'would-remove' });
     return;

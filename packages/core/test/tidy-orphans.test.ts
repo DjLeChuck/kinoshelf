@@ -200,25 +200,37 @@ describe('removeOrphanFolders', () => {
     expect(await exists(join(lib.source, 'Dune (2021) - 1080p', 'notes.txt'))).toBe(true);
   });
 
-  it('removes a folder with no file at all, nested empty folders included, with no twin', async () => {
+  it('removes a folder with no file at all, nested empty folders included, beside its twin', async () => {
     const lib = await library();
-    await put(join(lib.source, 'Dune (2021)', 'Dune (2021).mkv'), 'video');
-    await mkdir(join(lib.source, 'Vide (2000)', 'Sub'), { recursive: true });
+    await put(join(lib.source, 'Vide (2000)', 'Vide (2000).mkv'), 'video');
+    await mkdir(join(lib.source, 'Vide (2000) - 1080p', 'Sub'), { recursive: true });
     const { result, journal } = await run(lib);
 
     expect(result.folders).toMatchObject([{ status: 'removed', empty: true, files: 0 }]);
-    expect(await exists(join(lib.source, 'Vide (2000)'))).toBe(false);
+    expect(await exists(join(lib.source, 'Vide (2000) - 1080p'))).toBe(false);
     expect(result.batchId).toBeNull();
     expect(journal.hasBatches()).toBe(false);
   });
 
   it('only reports an empty folder in a dry run', async () => {
     const lib = await library();
-    await mkdir(join(lib.source, 'Vide (2000)'));
+    await put(join(lib.source, 'Vide (2000)', 'Vide (2000).mkv'), 'video');
+    await mkdir(join(lib.source, 'Vide (2000) - 1080p'));
     const { result } = await run(lib, true);
 
     expect(result.folders).toMatchObject([{ status: 'would-remove', empty: true }]);
-    expect(await exists(join(lib.source, 'Vide (2000)'))).toBe(true);
+    expect(await exists(join(lib.source, 'Vide (2000) - 1080p'))).toBe(true);
+  });
+
+  it('leaves an empty folder with no twin, which may be the mount point of a share not mounted', async () => {
+    const lib = await library();
+    await put(join(lib.source, 'Dune (2021)', 'Dune (2021).mkv'), 'video');
+    await mkdir(join(lib.source, 'Nas (2000)'));
+    for (const dryRun of [true, false]) {
+      const { result } = await run(lib, dryRun);
+      expect(result.folders).toMatchObject([{ status: 'skipped', reason: 'no-twin', files: 0 }]);
+    }
+    expect(await exists(join(lib.source, 'Nas (2000)'))).toBe(true);
   });
 
   it('takes a season folder out beside its renamed twin, sub-folders included', async () => {

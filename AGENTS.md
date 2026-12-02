@@ -1022,8 +1022,8 @@ would need one plugin per client. Watching the raw download folder stays out by 
   `Saw II (2005)`, the longest title winning and a tie finding none; no twin may be a share not
   mounted), and it is still without a video when its files move. Nothing is deleted: each file goes to
   `<config>/replaced/` as a `removed` journal entry, one batch per library, and `kinoshelf undo` puts files and
-  folders back (not over a file that took the place since). A folder holding no file at all goes with no twin and no entry
-  (nothing to keep). History lists such a batch without its files for now.
+  folders back (not over a file that took the place since). A folder holding no file at all needs its twin like any other (an unmounted share is an empty
+  folder, and its mount point must stay) and goes with no entry (nothing to keep). History lists such a batch without its files for now.
   A dry run opens no database (the config folder may be read-only), so it cannot know the journal's files:
   `--apply` is where the `ours` check applies. `--files` (`tidy-foreign.ts`, movie libraries) deals with metadata named after the video: an image whose
   Kinoshelf name is absent is renamed to it (a journaled `move` in place), one whose name is there is taken aside

@@ -68,6 +68,9 @@ All notable changes to Kinoshelf are written here. The format follows
   two libraries do not share or nest their folders, so a link can no longer get round the rule. `/etc` and
   `/boot` join the system folders refused, and so does Kinoshelf's own config folder (`replaced/` and the
   backups would have been scanned as media). A source is saved without `..` or a trailing slash.
+- Tidying a library no longer removes an empty folder that has no twin: it may be the mount point of a share that is
+  not mounted, which looks exactly like one. An empty folder now goes only beside a folder holding a video with the
+  same name, as the others do.
 
 ## [1.1.1] - 2026-11-21
 
