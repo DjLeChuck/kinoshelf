@@ -59,6 +59,7 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A collection with a long name (200 characters) can be renamed and given images again (the router answered 414).
 - A failure when an undo ends can no longer end the server.
 - Adding IMDb's rating to one movie's NFO waits for a running scan, transfer, undo or tidy-up, like the task over every library.
 - A connection cut while the IMDb ratings download no longer ends the server or leaves the task stuck; the download and the unpacked file are bounded, and no redirection is followed.

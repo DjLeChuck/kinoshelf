@@ -209,6 +209,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     // A request is one line, at `debug` (below): two at `info` each would drown the rest.
     logController: new LogController({ disableRequestLogging: true }),
     trustProxy,
+    // A collection's key holds its name (200 characters, up to 9 bytes each once encoded): the
+    // router's default of 100 answered 414 for a long one, which could then be neither renamed nor
+    // given images.
+    maxParamLength: 2048,
     // Fastify strips unknown fields by default; a client sending `dryRun` must hear it is not
     // supported rather than believe it was honored.
     ajv: { customOptions: { removeAdditional: false } },

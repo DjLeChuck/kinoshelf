@@ -661,6 +661,25 @@ describe('renaming a collection of one’s own', () => {
     expect(renamed[0]?.servers.map((s) => s.states.poster.state)).toEqual(['pending', 'pending']);
   });
 
+  it('still reaches a collection whose name is as long as a name may be', async () => {
+    const { h, list } = await custom();
+    const name = 'é'.repeat(200);
+    const renamed = await h.request('POST', url('/rename'), { name });
+    expect(renamed.statusCode).toBe(200);
+    const longKey = (await list()).collections[0]?.key ?? '';
+    // Percent-encoded, far beyond the router's default of 100 characters.
+    expect(encodeURIComponent(longKey).length).toBeGreaterThan(150);
+    const film = (await list()).collections[0] as Summary & { films: { itemId: string }[] };
+    const at = (suffix: string) =>
+      `/api/libraries/films/collections/${encodeURIComponent(longKey)}${suffix}`;
+    const chosen = await h.request('PUT', at('/images/poster'), {
+      source: 'film',
+      value: film.films[0]?.itemId,
+    });
+    expect(chosen.statusCode).toBe(204);
+    expect((await h.request('GET', at('/images'))).statusCode).toBe(200);
+  });
+
   it('refuses to rename a collection of TMDB’s', async () => {
     const { h } = await screen();
     const refused = await h.request(
