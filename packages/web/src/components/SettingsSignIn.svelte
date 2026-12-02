@@ -233,7 +233,7 @@
     {/if}
 
     {#if configured}
-      <div class="link" id="sso-link">
+      <div class="account" id="sso-link">
         <h3>{t('web.settings.sso.link.title')}</h3>
         {#if dirty}
           <p class="muted hint">{t('web.settings.sso.unsaved')}</p>
@@ -318,7 +318,7 @@
     min-width: 0;
   }
 
-  .link {
+  .account {
     display: grid;
     gap: 8px;
     padding-top: 12px;
