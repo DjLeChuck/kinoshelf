@@ -7,6 +7,7 @@ import {
   statSync,
   writeSync,
 } from 'node:fs';
+import { PRIVATE_DIRECTORY, PRIVATE_FILE, restrictAccess } from '@kinoshelf/core';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -183,7 +184,7 @@ export class LogStore {
     if (!directory) {
       return;
     }
-    mkdirSync(directory, { recursive: true });
+    mkdirSync(directory, { recursive: true, mode: PRIVATE_DIRECTORY });
     for (const line of await this.lastLines()) {
       this.keep(line);
     }
@@ -356,7 +357,11 @@ export class LogStore {
     // Written with `writeSync` on the descriptor: a line is short, and Node 26.13's `createWriteStream({ fd })`
     // crashes the process (`h.writev is not a function`) as soon as two writes are buffered.
     try {
-      this.fd = openSync(path, 'a');
+      this.fd = openSync(path, 'a', PRIVATE_FILE);
+      // The ones a previous version made, and the rotated ones, are closed as well.
+      for (const file of [path, ...this.paths()]) {
+        restrictAccess(file);
+      }
     } catch (error) {
       process.stderr.write(`Cannot open the log file: ${(error as Error).message}\n`);
     }

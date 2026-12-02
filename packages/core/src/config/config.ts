@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { chmodSync, constants } from 'node:fs';
 import { access, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -222,6 +222,23 @@ export type NotifyConfig = NonNullable<Config['notify']>;
 export const DATABASE_FILE = 'kinoshelf.sqlite';
 export const CONFIG_FILE = 'config.yaml';
 
+/** What Kinoshelf keeps for itself (database, backups, logs): the Plex key and every path are in them. */
+export const PRIVATE_FILE = 0o600;
+export const PRIVATE_DIRECTORY = 0o700;
+
+/**
+ * Takes a file's rights away from everyone but its owner. The umask would leave most of them
+ * readable by the group and the others. Best effort: a share that has no such rights (SMB, FAT)
+ * refuses, and a file that is not there has nothing to protect.
+ */
+export function restrictAccess(path: string, mode: number = PRIVATE_FILE): void {
+  try {
+    chmodSync(path, mode);
+  } catch {
+    // Nothing to do where chmod is not supported or the file is gone.
+  }
+}
+
 /**
  * Creates the config directory if needed and checks that it can be written to. Without this,
  * SQLite reports a bare "unable to open database file", which is all a container shows when
@@ -229,7 +246,8 @@ export const CONFIG_FILE = 'config.yaml';
  */
 export async function ensureConfigDirectory(dir: string): Promise<void> {
   try {
-    await mkdir(dir, { recursive: true });
+    // Owner only when made here; a folder that already exists is the owner's to have set up.
+    await mkdir(dir, { recursive: true, mode: PRIVATE_DIRECTORY });
     await access(dir, constants.W_OK | constants.X_OK);
   } catch {
     throw new KinoshelfError('config.dir-not-writable', {

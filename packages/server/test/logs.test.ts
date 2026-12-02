@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReadableStreamDefaultReader } from 'node:stream/web';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -200,6 +200,27 @@ describe('LogStore', () => {
       'kinoshelf.log.2',
     ]);
     expect(existsSync(join(directory, 'kinoshelf.log.3'))).toBe(false);
+  });
+
+  it('keeps its files and folder to the owner, the ones from before included', async () => {
+    const root = await makeDir();
+    const directory = join(root, 'logs');
+    const store = new LogStore({ directory });
+    await store.open();
+    store.write(line(INFO, 'private'));
+    await store.close();
+    const modeOf = async (path: string): Promise<number> => (await stat(path)).mode & 0o777;
+    expect(await modeOf(directory)).toBe(0o700);
+    expect(await modeOf(join(directory, 'kinoshelf.log'))).toBe(0o600);
+
+    await chmod(join(directory, 'kinoshelf.log'), 0o644);
+    await writeFile(join(directory, 'kinoshelf.log.1'), 'old\n', { mode: 0o644 });
+    await chmod(join(directory, 'kinoshelf.log.1'), 0o644);
+    const again = new LogStore({ directory });
+    await again.open();
+    await again.close();
+    expect(await modeOf(join(directory, 'kinoshelf.log'))).toBe(0o600);
+    expect(await modeOf(join(directory, 'kinoshelf.log.1'))).toBe(0o600);
   });
 
   it('writes a burst of lines to the file without a stream (Node 26 crashed on buffered writes)', async () => {

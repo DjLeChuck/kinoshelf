@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { Database } from '../sqlite/database.js';
-import { DATABASE_FILE, ensureConfigDirectory } from './config.js';
+import { DATABASE_FILE, ensureConfigDirectory, restrictAccess } from './config.js';
 
 /** How long a writer waits for the other process (CLI or server) before SQLITE_BUSY. */
 const BUSY_TIMEOUT_MS = 5000;
@@ -14,7 +14,15 @@ const BUSY_TIMEOUT_MS = 5000;
  */
 export async function openConfigDatabase(configDir: string): Promise<Database> {
   await ensureConfigDirectory(configDir);
-  return tuned(new Database(join(configDir, DATABASE_FILE)));
+  const path = join(configDir, DATABASE_FILE);
+  const database = new Database(path);
+  // The file first, so the `-wal` and `-shm` SQLite makes next take its rights; the ones a
+  // previous version left are closed too.
+  restrictAccess(path);
+  tuned(database);
+  restrictAccess(`${path}-wal`);
+  restrictAccess(`${path}-shm`);
+  return database;
 }
 
 function tuned(database: Database): Database {

@@ -283,6 +283,8 @@ describe('database backup and compaction', () => {
     expect(task.backup?.removed).toBe(2);
     expect(await readdir(dir)).toHaveLength(2);
     expect(await readdir(dir)).toContain('kinoshelf-20200103-0000.sqlite');
+    // A copy of the database holds the Plex key: owner only, like the database itself.
+    expect((await stat(join(dir, task.backup?.file.name ?? ''))).mode & 0o777).toBe(0o600);
     const copy = new Database(join(dir, task.backup?.file.name ?? ''));
     expect(copy.prepare("SELECT id FROM jobs WHERE id = 'kept'").get()).toEqual({ id: 'kept' });
     copy.close();

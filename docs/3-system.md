@@ -133,3 +133,9 @@ GitHub issue form with the versions already in its body.
 | `<config>/collection-images/` | the images chosen for collections                              |
 | `<config>/backups/`           | database backups                                               |
 | `<config>/logs/`              | the server log                                                 |
+
+The database (with its `-wal` and `-shm` files), the backups and the logs are readable by their owner
+only (`0600`), and a config folder Kinoshelf creates is `0700`: they hold the Plex sign-in key and the
+path of every file. Files left by an earlier version are closed at the next start. A share that does not
+support such rights (SMB, FAT) is left as it is, and a config folder that already exists keeps the rights
+you gave it.

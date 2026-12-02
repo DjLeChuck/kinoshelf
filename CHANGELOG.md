@@ -58,6 +58,10 @@ All notable changes to Kinoshelf are written here. The format follows
 - The wrong-key limit counts an IPv6 client by its /64, so rotating addresses no longer dodges it, and the log
   warns once when a request carries `X-Forwarded-For` while `KINOSHELF_TRUST_PROXY` is not set (every client
   then counts as the proxy). The installation guide explains both.
+- The database (and its `-wal`/`-shm` files), the backups and the logs are now readable by their owner only,
+  and a config folder Kinoshelf creates is `0700`. They hold the Plex sign-in key and the path of every
+  file, and used to follow the umask (often readable by the group and others). Files from an earlier version
+  are closed at the next start.
 
 ## [1.1.1] - 2026-11-21
 

@@ -1,6 +1,6 @@
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Database } from '@kinoshelf/core';
+import { PRIVATE_DIRECTORY, PRIVATE_FILE, restrictAccess, type Database } from '@kinoshelf/core';
 import type { FastifyBaseLogger } from 'fastify';
 import { ApiError } from './api-error.js';
 import { failureOf, type MatchFailure } from './matches.js';
@@ -156,17 +156,21 @@ export class DatabaseTasks {
   }
 
   private async backup(task: DatabaseTask, now: Date): Promise<void> {
-    await mkdir(this.dir, { recursive: true });
+    await mkdir(this.dir, { recursive: true, mode: PRIVATE_DIRECTORY });
     const name = backupName(now);
     const final = join(this.dir, name);
     // Written under another name then renamed: a half-copied file is never taken for a backup.
     const partial = `${final}.partial`;
     try {
+      // Made private before SQLite fills it: a copy of the database holds the Plex key.
+      await writeFile(partial, '', { mode: PRIVATE_FILE });
+      restrictAccess(partial);
       await this.deps.database.backup(partial, (remaining, total) => {
         Object.assign(task, { done: total - remaining, total });
         this.deps.progress.announce();
       });
       await rename(partial, final);
+      restrictAccess(final);
     } catch (error) {
       await rm(partial, { force: true });
       throw error;
