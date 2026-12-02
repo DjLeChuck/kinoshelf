@@ -59,6 +59,10 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A subtitle or NFO that is a symbolic link is no longer taken along with its video: a release is untrusted, and a
+  link pointing at another file would have been copied into the library or moved in as a link. Such a file is left
+  where it is, and the copy, move and hardlink steps refuse a source that is a link.
+- On a phone, the **back to top** button no longer sits under the activity pill.
 - Choosing TMDB's images no longer replaces an image the owner chose while it runs.
 - A collection with a long name (200 characters) can be renamed and given images again (the router answered 414).
 - A failure when an undo ends can no longer end the server.
