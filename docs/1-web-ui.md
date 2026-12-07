@@ -151,8 +151,10 @@ perfect title still waits for validation, because the numbering may differ.
 ![The Arrivals tab: files ready to transfer, with the TMDB candidate and the destination](images/arrivals-light.png#gh-light-mode-only)
 
 - **Validate** sends the file to the library you pick (by default the one of its kind in the arrival
-  folder's `into`; any library of the work's kind otherwise). The choice is for that file and the
-  release mates that follow it: the next arrival of the same work takes the folder's `into` again.
+  folder's `into`; any library of the work's kind otherwise). The menu follows the candidate you pick, not
+  the name's reading: a film that the name makes look like an episode can still go to a movie library. The choice
+  is for that file and the release mates that follow it: the next arrival of the same work takes the folder's
+  `into` again. When a name cannot be built, the panel gives the reason (a missing value, an unreadable file…).
   Validation runs in the background (the row says "Validating… 3/20").
 - **Ignore** sets the file or its release aside.
 - A series is validated **as a release**, not file by file: the episodes of a folder vote on the series
@@ -165,7 +167,9 @@ perfect title still waits for validation, because the numbering may differ.
 - **Check now**, at the top of the tab, scans the watched folders without waiting for files to settle
   (disabled when no folder is watched).
 - **Analyse everything again** starts over: every file of the downloads folders is analysed again, except
-  those already waiting here. Useful after emptying a library.
+  those already waiting here. It also sets aside, in the background, the waiting files that are no longer on
+  the disk (moved or deleted by hand, or by another tool); a file that is back is found again. Nothing is
+  touched when the arrival folder itself cannot be reached (an unmounted share). Useful after emptying a library.
 
 How a download gets here is explained in [Getting downloads in](4-getting-downloads-in.md).
 

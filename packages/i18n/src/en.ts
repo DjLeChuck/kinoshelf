@@ -1249,7 +1249,7 @@ export const en = {
   'web.arrivals.check.done': 'Releases found: {submitted} submitted, {pending} still settling.',
   'web.arrivals.recheck': 'Analyse everything again',
   'web.arrivals.recheck.hint':
-    'Starts over: every file of the arrival folders is analysed again, except those already waiting here. Useful after emptying a library.',
+    'Starts over: every file of the arrival folders is analysed again, except those already waiting here, and sets aside the waiting files that are no longer on the disk. Useful after emptying a library.',
   'web.arrivals.detect': 'Detect the files already in the libraries',
   'web.arrivals.detect.hint':
     'Reads each library again (with an arrival folder chosen, only the ones it sends to), then sets aside the waiting files it already holds. Useful after adding files to a library by hand.',

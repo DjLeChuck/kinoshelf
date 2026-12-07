@@ -1295,7 +1295,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Dossiers trouvés : {submitted} envoyé(s), {pending} en cours de stabilisation.',
   'web.arrivals.recheck': 'Tout réanalyser',
   'web.arrivals.recheck.hint':
-    'Repart de zéro : chaque fichier des dossiers d’arrivée est réanalysé, sauf ceux qui attendent déjà ici. Utile après avoir vidé une bibliothèque.',
+    'Repart de zéro : chaque fichier des dossiers d’arrivée est réanalysé, sauf ceux qui attendent déjà ici, et met de côté les fichiers en attente qui ne sont plus sur le disque. Utile après avoir vidé une bibliothèque.',
   'web.arrivals.detect': 'Détecter les fichiers déjà présents dans les bibliothèques',
   'web.arrivals.detect.hint':
     'Relit chaque bibliothèque (si un dossier d’arrivée est choisi, seulement celles où il envoie), puis écarte les fichiers en attente qu’elle contient déjà. Utile après avoir ajouté des fichiers à une bibliothèque à la main.',

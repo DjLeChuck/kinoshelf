@@ -86,8 +86,9 @@ written as nothing, with the space or separator before it. A group in square bra
 when everything in it has a value, with the space before it: `{title} ({year}) [imdbid-{imdb}] [{hdr}]` gives
 `Dune (2021) [imdbid-tt1160419] [HDR10]`, and `Dune (2021)` when nothing else is known. Text outside the
 brackets always stays, so put a label in the group with its value: `[HDR: {hdr}]`. `{title}`, `{year}`,
-`{tmdb}`, `{season}` and `{episode}` are required: a work TMDB gives no year cannot be named by a mask
-that uses `{year}` and waits for you in Arrivals. Write `\{`, `\}`, `\[` and `\]` for a literal brace or
+`{tmdb}`, `{season}` and `{episode}` are required. A work TMDB gives no year (a film not released yet) takes
+the year of its file name, and a title TMDB leaves empty becomes its original title; a work with no year
+anywhere cannot be named by a mask that uses `{year}` and waits for you in Arrivals. Write `\{`, `\}`, `\[` and `\]` for a literal brace or
 bracket, and in YAML put a mask that has a backslash between single quotes.
 
 **A custom name is kept as written.** Kinoshelf adds nothing to it, not even the quality label it adds to

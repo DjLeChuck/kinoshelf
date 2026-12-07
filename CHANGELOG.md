@@ -6,6 +6,19 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A film whose name reads as an episode (`Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976)`, where the
+  numbers of the title and the folder repeating the name made guessit see S10E23E80) is read as a film again,
+  and a file the numbers alone make doubtful is left unknown rather than taken for an episode.
+- In Arrivals, the library menu follows the candidate you choose, not the name's reading: a film read as an
+  episode can be validated into a movie library instead of being stuck on the series one.
+- A film TMDB gives no release date (`release_date: ""`) is named with the year of its file instead of being
+  held back as "the target name cannot be built", and a title TMDB leaves empty falls back to the original one.
+  When a name still cannot be built, the panel now says why.
+- **Analyse everything again** in Arrivals sets aside the waiting files that are no longer on the disk (handled by
+  hand, or by another tool) instead of listing them as "to process" for ever.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
