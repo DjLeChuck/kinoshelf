@@ -897,7 +897,28 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       items,
       events,
     });
-    registerWatchRoutes(api, watcher);
+    // One check at a time, in the background: it reads the disk for each waiting file.
+    let sweeping = false;
+    registerWatchRoutes(api, watcher, () => {
+      if (sweeping) {
+        return;
+      }
+      sweeping = true;
+      void service
+        .setAsideGone()
+        .then((count) => {
+          if (count > 0) {
+            noted('watcher').info(`Set aside ${String(count)} waiting file(s) gone from the disk`);
+            events.emit('arrivals');
+          }
+        })
+        .catch((error: unknown) => {
+          noted('watcher').warn(error, 'Could not check the waiting files against the disk');
+        })
+        .finally(() => {
+          sweeping = false;
+        });
+    });
     const report = (): Promise<HealthReport> =>
       healthReport({
         health,

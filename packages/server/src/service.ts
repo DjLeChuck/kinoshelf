@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lstat } from 'node:fs/promises';
+import { lstat, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import {
   buildProfile,
@@ -726,6 +726,61 @@ export class Service {
       checked += batch.entries.length;
       progress?.(checked);
       // The disk is read for each file: let requests through between two batches.
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  }
+
+  /**
+   * Sets aside the waiting arrivals whose file is no longer on the disk (moved, renamed or deleted
+   * by hand, or by another tool): nothing could transfer them, and nothing else would take them
+   * out of Arrivals. Only a file the disk says is absent (`ENOENT`, `ENOTDIR`) goes: a share that
+   * cannot be read says nothing, and one whose arrival folder is gone is left alone as a whole.
+   * What a transfer holds or a validation is rewriting is left too. Not journaled: it is an
+   * `ignored` entry, no file was touched, and "Check all" brings back what is there again.
+   */
+  async setAsideGone(progress?: (checked: number) => void): Promise<number> {
+    const { entries, executions, matches, jobs } = this.deps;
+    const arrivalIds = this.arrivalFolders().map(({ id }) => id);
+    const held = executions.pendingEntries();
+    const rootUp = new Map<string, boolean>();
+    const reachable = async (job: Job | undefined): Promise<boolean> => {
+      const source = this.deps.config.libraries?.find(({ id }) => id === job?.libraryId)?.source;
+      if (source === undefined) {
+        return true;
+      }
+      let up = rootUp.get(source);
+      if (up === undefined) {
+        up = await stat(source).then(
+          (info) => info.isDirectory(),
+          () => false,
+        );
+        rootUp.set(source, up);
+      }
+      return up;
+    };
+    const jobOf = new Map<string, Job | undefined>();
+    let [after, checked, gone] = [0, 0, 0];
+    for (;;) {
+      const batch = entries.pendingBatch(arrivalIds, after, 200, true);
+      if (batch.entries.length === 0) {
+        return gone;
+      }
+      after = batch.last;
+      for (const entry of batch.entries) {
+        if (!jobOf.has(entry.jobId)) {
+          jobOf.set(entry.jobId, jobs.get(entry.jobId));
+        }
+        const holding = held.get(entry.jobId);
+        if (holding === null || holding?.has(entry.id) || matches.locked(this.lockOf(entry))) {
+          continue;
+        }
+        if ((await isAbsent(entry.path)) && (await reachable(jobOf.get(entry.jobId)))) {
+          entries.resolve(entry.id, 'ignored');
+          gone += 1;
+        }
+      }
+      checked += batch.entries.length;
+      progress?.(checked);
       await new Promise((resolve) => setImmediate(resolve));
     }
   }
@@ -1471,4 +1526,28 @@ function toCandidate(stored: StoredCandidate): Candidate {
     ...(stored.year !== undefined && { year: stored.year }),
     ...(stored.posterPath !== undefined && { posterPath: stored.posterPath }),
   };
+}
+
+/** A share that does not answer: one `lstat` must not hold the whole pass for ever. */
+const ABSENCE_TIMEOUT_MS = 30_000;
+
+/** Whether the disk says the path is not there: any other answer, or none, says nothing. */
+async function isAbsent(path: string): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      lstat(path),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`No answer for ${path}`));
+        }, ABSENCE_TIMEOUT_MS);
+      }),
+    ]);
+    return false;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR';
+  } finally {
+    clearTimeout(timer);
+  }
 }

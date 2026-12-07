@@ -6736,7 +6736,7 @@ export interface paths {
         put?: never;
         /**
          * Look at the watched folders now
-         * @description Submits what is there without waiting for it to settle: whoever asks knows it is complete. A file still carrying a download suffix (`.part`, `.!qB`) is left alone. With `all`, starts over: every file is analysed again, except those a job is working on or that already wait in the arrivals (the libraries were emptied, say). Arrival folders that are not watched are looked at too; `source`, the id of an arrival folder, looks at that one alone. 409 `watch.not-configured` when there is no arrival folder nor watched library.
+         * @description Submits what is there without waiting for it to settle: whoever asks knows it is complete. A file still carrying a download suffix (`.part`, `.!qB`) is left alone. With `all`, starts over: every file is analysed again, except those a job is working on or that already wait in the arrivals (the libraries were emptied, say), and the waiting files that are no longer on the disk are set aside, in the background. Arrival folders that are not watched are looked at too; `source`, the id of an arrival folder, looks at that one alone. 409 `watch.not-configured` when there is no arrival folder nor watched library.
          */
         post: {
             parameters: {

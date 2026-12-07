@@ -454,12 +454,15 @@ export class EntryStore {
     arrivalIds: readonly string[],
     after: number,
     limit: number,
+    // The files nobody recognized wait in Arrivals too: a check of the disk looks at them.
+    withUnrecognized = false,
   ): { entries: Entry[]; last: number } {
     const scope = arrivalScope(arrivalIds);
     const rows = this.database
       .prepare<(string | number)[], EntryRow & { seq: number }>(
         `SELECT seq, ${COLUMNS} FROM job_entries
-         WHERE seq > ? AND resolution IS NULL AND classification NOT IN ('unrecognized', 'compliant')
+         WHERE seq > ? AND resolution IS NULL
+           AND classification NOT IN (${withUnrecognized ? '' : "'unrecognized', "}'compliant')
            AND ${scope.sql}
          ORDER BY seq LIMIT ?`,
       )

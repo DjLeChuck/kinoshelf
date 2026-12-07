@@ -846,6 +846,11 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
   again (`work_destinations` is gone). Once a job is stored,
   `Service.planArrivals` plans each file matched with confidence again for the library it goes to
   (the analysis used the global profile); a file left unmatched keeps waiting.
+- **Files gone from the disk** (`Service.setAsideGone`, started by `POST /api/watch/scan` with `all`, in the background, one at a
+  time, `app.ts`): a waiting arrival whose file the disk says is absent (`lstat` `ENOENT`/`ENOTDIR`, never another error or a silence
+  of 30 s) is resolved `ignored`, nothing journaled, one `watcher` log line and one `arrivals` event; "Check all" brings back what is
+  there again. An arrival folder that is itself gone (an unmounted share) leaves its files alone, and so do a held file or a release
+  being validated. It is not run at start, nor on a plain "Check now".
 - **Arrivals already in the library** (`duplicates.ts`, `entry-sql.ts`; `job_entries.duplicate_*`): once an arrival's plan is
   final (`planArrivals`) and after each validation (`runMatch`), `DuplicateFinder.verdict` compares it with the snapshot of
   its destination library: same `tmdb_id` (an episode: same season and overlapping `episode`..`episodeEnd`), then `same-file`

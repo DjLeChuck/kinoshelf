@@ -99,6 +99,34 @@ describe('GET /api/entries/:id', () => {
   });
 });
 
+describe('POST /api/watch/scan, all', () => {
+  it('sets aside the waiting files that are no longer on the disk', async () => {
+    const { h, downloads } = await setup();
+    const gone = await put(join(downloads, 'Mystery.Home.Video.mkv'));
+    await put(join(downloads, 'Other.Mystery.Film.mkv'));
+    await scanDownloads(h);
+    expect((await arrivals(h)).items).toHaveLength(2);
+
+    // Handled by hand, beside Kinoshelf: the list does not know.
+    await rm(gone);
+    expect((await h.request('POST', '/api/watch/scan', { all: true })).statusCode).toBe(200);
+    await vi.waitFor(async () => {
+      expect((await arrivals(h)).items.map(({ file }) => file)).toEqual(['Other.Mystery.Film.mkv']);
+    });
+  });
+
+  it('leaves everything alone when the arrival folder itself is gone', async () => {
+    const { h, downloads } = await setup();
+    await put(join(downloads, 'Mystery.Home.Video.mkv'));
+    await scanDownloads(h);
+    // An unmounted share: its files cannot be told from deleted ones.
+    await rm(downloads, { recursive: true });
+    await h.request('POST', '/api/watch/scan', { all: true });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect((await arrivals(h)).items).toHaveLength(1);
+  });
+});
+
 describe('GET /api/arrivals', () => {
   it('lists what an arrival folder holds that needs a human, with where it would go', async () => {
     const { h, roots, downloads } = await setup();
