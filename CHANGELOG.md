@@ -16,6 +16,9 @@ All notable changes to Kinoshelf are written here. The format follows
 - A film TMDB gives no release date (`release_date: ""`) is named with the year of its file instead of being
   held back as "the target name cannot be built", and a title TMDB leaves empty falls back to the original one.
   When a name still cannot be built, the panel now says why.
+- A title written with a ligature (`Le cœur qui bat`, `Œuvres`) is no longer told apart from the same title
+  without it (`Le coeur qui bat`) when matching a file, and Arrivals no longer explains why a score is "not 100 %"
+  when it is 100 %.
 - **Analyse everything again** in Arrivals sets aside the waiting files that are no longer on the disk (handled by
   hand, or by another tool) instead of listing them as "to process" for ever.
 
