@@ -150,8 +150,11 @@ titre parfait attend tout de même une validation, car la numérotation peut dif
 ![L’onglet Arrivées : des fichiers prêts à transférer, avec le candidat TMDB et la destination](../images/fr/arrivals-light.png#gh-light-mode-only)
 
 - **Valider** envoie le fichier vers la bibliothèque que vous choisissez (par défaut celle de son type dans le `into` du
-  dossier d’arrivée ; n’importe quelle bibliothèque du type de l’œuvre sinon). Le choix vaut pour ce fichier et les
-  autres fichiers de la release qui le suivent : la prochaine arrivée de la même œuvre reprend le `into` du dossier.
+  dossier d’arrivée ; n’importe quelle bibliothèque du type de l’œuvre sinon). Le menu suit le candidat que vous
+  choisissez, pas la lecture du nom : un film que le nom fait passer pour un épisode peut tout de même aller dans une
+  bibliothèque de films. Le choix vaut pour ce fichier et les autres fichiers de la release qui le suivent : la prochaine
+  arrivée de la même œuvre reprend le `into` du dossier. Quand un nom ne peut pas être construit, le panneau en donne la
+  raison (une valeur manquante, un fichier illisible…).
   La validation s’exécute en arrière-plan (la ligne affiche « Validation… 3/20 »).
 - **Ignorer** met de côté le fichier ou sa release.
 - Une série est validée **en tant que release**, pas fichier par fichier : les épisodes d’un dossier votent pour le titre de la
@@ -164,7 +167,10 @@ titre parfait attend tout de même une validation, car la numérotation peut dif
 - **Vérifier maintenant**, en haut de l’onglet, analyse les dossiers surveillés sans attendre que les fichiers se stabilisent
   (désactivé quand aucun dossier n’est surveillé).
 - **Tout réanalyser** repart de zéro : chaque fichier des dossiers de téléchargements est analysé de nouveau, sauf
-  ceux qui attendent déjà ici. Utile après avoir vidé une bibliothèque.
+  ceux qui attendent déjà ici. Il met aussi de côté, en arrière-plan, les fichiers en attente qui ne sont plus sur le
+  disque (déplacés ou supprimés à la main, ou par un autre outil) ; un fichier qui est revenu est retrouvé. Rien n’est
+  touché quand le dossier d’arrivée lui-même est inaccessible (un partage non monté). Utile après avoir vidé une
+  bibliothèque.
 
 La façon dont un téléchargement arrive ici est expliquée dans [Faire entrer les téléchargements](4-getting-downloads-in.md).
 

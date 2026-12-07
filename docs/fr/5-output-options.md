@@ -94,8 +94,9 @@ que si tout ce qu’il contient a une valeur, avec l’espace qui le précède :
 `{title} ({year}) [imdbid-{imdb}] [{hdr}]` donne `Dune (2021) [imdbid-tt1160419] [HDR10]`, et
 `Dune (2021)` quand rien d’autre n’est connu. Le texte hors des crochets reste toujours : mettez donc
 une étiquette dans le groupe avec sa valeur : `[HDR: {hdr}]`. `{title}`, `{year}`, `{tmdb}`,
-`{season}` et `{episode}` sont obligatoires : une œuvre à laquelle TMDB ne donne aucune année ne peut
-pas être nommée par un masque qui utilise `{year}` et vous attend dans Arrivées. Écrivez `\{`, `\}`,
+`{season}` et `{episode}` sont obligatoires. Une œuvre à laquelle TMDB ne donne aucune année (un film pas encore
+sorti) prend l’année du nom de son fichier, et un titre que TMDB laisse vide devient son titre original ; une œuvre
+sans année nulle part ne peut pas être nommée par un masque qui utilise `{year}` et vous attend dans Arrivées. Écrivez `\{`, `\}`,
 `\[` et `\]` pour une accolade ou un crochet littéral, et en YAML placez entre apostrophes simples un
 masque qui contient une barre oblique inverse.
 

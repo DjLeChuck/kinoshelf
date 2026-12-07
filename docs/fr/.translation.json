@@ -4,8 +4,8 @@
     "commit": "dc072af47dd5c6534fa7601d85fdd814e8defdd1"
   },
   "1-web-ui.md": {
-    "sha256": "672114776736ec6025ccafefc4cad214067f243bb2793556279eddbc304b0111",
-    "commit": "dc072af47dd5c6534fa7601d85fdd814e8defdd1"
+    "sha256": "dbfa458954c7736c2d0d7cc3b5e12b1b580c43d609023bb81f68a90f354172a9",
+    "commit": "970b55120e07addbba820093803a13e0d120536e"
   },
   "2-libraries.md": {
     "sha256": "fdacea324fa7525f68b2c365e14ba52b993ebaf800cebda452ec041b451a3ab6",
@@ -20,8 +20,8 @@
     "commit": "e621f6e33ee6fd5019f73b123968940d734841c5"
   },
   "5-output-options.md": {
-    "sha256": "4a830965a16c8a383dcb66f3d8668176114a210cd2a72cdcc8adb94a5e54b45b",
-    "commit": "a6292006f650556c1b43485d05d1d4eda58e1a50"
+    "sha256": "87b45705991823f636f0e8b8fc1ec034f92d92abf63c378d512ef96b1e82e227",
+    "commit": "970b55120e07addbba820093803a13e0d120536e"
   },
   "6-configuration.md": {
     "sha256": "7e00f76fad8ac408088636a22e91f1c90e80b4b2016fa32e10a70fb4dc424852",
