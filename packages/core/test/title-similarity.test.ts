@@ -9,7 +9,8 @@ describe('normalizeTitle', () => {
     ['Le Fabuleux Destin d Amelie Poulain', 'le fabuleux destin d amelie poulain'],
     ['Tom & Jerry', 'tom and jerry'],
     ['  Mr. Robot!  ', 'mr robot'],
-    ['Œuvre — Été', 'œuvre ete'],
+    ['Œuvre — Été', 'oeuvre ete'],
+    ['Cœur, Æon, Straße', 'coeur aeon strasse'],
   ])('%j → %j', (input, expected) => {
     expect(normalizeTitle(input)).toBe(expected);
   });
@@ -19,6 +20,11 @@ describe('titleSimilarity', () => {
   it('is 1 for titles identical once normalized', () => {
     expect(titleSimilarity("Grey's Anatomy", 'grey s anatomy')).toBe(1);
     expect(titleSimilarity('Dune Part Two', 'Dune: Part Two')).toBe(1);
+  });
+
+  it('reads a ligature as the two letters a file name uses', () => {
+    expect(titleSimilarity('Le Coeur qui Bat', 'Le cœur qui bat')).toBe(1);
+    expect(titleSimilarity('Oeuvre', 'Œuvre')).toBe(1);
   });
 
   it('treats an apostrophe as a word break or as nothing, whichever fits', () => {

@@ -1,14 +1,20 @@
 import type { Candidate } from '../types/provider.js';
 
 function flatten(title: string, apostrophe: string): string {
-  return title
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/['’`]/g, apostrophe)
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return (
+    title
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      // Ligatures have no Unicode decomposition: `Le cœur qui bat` is `Le coeur qui bat` in a file name.
+      .replace(/œ/g, 'oe')
+      .replace(/æ/g, 'ae')
+      .replace(/ß/g, 'ss')
+      .replace(/&/g, ' and ')
+      .replace(/['’`]/g, apostrophe)
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+  );
 }
 
 /**
