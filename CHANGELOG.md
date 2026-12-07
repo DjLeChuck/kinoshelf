@@ -6,6 +6,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-07
+
 ### Fixed
 
 - A film whose name reads as an episode (`Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976)`, where the
@@ -19,6 +21,8 @@ All notable changes to Kinoshelf are written here. The format follows
 - A title written with a ligature (`Le cœur qui bat`, `Œuvres`) is no longer told apart from the same title
   without it (`Le coeur qui bat`) when matching a file, and Arrivals no longer explains why a score is "not 100 %"
   when it is 100 %.
+- A scan that ends while the probe queue is waiting no longer makes it read, and log as a failure, a file the
+  library has just dropped (a 0-byte file taken for a sample, a file that went away).
 - **Analyse everything again** in Arrivals sets aside the waiting files that are no longer on the disk (handled by
   hand, or by another tool) instead of listing them as "to process" for ever.
 
@@ -320,7 +324,8 @@ First stable release.
   binaries for Linux (x64, arm64) and macOS (arm64), with ffprobe included and a `SHA256SUMS` file.
 - **Documentation** site built from `docs/`.
 
-[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.0.0...v1.1.0
