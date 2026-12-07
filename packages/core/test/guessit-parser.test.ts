@@ -294,6 +294,23 @@ describe('GuessitParser', () => {
       expect(parsed.episodes).toEqual([]);
     });
 
+    it('does not read the numbers of a title as an episode (1080 as S10E80, 1839 as S18E39)', () => {
+      for (const name of [
+        'Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976) [imdbid-tt0073198] [tmdbtvid-44012]/Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976) 1080p AAC [imdbid-tt0073198] [tmdbtvid-44012].mkv',
+        '15 Février 1839 (2001) [imdbid-tt0237994] [tmdbtvid-51953]/15 Février 1839 (2001) 1080p AC3 [imdbid-tt0237994] [tmdbtvid-51953].mkv',
+      ]) {
+        const parsed = parser.parse(`/media/DVD/${name}`);
+        expect(parsed.kind).toBe('movie');
+        expect(parsed.episodes).toEqual([]);
+        expect(parsed.title).toMatch(/Bruxelles|1839/);
+      }
+      // Without the year, the folder repeating the name, the numbers stay a doubt: not an episode.
+      const bare = parser.parse(
+        '/media/DVD/Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles.mkv',
+      );
+      expect(bare.kind).toBe('unknown');
+    });
+
     it('does not take a year for a season', () => {
       const mulan = parser.parse(
         "Mulan 2 (la mission de l'Empereur) (2004)/Mulan 2 (la mission de l'Empereur) (2004) 1080p AC3.mkv",

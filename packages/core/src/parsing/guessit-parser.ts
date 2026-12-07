@@ -168,6 +168,17 @@ export class GuessitParser implements Parser {
       }
     }
 
+    // The folder can turn a film into an episode: its name repeats the file's, and guessit then
+    // reads the numbers of the title (`Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976)`
+    // in a folder of the same name is S10E23E80) as it does not for the file alone. When the file
+    // alone is a film and nothing in the path marks an episode, it is one.
+    const film = context.length > 1 && guess.type === 'episode' ? this.guess(fileName) : undefined;
+    if (film?.type === 'movie' && !context.some((segment) => EPISODE_MARKER.test(segment))) {
+      // Its own reading, which keeps the whole title; the folder may hold the year it lacks.
+      guess =
+        film.year === undefined && guess.year !== undefined ? { ...film, year: guess.year } : film;
+    }
+
     // A number with no marker that reassembles from season and episode (`2049` = S20E49, `116` =
     // S01E16) is not necessarily an episode. A year-like one is part of a title (`Blade Runner
     // 2049`), so the file is a movie. Any other could equally be an absolute episode number
@@ -190,11 +201,15 @@ export class GuessitParser implements Parser {
     } else if (
       guess.type === 'episode' &&
       seasonList.length === 1 &&
-      episodeList.length === 1 &&
+      episodeList.length >= 1 &&
       !EPISODE_MARKER.test(base)
     ) {
-      const token = (seasonList[0] ?? 0) * 100 + (episodeList[0] ?? 0);
-      if (base.includes(String(token))) {
+      // Any of the episodes may be the one reassembled: guessit also reads the other numbers of
+      // the title as episodes (`Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles` is S10E23E80).
+      const token = episodeList
+        .map((episode) => (seasonList[0] ?? 0) * 100 + episode)
+        .find((candidate) => base.includes(String(candidate)));
+      if (token !== undefined) {
         if (token >= 1900 && token <= 2099) {
           guess = this.guess(context, { type: 'movie' }) ?? guess;
         } else {
