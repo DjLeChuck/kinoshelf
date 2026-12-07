@@ -445,7 +445,8 @@
             selected = candidate;
           }}
         />
-        {#if entry.limits.length > 0}
+        <!-- A full score has nothing to explain, whatever a criterion said (a known id lifts it). -->
+        {#if entry.limits.length > 0 && (entry.candidates[0]?.score ?? 0) < 100}
           <div class="alert alert-info unknown" role="status">
             <p>{t('web.queue.limits')}</p>
             <ul>
