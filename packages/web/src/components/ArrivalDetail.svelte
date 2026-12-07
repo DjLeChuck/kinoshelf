@@ -139,8 +139,9 @@
   const reasons = (list: readonly ConflictBody[]): string =>
     list
       .map((c) => {
-        // A kind with no library to receive it says so, rather than "the name cannot be built".
-        if (c.detail?.code.startsWith('plan.no-')) {
+        // The cause the planner gave (no library for the kind, no year, a probe that failed…) says
+        // more than "the name cannot be built".
+        if (c.detail) {
           return messageOf(t, new ApiError(422, c.detail.code, c.detail.params));
         }
         const reason = t(`conflict.${c.reason}` as MessageKey);
