@@ -58,7 +58,11 @@ export interface Arrival {
   readonly sourceId: string | null;
   readonly destination: { readonly libraryId: string | null };
   /** The libraries it could go to: its kind's, or all of them when the kind is unknown. */
-  readonly destinationOptions: readonly { readonly id: string; readonly name: string }[];
+  readonly destinationOptions: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly type: 'movie' | 'series';
+  }[];
   readonly reason: string | null;
   readonly candidates: readonly Candidate[];
   readonly conflicts: readonly ConflictBody[];

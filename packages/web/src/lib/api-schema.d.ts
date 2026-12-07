@@ -9431,6 +9431,8 @@ export interface paths {
                                 destinationOptions: {
                                     id: string;
                                     name: string;
+                                    /** @enum {string} */
+                                    type: "movie" | "series";
                                 }[];
                                 reason: string | null;
                                 candidates: {
@@ -9589,6 +9591,8 @@ export interface paths {
                             destinationOptions: {
                                 id: string;
                                 name: string;
+                                /** @enum {string} */
+                                type: "movie" | "series";
                             }[];
                             reason: string | null;
                             candidates: {

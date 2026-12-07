@@ -35,7 +35,7 @@ const arrival = (over: Partial<Arrival> = {}): Arrival => ({
   year: 2021,
   sourceId: 'dl',
   destination: { libraryId: 'films' },
-  destinationOptions: [{ id: 'films', name: 'Films' }],
+  destinationOptions: [{ id: 'films', name: 'Films', type: 'movie' }],
   reason: null,
   candidates: [],
   unknownEpisodes: [],

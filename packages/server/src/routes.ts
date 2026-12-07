@@ -225,7 +225,9 @@ function presentArrival(
     year: entry.parsed.year ?? null,
     sourceId: job?.libraryId ?? null,
     destination,
-    destinationOptions: service.destinationOptions(entry).map(({ id, name }) => ({ id, name })),
+    destinationOptions: service
+      .destinationOptions()
+      .map(({ id, name, type }) => ({ id, name, type })),
     reason: entry.reason,
     candidates: entry.candidates,
     // The files of the release TMDB has no season and episode for: what keeps the choice under the

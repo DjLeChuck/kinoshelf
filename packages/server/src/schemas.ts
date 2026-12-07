@@ -1045,13 +1045,17 @@ export const arrivalsSchema = {
               libraryId: { type: 'string', nullable: true },
             },
           },
-          /** The libraries it could go to: its kind's, or all of them when the kind is unknown. */
+          /** The typed libraries it could go to; the candidate's kind tells which are fit. */
           destinationOptions: {
             type: 'array',
             items: {
               type: 'object',
-              required: ['id', 'name'],
-              properties: { id: { type: 'string' }, name: { type: 'string' } },
+              required: ['id', 'name', 'type'],
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                type: { type: 'string', enum: ['movie', 'series'] },
+              },
             },
           },
           reason: entrySchema.properties.reason,

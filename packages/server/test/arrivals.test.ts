@@ -31,7 +31,7 @@ interface Arrival {
   resolution: string | null;
   sourceId: string | null;
   destination: { libraryId: string | null };
-  destinationOptions: { id: string; name: string }[];
+  destinationOptions: { id: string; name: string; type: string }[];
   duplicate: {
     kind: string;
     path: string;
@@ -122,8 +122,12 @@ describe('GET /api/arrivals', () => {
       kind: 'movie',
       destination: { libraryId: 'films' },
     });
-    // Only the libraries of its kind are offered.
-    expect(found.items[1]?.destinationOptions.map((o) => o.id)).toEqual(['films', 'films-4k']);
+    // Every typed library is offered, each with its type: the web keeps those of the kind chosen.
+    expect(found.items[1]?.destinationOptions.map((o) => [o.id, o.type])).toEqual([
+      ['films', 'movie'],
+      ['films-4k', 'movie'],
+      ['series', 'series'],
+    ]);
     expect((await arrivals(h, '?state=review')).items).toEqual([]);
     expect((await arrivals(h, '?state=ready')).items.map((item) => item.file)).toEqual([
       'Dune.2021.mkv',
@@ -132,7 +136,7 @@ describe('GET /api/arrivals', () => {
     expect(roots.films).not.toBe(roots.uhd);
   });
 
-  it('offers every library for a file whose kind nobody could tell', async () => {
+  it('offers the same libraries for a file whose kind nobody could tell', async () => {
     const { h, downloads } = await setup();
     // An episode number with no season: neither a film nor an episode Kinoshelf can place.
     await put(join(downloads, '[Group] Some Anime - 05 [1080p].mkv'));
@@ -168,7 +172,9 @@ describe('GET /api/arrivals', () => {
     // Not the first series library: this folder was told to send movies only. The libraries of the
     // kind stay offered, so a human can still choose one.
     expect(episode?.destination).toEqual({ libraryId: null });
-    expect(episode?.destinationOptions.map((o) => o.id)).toEqual(['series']);
+    expect(episode?.destinationOptions.filter((o) => o.type === 'series').map((o) => o.id)).toEqual(
+      ['series'],
+    );
   });
 
   it('leaves out what a library organized in place holds', async () => {
@@ -471,6 +477,25 @@ describe('arrivals the destination library already holds', () => {
     );
     expect((await arrivals(h)).items[0]).toMatchObject({ state: 'ready', duplicate: null });
     expect(roots.uhd).not.toBe(roots.films);
+  });
+
+  it('validates as a movie a file the name read as an episode, in a movie library', async () => {
+    const { h, downloads } = await setup();
+    await put(join(downloads, 'Mystery.Show.S01E01.mkv'));
+    await scanDownloads(h);
+    const [wrong] = (await arrivals(h)).items;
+    expect(wrong).toMatchObject({ kind: 'series' });
+    // The libraries stay offered whatever the name says, each with its type.
+    expect(wrong?.destinationOptions.some(({ type }) => type === 'movie')).toBe(true);
+
+    // A series library does not take a film; a movie one does.
+    const refused = await h.match(wrong?.id ?? '', { ...DUNE, libraryId: 'series' });
+    expect(refused.statusCode).toBe(422);
+    expect((await h.match(wrong?.id ?? '', { ...DUNE, libraryId: 'films' })).statusCode).toBe(200);
+    expect((await arrivals(h)).items[0]).toMatchObject({
+      state: 'ready',
+      destination: { libraryId: 'films' },
+    });
   });
 
   it('validating an other version confirms it: it goes out as a second version', async () => {

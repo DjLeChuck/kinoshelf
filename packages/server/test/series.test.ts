@@ -435,11 +435,12 @@ describe('an episode that arrives', () => {
     await put(join(downloads, 'Mystery.Home.Video.S01E02.mkv'), 'two');
     const jobId = await scan();
     const waiting = (await h.request('GET', '/api/arrivals')).json<{
-      items: { id: string; kind: string; destinationOptions: { id: string }[] }[];
+      items: { id: string; kind: string; destinationOptions: { id: string; type: string }[] }[];
     }>().items;
-    // An episode can only go to a library of series.
     expect(waiting[0]).toMatchObject({ kind: 'series' });
-    expect(waiting[0]?.destinationOptions.map((option) => option.id)).toEqual(['shows', 'anime']);
+    expect(
+      waiting[0]?.destinationOptions.filter(({ type }) => type === 'series').map(({ id }) => id),
+    ).toEqual(['shows', 'anime']);
     const matched = await h.match(waiting[0]?.id ?? '', {
       kind: 'series',
       id: SHOW,

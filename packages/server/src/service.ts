@@ -577,12 +577,13 @@ export class Service {
     return (this.deps.config.libraries ?? []).filter(({ into }) => into !== undefined);
   }
 
-  /** The libraries a file could go to: the typed ones of its kind, all of them if it has none. */
-  destinationOptions(entry: Entry): LibraryConfig[] {
-    const kind = kindOf(entry);
-    return (this.deps.config.libraries ?? []).filter(
-      ({ type }) => type !== undefined && (kind === null || type === kind),
-    );
+  /**
+   * The libraries a file could go to: every typed one. The name's reading of the kind is a guess
+   * (a movie called `Jeanne Dielman, 23, quai du Commerce` reads as an episode), so the web narrows
+   * the list to the kind of the candidate chosen, by each library's `type`.
+   */
+  destinationOptions(): LibraryConfig[] {
+    return (this.deps.config.libraries ?? []).filter(({ type }) => type !== undefined);
   }
 
   /**

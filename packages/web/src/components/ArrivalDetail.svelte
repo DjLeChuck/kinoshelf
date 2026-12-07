@@ -62,7 +62,7 @@
   let kind = $state<'' | 'movie' | 'series'>('');
   let busy = $state(false);
   /* svelte-ignore state_referenced_locally */
-  let library = $state(entry.destination.libraryId ?? entry.destinationOptions[0]?.id ?? '');
+  let library = $state(entry.destination.libraryId ?? '');
   /** `''`: automatic, from the name and then from the file. */
   let screenSize = $state('');
   let failure = $state<unknown>(undefined);
@@ -112,6 +112,20 @@
     return seasons;
   });
   const name = $derived(label(entry, siblings));
+  /**
+   * The kind the libraries are narrowed to: the candidate's once one is chosen, since the name's
+   * reading is a guess (a film called `Jeanne Dielman, 23, quai du Commerce` reads as an episode).
+   */
+  const fitKind = $derived(selected?.kind ?? entry.kind);
+  const options = $derived(
+    entry.destinationOptions.filter(({ type }) => fitKind === null || type === fitKind),
+  );
+  // The library follows the candidate's kind: one of another kind gives way to the first fit.
+  $effect(() => {
+    if (!options.some(({ id }) => id === library)) {
+      library = options[0]?.id ?? '';
+    }
+  });
   /** Only a library other than the default one is a choice; the server knows the default. */
   const chosenLibrary = $derived(
     library !== '' && library !== entry.destination.libraryId ? library : undefined,
@@ -557,12 +571,12 @@
 
   {#if present}
     <!-- Nothing to choose: the library holds the file. -->
-  {:else if entry.kind !== null && entry.destinationOptions.length === 0}
+  {:else if fitKind !== null && options.length === 0}
     <p class="alert alert-warn" role="note">
-      {t(`web.queue.library.none.${entry.kind}`)}
+      {t(`web.queue.library.none.${fitKind}`)}
       <Link href="/settings#libraries">{t('web.queue.library.none.link')}</Link>
     </p>
-  {:else if entry.destinationOptions.length > 0}
+  {:else if options.length > 0}
     <section aria-labelledby="library-title">
       <h3 id="library-title">{t('web.queue.library')}</h3>
       <select
@@ -571,7 +585,7 @@
         aria-labelledby="library-title"
         bind:value={library}
       >
-        {#each entry.destinationOptions as option (option.id)}
+        {#each options as option (option.id)}
           <option value={option.id}>{option.name}</option>
         {/each}
       </select>
