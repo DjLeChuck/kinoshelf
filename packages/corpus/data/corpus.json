@@ -3076,5 +3076,25 @@
       "season": 1,
       "episodes": [1]
     }
+  },
+  {
+    "path": "DVD/Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976) [imdbid-tt0073198] [tmdbtvid-44012]/Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles (1976) 1080p AAC [imdbid-tt0073198] [tmdbtvid-44012].mkv",
+    "language": "fr",
+    "note": "from a real library: a film whose title holds numbers (read as S10E23E80), in a folder of the same name",
+    "expect": {
+      "status": "matched",
+      "tmdb": 44012,
+      "kind": "movie"
+    }
+  },
+  {
+    "path": "DVD/15 Février 1839 (2001) [imdbid-tt0237994] [tmdbtvid-51953]/15 Février 1839 (2001) 1080p AC3 [imdbid-tt0237994] [tmdbtvid-51953].mkv",
+    "language": "fr",
+    "note": "from a real library: a film whose title ends with a year-like number (read as S18E39), in a folder of the same name",
+    "expect": {
+      "status": "matched",
+      "tmdb": 51953,
+      "kind": "movie"
+    }
   }
 ]

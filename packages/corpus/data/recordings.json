@@ -1,4 +1,12 @@
 {
+  "/3/find/tt0073198?external_source=imdb_id&language=fr": {
+    "status": 200,
+    "body": "{\"movie_results\":[{\"adult\":false,\"backdrop_path\":\"/2qL6rsvq29ueZ0ITh47Jj2F985R.jpg\",\"genre_ids\":[18],\"id\":44012,\"title\":\"Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles\",\"original_language\":\"fr\",\"original_title\":\"Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles\",\"overview\":\"Une femme au foyer veuve et solitaire accomplit ses tâches quotidiennes et s'occupe de son appartement où elle vit avec son fils adolescent, et fait des combines occasionnelles pour joindre les deux bouts. Lentement, son quotidien ritualisé commence à s'effondrer.\",\"popularity\":2.4757,\"poster_path\":\"/b5cey5yKfPXZBwj2gTRREALUvzA.jpg\",\"release_date\":\"1976-01-21\",\"softcore\":false,\"video\":false,\"vote_average\":7.366,\"vote_count\":429,\"media_type\":\"movie\"}],\"person_results\":[],\"tv_results\":[],\"tv_episode_results\":[],\"tv_season_results\":[]}"
+  },
+  "/3/find/tt0237994?external_source=imdb_id&language=fr": {
+    "status": 200,
+    "body": "{\"movie_results\":[{\"adult\":false,\"backdrop_path\":\"/edJI9Qev6L1wlBhuoQbshQ3BiXx.jpg\",\"genre_ids\":[18,36],\"id\":51953,\"title\":\"15 Février 1839\",\"original_language\":\"fr\",\"original_title\":\"15 Février 1839\",\"overview\":\"Au lendemain de l'insurrection de 1837, huit cents patriotes sont enfermés à la prison de Montréal. Parmi eux, une centaine de condamnés à mort. Au petit matin du 14 février 1839, Marie-Thomas Chevalier De Lorimier et Charles Hindelang apprennent qu'ils seront pendus le lendemain.\",\"popularity\":0.549,\"poster_path\":\"/jdfQpgECLfmN3Ibg1Cves1xUUlO.jpg\",\"release_date\":\"2001-01-26\",\"softcore\":false,\"video\":false,\"vote_average\":7.4,\"vote_count\":18,\"media_type\":\"movie\"}],\"person_results\":[],\"tv_results\":[],\"tv_episode_results\":[],\"tv_season_results\":[]}"
+  },
   "/3/movie/10009/alternative_titles?": {
     "status": 200,
     "body": "{\"id\":10009,\"titles\":[{\"title\":\"Bjørnebrødre\"},{\"title\":\"Bjørne Brødre\"},{\"title\":\"Frère des Ours\"},{\"title\":\"Tierra de osos\"},{\"title\":\"Medvedí bratia\"},{\"title\":\"დათვი ძმა\"},{\"title\":\"Anh Em Nhà Gấu\"},{\"title\":\"Ayı Qardaş\"},{\"title\":\"Bärenbrüder\"}]}"
@@ -675,6 +683,10 @@
     "status": 200,
     "body": "{\"id\":438631,\"titles\":[{\"title\":\"デューン\"},{\"title\":\"Dune: Part One\"},{\"title\":\"חולית: חלק ראשון\"},{\"title\":\"デューン 砂の惑星\"},{\"title\":\"DUNE デューン 砂の惑星\"},{\"title\":\"듄\"},{\"title\":\"Дюна\"},{\"title\":\"Dune: Part One\"},{\"title\":\"Duna: Parte Um\"},{\"title\":\"Duna: Primeira Part\"},{\"title\":\"沙丘\"},{\"title\":\"Dune - Première partie\"},{\"title\":\"Duna: Pjesa e Parë\"},{\"title\":\"Dune: Parte uno\"},{\"title\":\"Duna: Parte 1\"},{\"title\":\"დიუნი\"},{\"title\":\"沙丘瀚戰：第一章\"},{\"title\":\"Դյունա\"},{\"title\":\"デューン 砂の惑星PART1\"},{\"title\":\"Dyuna\"},{\"title\":\"სილახვავი\"},{\"title\":\"Dyun\"}]}"
   },
+  "/3/movie/44012/alternative_titles?": {
+    "status": 200,
+    "body": "{\"id\":44012,\"titles\":[{\"title\":\"Жанна Дільман, набережна Комерції, будинок 23, Брюссель 1080\"},{\"title\":\"Jeanne Dielman, 23, quai du Commerce, 1080 Bruselas\"},{\"title\":\"Jeanne Dielman, 23 Commerce Quay, 1080 Brussels\"},{\"title\":\"主婦日誌\"}]}"
+  },
   "/3/movie/4415/alternative_titles?": {
     "status": 200,
     "body": "{\"id\":4415,\"titles\":[{\"title\":\"悲惨世界\"},{\"title\":\"新悲惨世界\"},{\"title\":\"孤星淚 (電影)\"},{\"title\":\"Los Miserables\"},{\"title\":\"孤星泪\"},{\"title\":\"Les Miserables\"},{\"title\":\"Səfillər\"}]}"
@@ -722,6 +734,10 @@
   "/3/movie/51896/alternative_titles?": {
     "status": 200,
     "body": "{\"id\":51896,\"titles\":[{\"title\":\"Dyo Aftokinita, Ena Vrady\"}]}"
+  },
+  "/3/movie/51953/alternative_titles?": {
+    "status": 200,
+    "body": "{\"id\":51953,\"titles\":[]}"
   },
   "/3/movie/535075/alternative_titles?": {
     "status": 200,
@@ -1251,6 +1267,10 @@
     "status": 200,
     "body": "{\"results\":[]}"
   },
+  "/3/search/movie?include_adult=false&language=fr&query=15+F%C3%A9vrier+1839&year=2001": {
+    "status": 200,
+    "body": "{\"results\":[{\"id\":51953,\"title\":\"15 Février 1839\",\"original_title\":\"15 Février 1839\",\"release_date\":\"2001-01-26\",\"poster_path\":\"/jdfQpgECLfmN3Ibg1Cves1xUUlO.jpg\",\"popularity\":0.549}]}"
+  },
   "/3/search/movie?include_adult=false&language=fr&query=Aladdin&year=1992": {
     "status": 200,
     "body": "{\"results\":[{\"id\":812,\"title\":\"Aladdin\",\"original_title\":\"Aladdin\",\"release_date\":\"1992-11-25\",\"poster_path\":\"/7Hf6Y7WRRRVDBHn5lJghcXXp4DT.jpg\",\"popularity\":19.6156},{\"id\":343693,\"title\":\"Aladdin\",\"original_title\":\"Aladdin\",\"release_date\":\"1992-04-27\",\"poster_path\":\"/6NGjDdErVOmnoqLnjh0ouRfxerS.jpg\",\"popularity\":1.6489},{\"id\":357528,\"title\":\"Aladdin\",\"original_title\":\"Aladdin\",\"release_date\":\"1992-11-16\",\"poster_path\":\"/iYSvcS94KrI3I0GxXdPWUaUmQvw.jpg\",\"popularity\":4.4738},{\"id\":19330,\"title\":\"Aladdin: A Musical Spectacular\",\"original_title\":\"Aladdin: A Musical Spectacular\",\"release_date\":\"1992-11-11\",\"poster_path\":\"/5hsKrXIO5Vpp4ZxhVGXR1vL4EcQ.jpg\",\"popularity\":0.4538},{\"id\":367639,\"title\":\"The Making of Aladdin: A Whole New World\",\"original_title\":\"The Making of Aladdin: A Whole New World\",\"release_date\":\"1992-11-25\",\"poster_path\":\"/lDtIP7osw3teeb3vNI02fQtJp0d.jpg\",\"popularity\":0.8638}]}"
@@ -1444,6 +1464,14 @@
     "body": "{\"results\":[{\"id\":346364,\"title\":\"Ça\",\"original_title\":\"It\",\"release_date\":\"2017-09-06\",\"poster_path\":\"/3SUz0F0I2Bodcj9Ev2pYSWnE9zp.jpg\",\"popularity\":19.8581},{\"id\":50546,\"title\":\"Le Mytho\",\"original_title\":\"Just Go with It\",\"release_date\":\"2011-02-10\",\"poster_path\":\"/rZxtqAKfOUMchFlhViM03vSxiQX.jpg\",\"popularity\":10.4427},{\"id\":340677,\"title\":\"I.T.\",\"original_title\":\"I.T.\",\"release_date\":\"2016-09-09\",\"poster_path\":\"/vQfAmYY7GFE9vdZkQuqpOBmGlB1.jpg\",\"popularity\":3.9134},{\"id\":239,\"title\":\"Certains l'aiment chaud\",\"original_title\":\"Some Like It Hot\",\"release_date\":\"1959-03-19\",\"poster_path\":\"/euufDAwaAcCOxD4l0c5nsS8YBca.jpg\",\"popularity\":9.4997},{\"id\":293,\"title\":\"Et au milieu coule une rivière\",\"original_title\":\"A River Runs Through It\",\"release_date\":\"1992-10-09\",\"poster_path\":\"/zePnAdcgh9wBzHAEW4WKan5vpio.jpg\",\"popularity\":8.0613},{\"id\":1585,\"title\":\"La vie est belle\",\"original_title\":\"It's a Wonderful Life\",\"release_date\":\"1946-12-20\",\"poster_path\":\"/niniH26VfSTF7fefLWwipvNFGbL.jpg\",\"popularity\":14.2323},{\"id\":418078,\"title\":\"It Comes at Night\",\"original_title\":\"It Comes at Night\",\"release_date\":\"2017-06-09\",\"poster_path\":\"/iKrIuFwXLVL1VnLVkVTN0YlpbFu.jpg\",\"popularity\":5.6008},{\"id\":253235,\"title\":\"Ainsi va la vie\",\"original_title\":\"And So It Goes\",\"release_date\":\"2014-07-10\",\"poster_path\":\"/9TXtawwMEMJcgT4FyTqoyYH5crP.jpg\",\"popularity\":4.5227},{\"id\":501007,\"title\":\"It\",\"original_title\":\"It\",\"release_date\":\"2017-12-14\",\"poster_path\":\"/cBu6jlMvlaB3H8oKL8gNcOqzU4C.jpg\",\"popularity\":1.1242},{\"id\":425007,\"title\":\"It Watches\",\"original_title\":\"It Watches\",\"release_date\":\"2016-12-06\",\"poster_path\":\"/5TLHMLgCCkEszjpFzAwRjlgwS0E.jpg\",\"popularity\":3.3916},{\"id\":397442,\"title\":\"Win It All\",\"original_title\":\"Win It All\",\"release_date\":\"2017-03-11\",\"poster_path\":\"/aEc69JY0azD9PwYtwS2RFwoyFOT.jpg\",\"popularity\":2.4111},{\"id\":457219,\"title\":\"Push It\",\"original_title\":\"Push It\",\"release_date\":\"2017-01-29\",\"poster_path\":\"/vP5MAm9WhBrPXekH4ms05s1TwhR.jpg\",\"popularity\":1.3543},{\"id\":1372468,\"title\":\"Waste It\",\"original_title\":\"Waste It\",\"release_date\":\"2017-10-01\",\"poster_path\":null,\"popularity\":1.7901},{\"id\":380109,\"title\":\"Catch It\",\"original_title\":\"Catch It\",\"release_date\":\"2015-09-03\",\"poster_path\":\"/hgupCnQ3vyPkmvjP03mbhha9TzC.jpg\",\"popularity\":1.2799},{\"id\":405882,\"title\":\"Don't Kill It\",\"original_title\":\"Don't Kill It\",\"release_date\":\"2016-08-27\",\"poster_path\":\"/hzxrUFabDCaTvgusssq5C4rcWls.jpg\",\"popularity\":4.5175},{\"id\":500048,\"title\":\"It Girl\",\"original_title\":\"It Girl\",\"release_date\":\"2017-11-08\",\"poster_path\":\"/mpirPStjmKY4UnXJQMacxX1DNwn.jpg\",\"popularity\":1.0281},{\"id\":475246,\"title\":\"We Blew It\",\"original_title\":\"We Blew It\",\"release_date\":\"2017-11-08\",\"poster_path\":\"/673Yhc8fEfJuh9iEhfzJJCwdmKy.jpg\",\"popularity\":2.3078},{\"id\":488028,\"title\":\"Turn it Around : À toi de jouer\",\"original_title\":\"Turn It Around\",\"release_date\":\"2017-06-06\",\"poster_path\":\"/4BaNj9IuXN7SL265L2Livu6qa6i.jpg\",\"popularity\":0.7423},{\"id\":552653,\"title\":\"Nailed It\",\"original_title\":\"Nailed It\",\"release_date\":\"2017-12-31\",\"poster_path\":\"/f3nHcu3PwImTU8LbGCMROYSISIf.jpg\",\"popularity\":1.5848},{\"id\":467248,\"title\":\"American Girls 6 : Confrontation Mondiale\",\"original_title\":\"Bring It On: Worldwide #Cheersmack\",\"release_date\":\"2017-08-29\",\"poster_path\":\"/4XRY6Zw0gwWc4SogzzIVZxNCTKS.jpg\",\"popularity\":3.1716}]}"
   },
   "/3/search/movie?include_adult=false&language=fr&query=iT+MULTi+VF2&year=2017": {
+    "status": 200,
+    "body": "{\"results\":[]}"
+  },
+  "/3/search/movie?include_adult=false&language=fr&query=Jeanne+Dielman%2C+23%2C+quai+du+Commerce%2C+1080+Bruxelles": {
+    "status": 200,
+    "body": "{\"results\":[]}"
+  },
+  "/3/search/movie?include_adult=false&language=fr&query=Jeanne+Dielman%2C+23%2C+quai+du+Commerce%2C+1080+Bruxelles&year=1976": {
     "status": 200,
     "body": "{\"results\":[]}"
   },
