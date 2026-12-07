@@ -505,6 +505,28 @@ describe('the probe queue', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('leaves alone a queued file that a scan dropped from the library meanwhile', async () => {
+    const dir = await makeDir();
+    const a = await put(join(dir, 'a.mkv'));
+    const b = await put(join(dir, 'b.mkv'));
+    let busy = true;
+    const { store, probes, calls, errors } = queue({
+      busy: () => busy,
+      prober: () => Promise.reject(new Error('Invalid data found when processing input')),
+    });
+    store.replace('films', [item(a), item(b)]);
+    probes.refresh('films');
+
+    // A scan runs, and leaves `b` out (a 0-byte file taken for a sample): its row is gone.
+    store.replace('films', [item(a)]);
+    busy = false;
+    probes.kick();
+    await probes.idle();
+
+    expect(calls).toEqual([a]);
+    expect(errors).toHaveLength(1);
+  });
+
   it('keeps what it learned across the next scan of the library', async () => {
     const dir = await makeDir();
     const a = await put(join(dir, 'a.mkv'));

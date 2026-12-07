@@ -436,6 +436,12 @@ export class ProbeQueue {
       }
       const [key, wanted] = next.value;
       this.waiting.delete(key);
+      // A scan that ran while this waited may have dropped the row (a file left out as a sample, or
+      // gone): reading it would only log a failure for a file the library no longer lists, and
+      // there is no row to store the answer in.
+      if (!this.deps.store.probeOf(wanted.libraryId, wanted.path)) {
+        continue;
+      }
       await this.probe(wanted);
     }
   }
