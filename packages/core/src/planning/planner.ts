@@ -167,8 +167,11 @@ function targetSegments(
   // The provider's title for the (first) episode, else what the file name says.
   const episodeTitle = input.episodes?.find((e) => e.title)?.title ?? parsed.episodeTitle;
   const variables: TemplateVariables = {
-    title: candidate.title,
-    year: candidate.year,
+    // A title the provider leaves empty (no translation) is its original one.
+    title: candidate.title.trim() === '' ? candidate.originalTitle : candidate.title,
+    // A work the provider gives no date for (TMDB sends `release_date: ""` for a film with no
+    // release yet) is named with the year its file carries: better than holding it back.
+    year: candidate.year ?? parsed.year,
     tmdb: candidate.id.id,
     ...(input.details?.imdbId !== undefined && { imdb: input.details.imdbId }),
     ...(parsed.screenSize !== undefined && { screenSize: parsed.screenSize }),

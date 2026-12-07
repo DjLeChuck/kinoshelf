@@ -12,6 +12,7 @@ import {
   type PlanItem,
   type PlannerOptions,
   type MovieDetails,
+  type ParsedMedia,
   type Profile,
   type SeriesDetails,
   undoLastBatch,
@@ -673,8 +674,8 @@ describe('createPlan: names that cannot be built', () => {
   it('holds back a movie without a year, naming the missing variable', async () => {
     const [src, lib] = [await makeDir(), await makeDir()];
     const source = await put(join(src, 'a.mkv'));
-    const [item] = (await plan([{ parsed: parsedMovie(source), candidate: movie(9, 'Dune') }], lib))
-      .items;
+    const undated: ParsedMedia = { path: source, kind: 'movie', title: 'Dune', episodes: [] };
+    const [item] = (await plan([{ parsed: undated, candidate: movie(9, 'Dune') }], lib)).items;
     expect(item).toMatchObject({
       status: 'conflict',
       conflicts: [
@@ -685,6 +686,26 @@ describe('createPlan: names that cannot be built', () => {
         },
       ],
     });
+  });
+
+  it('names a movie the provider gives no year for with the year of its file', async () => {
+    const [src, lib] = [await makeDir(), await makeDir()];
+    const source = await put(join(src, 'a.mkv'));
+    const [item] = (
+      await plan([{ parsed: parsedMovie(source, 2024), candidate: movie(9, 'Dune') }], lib)
+    ).items;
+    expect(item?.status).toBe('ready');
+    expect(destinationOf(item)).toContain('Dune (2024)');
+  });
+
+  it('names a movie with its original title when the provider gives no translated one', async () => {
+    const [src, lib] = [await makeDir(), await makeDir()];
+    const source = await put(join(src, 'a.mkv'));
+    const untranslated = { ...movie(9, '', 2021), originalTitle: 'Dune' };
+    const [item] = (await plan([{ parsed: parsedMovie(source), candidate: untranslated }], lib))
+      .items;
+    expect(item?.status).toBe('ready');
+    expect(destinationOf(item)).toContain('Dune (2021)');
   });
 
   it('holds back a series match that has no episode numbers', async () => {
