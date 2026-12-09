@@ -28,6 +28,38 @@ const rewrites = Object.fromEntries([
   ...Object.entries(PAGES).map(([from, to]) => [`fr/${from}`, `fr/${to}`]),
 ]);
 
+/**
+ * `rewrites` renames the pages but not the links between them: `[Configuration](6-configuration.md)` comes
+ * out as `./6-configuration`, an address that does not exist (a 404 on the site, while GitHub, which reads
+ * the file names, is right). The links are renamed here, so the sources keep the names GitHub needs.
+ */
+const renameLinks = (md) => {
+  md.core.ruler.push('rename-page-links', (state) => {
+    for (const block of state.tokens) {
+      for (const token of block.children ?? []) {
+        if (token.type !== 'link_open') continue;
+        const href = token.attrGet('href');
+        const match = href?.match(
+          /^((?![a-z][a-z0-9+.-]*:|\/)(?:[^#?]*\/)?)([^/#?]+\.md)([#?].*)?$/i,
+        );
+        const renamed = match && PAGES[match[2]];
+        if (renamed) token.attrSet('href', `${match[1]}${renamed}${match[3] ?? ''}`);
+      }
+    }
+  });
+};
+
+/**
+ * The id of a heading as GitHub makes it, accents kept (`#première-clé`): VitePress folds them to ASCII by
+ * default, so the French pages' own links, written for GitHub, pointed at ids that do not exist.
+ */
+const slugify = (text) =>
+  text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_\- ]/gu, '')
+    .replace(/ /g, '-');
+
 /** The sidebar of one language: `prefix` is `''` for English and `/fr` for French, `t` its titles. */
 const sidebarOf = (prefix, t) => [
   {
@@ -67,6 +99,7 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   rewrites,
+  markdown: { anchor: { slugify }, config: renameLinks },
   // `README.md` is the note GitHub shows when browsing the folder, not a page of the site.
   srcExclude: ['README.md'],
   // A broken link fails the build, which is the point of building it in CI. Only the addresses of
