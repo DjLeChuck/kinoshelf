@@ -108,11 +108,19 @@ async function mapLimited<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  // A task answered from a cache settles through promises alone, and a chain of those never lets
+  // the loop reach its timers or its sockets: the server held every request for seconds on a
+  // library whose answers were all cached. The workers share one slice, as the parser does.
+  let sliceStart = performance.now();
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       throwIfCancelled(signal);
       const index = next++;
       results[index] = await task(items[index] as T, index);
+      if (performance.now() - sliceStart > PARSE_SLICE_MS) {
+        await yieldToEventLoop();
+        sliceStart = performance.now();
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
