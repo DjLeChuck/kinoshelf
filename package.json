@@ -23,6 +23,7 @@
     "build:web": "pnpm --filter @kinoshelf/web build",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
+    "docs:links": "node scripts/docs-links.mjs",
     "docs:preview": "vitepress preview docs",
     "docs:i18n": "node scripts/docs-i18n.mjs",
     "test:e2e": "pnpm build && pnpm build:web && pnpm --filter @kinoshelf/e2e test"

@@ -56,8 +56,9 @@ test-corpus: ## Run the matching corpus only
 docs-dev: ## Serve the documentation site with live reload (VitePress, http://localhost:5173)
 	$(PNPM) docs:dev
 
-docs-build: ## Build the documentation site into docs/.vitepress/dist (a broken link fails)
+docs-build: ## Build the documentation site into docs/.vitepress/dist (a broken link or anchor fails)
 	DOCS_BASE=/ $(PNPM) docs:build
+	DOCS_BASE=/ $(PNPM) docs:links
 
 docs-i18n: ## List the French pages to translate or update (docs/fr follows docs/)
 	$(PNPM) docs:i18n stale

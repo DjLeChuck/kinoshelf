@@ -32,8 +32,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # An outdated or missing French page is said, never a reason not to publish the English ones.
       - run: node scripts/docs-i18n.mjs stale --ci
-      # A broken link fails the build.
+      # A broken link fails the build, then the links of the built pages are followed (the sources
+      # are checked by VitePress, not what `rewrites` makes of them).
       - run: pnpm docs:build
+        env:
+          DOCS_BASE: /kinoshelf/
+      - run: pnpm docs:links
         env:
           DOCS_BASE: /kinoshelf/
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

@@ -8,6 +8,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- The links between the pages of the documentation site led to a 404 (`/configuration` was linked as
+  `/6-configuration`), and so did the French links to an accented heading. A check of the built pages now fails the
+  build on any broken link or anchor.
 - The interface no longer slows down while a library is scanned (the first scan of an onboarding in particular).
   Pages read the server again only for what they show: the page of a library ignores another library's scan,
   the panel of running tasks is sent by the server instead of being read twice a second, a view never has two

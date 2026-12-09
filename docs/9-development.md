@@ -108,7 +108,7 @@ navigation and the theme; `docs/index.md`, the home page):
 
 ```sh
 make docs-dev       # live reload on http://localhost:5173
-make docs-build     # the site, in docs/.vitepress/dist (a broken link fails the build)
+make docs-build     # the site, in docs/.vitepress/dist (a broken link or anchor fails the build)
 make docs-preview   # build, then serve it as published on http://localhost:4173
 ```
 
