@@ -6,6 +6,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-09
+
 ### Fixed
 
 - The links between the pages of the documentation site led to a 404 (`/configuration` was linked as
@@ -354,7 +356,8 @@ First stable release.
   binaries for Linux (x64, arm64) and macOS (arm64), with ffprobe included and a `SHA256SUMS` file.
 - **Documentation** site built from `docs/`.
 
-[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.0...v1.1.1

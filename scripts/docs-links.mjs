@@ -54,7 +54,7 @@ for (const page of pages) {
     .replace(/\.html$/, '');
   const html = readFileSync(page, 'utf8');
   // Only the links of the page's own content and navigation: skip the inlined state VitePress serialises.
-  for (const [, quote, raw] of html.matchAll(/<a\s[^>]*?href=(["'])(.*?)\1/g)) {
+  for (const [, , raw] of html.matchAll(/<a\s[^>]*?href=(["'])(.*?)\1/g)) {
     const href = raw.replaceAll('&amp;', '&');
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
     const [target, anchor] = href.split('#');

@@ -1,6 +1,6 @@
 {
   "name": "@kinoshelf/sea",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "The standalone binary: one `kinoshelf` for the server and the CLI (Node single executable).",
   "license": "MIT",
