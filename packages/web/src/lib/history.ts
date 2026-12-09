@@ -56,7 +56,11 @@ export interface JobDetail {
     readonly status: JobStatus;
     readonly batchId: string | null;
     readonly error: ErrorBody | null;
-    readonly progress?: { readonly done: number; readonly total: number } | null;
+    readonly progress?: {
+      readonly phase: 'files' | 'library';
+      readonly done: number;
+      readonly total: number;
+    } | null;
   } | null;
   readonly summary: Readonly<Record<string, number>> | null;
   /** Videos the analysis did not read for being far smaller than their siblings (bytes). */

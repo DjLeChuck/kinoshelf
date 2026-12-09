@@ -124,7 +124,9 @@
           aria-label={t('web.history.job.transfer.label')}
         ></progress>
         <p class="muted">
-          {t('web.history.job.transfer', { done: transfer.done, total: transfer.total })}
+          {transfer.phase === 'library'
+            ? `${t('web.library.progress.library')} ${t('web.library.progress.library.count', { done: transfer.done, total: transfer.total })}`
+            : t('web.history.job.transfer', { done: transfer.done, total: transfer.total })}
         </p>
       </div>
     {/if}

@@ -32,6 +32,12 @@ const PHASES: Readonly<Record<string, MessageKey>> = {
   read: 'web.library.progress.read',
   identify: 'web.library.progress.identify',
   plan: 'web.library.progress.plan',
+  // Transfers and undos: the files are settled, the library's rows are being written.
+  library: 'web.library.progress.library',
+  // A validation reads the metadata, then the files, then saves the choice.
+  'match-metadata': 'web.queue.validating.metadata',
+  'match-files': 'web.queue.validating.reading',
+  'match-saving': 'web.queue.validating.saving',
 };
 
 /** What a running scan is doing, when the task says. */

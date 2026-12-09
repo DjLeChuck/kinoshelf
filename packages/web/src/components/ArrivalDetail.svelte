@@ -261,8 +261,8 @@
           get: api.get,
           // eslint-disable-next-line no-restricted-syntax -- only wakes `untilEnded`, which reads one at a time
           changes: (listener) => onTopics(['progress', 'ready'], listener),
-          onprogress: (done, total) => {
-            validations.progress(id, done, total);
+          onprogress: (done, total, phase) => {
+            validations.progress(id, done, total, phase);
           },
         },
       );
@@ -646,9 +646,13 @@
             onclick={() => void confirm()}
           >
             {locked
-              ? progress && progress.total > 1
-                ? t('web.queue.validating.progress', progress)
-                : t('web.queue.validating')
+              ? progress?.phase === 'saving'
+                ? t('web.queue.validating.saving')
+                : progress?.phase === 'files'
+                  ? t('web.queue.validating.files', progress)
+                  : progress && progress.total > 1
+                    ? t('web.queue.validating.progress', progress)
+                    : t('web.queue.validating')
               : asPlanned
                 ? t('web.queue.transfer')
                 : t('web.queue.validate')}

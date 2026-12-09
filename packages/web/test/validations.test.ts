@@ -29,7 +29,10 @@ describe('Validations', () => {
     v.start('a');
     expect(v.progressOf('a')).toBeUndefined();
     v.progress('a', 2, 5);
-    expect(v.progressOf('a')).toEqual({ done: 2, total: 5 });
+    expect(v.progressOf('a')).toEqual({ phase: 'metadata', done: 2, total: 5 });
+    // The server moves on to reading the files, then saving: the phase follows.
+    v.progress('a', 1, 5, 'files');
+    expect(v.progressOf('a')).toEqual({ phase: 'files', done: 1, total: 5 });
     v.fail('a', 'x');
     v.progress('a', 3, 5);
     expect(v.progressOf('a')).toBeUndefined();

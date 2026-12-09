@@ -3433,6 +3433,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -3472,6 +3474,8 @@ export interface paths {
                                 idleSeconds: number;
                             } | null;
                             transfer?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -3636,6 +3640,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -3675,6 +3681,8 @@ export interface paths {
                                 idleSeconds: number;
                             } | null;
                             transfer?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -3833,12 +3841,16 @@ export interface paths {
                                     idleSeconds: number;
                                 } | null;
                                 transfer: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
                                 } | null;
                             } | null;
                             transfer: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -4957,6 +4969,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -8881,6 +8895,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -8920,6 +8936,8 @@ export interface paths {
                                 idleSeconds: number;
                             } | null;
                             transfer?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -9072,6 +9090,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -9111,6 +9131,8 @@ export interface paths {
                                 idleSeconds: number;
                             } | null;
                             transfer?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -9238,6 +9260,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "queued" | "running" | "done" | "failed";
                                 progress?: {
+                                    /** @enum {string} */
+                                    phase: "files" | "library";
                                     done: number;
                                     total: number;
                                     current: string | null;
@@ -9277,6 +9301,8 @@ export interface paths {
                                 idleSeconds: number;
                             } | null;
                             transfer?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -9843,6 +9869,8 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             status: "running" | "done" | "failed";
+                            /** @enum {string} */
+                            phase?: "metadata" | "files" | "saving";
                             done?: number;
                             total?: number;
                             current?: string | null;
@@ -10680,6 +10708,8 @@ export interface paths {
                             /** @enum {string} */
                             status: "queued" | "running" | "done" | "failed";
                             progress?: {
+                                /** @enum {string} */
+                                phase: "files" | "library";
                                 done: number;
                                 total: number;
                                 current: string | null;

@@ -117,6 +117,7 @@ export function transferSource(deps: {
                 id: `transfer:${executionId}`,
                 kind: 'transfer',
                 code: 'transfer',
+                params: { phase: progress.phase },
                 href: `/history/${execution.batchId ?? execution.jobId}`,
                 done: progress.done,
                 total: progress.total,
@@ -174,6 +175,7 @@ export function matchSource(matches: MatchTracker): ActivitySource {
           kind: 'match',
           code: 'match',
           status: state.status,
+          ...(state.status === 'running' && { params: { phase: `match-${state.phase}` } }),
           href: '/arrivals',
           ...(state.status === 'running' && {
             ...counted(state.done, state.total),

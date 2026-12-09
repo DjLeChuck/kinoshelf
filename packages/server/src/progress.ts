@@ -18,6 +18,11 @@ export interface ScanProgress {
 
 /** What a client shows of a running transfer: files settled out of the files it will go through. */
 export interface TransferProgress {
+  /**
+   * `files`: videos being settled. `library`: they are all settled and the library's rows are being
+   * written (`done` of `total` rows), which is no longer a matter of one file at a time.
+   */
+  readonly phase: 'files' | 'library';
   readonly done: number;
   readonly total: number;
   /** The last file settled (its source path). */
@@ -114,7 +119,7 @@ export class ProgressTracker {
 
   /** A transfer begins: `total` files to settle, none yet. */
   startTransfer(executionId: string, total: number, jobId?: string): void {
-    this.transfers.set(executionId, { done: 0, total, current: null });
+    this.transfers.set(executionId, { phase: 'files', done: 0, total, current: null });
     if (jobId !== undefined) {
       this.transferJobs.set(executionId, jobId);
     }
@@ -125,6 +130,20 @@ export class ProgressTracker {
     const state = this.transfers.get(executionId);
     if (state) {
       this.transfers.set(executionId, { ...state, done, current });
+      this.changed(this.transferScope(executionId));
+    }
+  }
+
+  /** The files are settled: the library's rows are being written, `written` of `rows` so far. */
+  writing(executionId: string, written: number, rows: number): void {
+    const state = this.transfers.get(executionId);
+    if (state) {
+      this.transfers.set(executionId, {
+        phase: 'library',
+        done: written,
+        total: rows,
+        current: null,
+      });
       this.changed(this.transferScope(executionId));
     }
   }

@@ -528,6 +528,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         (total) => {
           progress.startTransfer(execution.id, total, execution.jobId);
         },
+        (written, rows) => {
+          progress.writing(execution.id, written, rows);
+        },
       );
     } finally {
       progress.finishTransfer(execution.id);

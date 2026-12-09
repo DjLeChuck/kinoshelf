@@ -137,6 +137,8 @@ export interface ScanProgress {
 
 /** Where a transfer is: files settled out of the files it goes through. */
 export interface TransferProgress {
+  /** `library`: the files are settled and the library's rows are being written. */
+  readonly phase: 'files' | 'library';
   readonly done: number;
   readonly total: number;
   readonly current: string | null;

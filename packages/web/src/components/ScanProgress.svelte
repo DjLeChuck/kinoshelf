@@ -43,7 +43,10 @@
   {/if}
 
   <p class="muted detail">
-    {#if progress === null && transfer}
+    {#if progress === null && transfer?.phase === 'library'}
+      {t('web.library.progress.library')}
+      {t('web.library.progress.library.count', { done: transfer.done, total: transfer.total })}
+    {:else if progress === null && transfer}
       {t('web.library.progress.transfer', { done: transfer.done, total: transfer.total })}
     {:else if progress === null}
       {t('web.library.progress.waiting')}

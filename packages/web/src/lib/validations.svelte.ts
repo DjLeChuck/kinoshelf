@@ -1,7 +1,15 @@
 import { SvelteMap } from 'svelte/reactivity';
 
+/** What the server is doing for a validation: reading the metadata, then the files, then saving. */
+export type MatchPhase = 'metadata' | 'files' | 'saving';
+
 type State =
-  | { readonly status: 'running'; readonly done: number; readonly total: number }
+  | {
+      readonly status: 'running';
+      readonly phase: MatchPhase;
+      readonly done: number;
+      readonly total: number;
+    }
   | { readonly status: 'failed'; readonly error: unknown };
 
 /**
@@ -13,23 +21,23 @@ export class Validations {
   private readonly states = new SvelteMap<string, State>();
 
   start(id: string): void {
-    this.states.set(id, { status: 'running', done: 0, total: 0 });
+    this.states.set(id, { status: 'running', phase: 'metadata', done: 0, total: 0 });
   }
 
-  /** How far the server's planning of the release is: files read, out of the files it covers. */
-  progress(id: string, done: number, total: number): void {
+  /** How far the server is: `done` files of the phase, out of the files the choice covers. */
+  progress(id: string, done: number, total: number, phase: MatchPhase = 'metadata'): void {
     if (this.states.get(id)?.status === 'running') {
-      this.states.set(id, { status: 'running', done, total });
+      this.states.set(id, { status: 'running', phase, done, total });
     }
   }
 
   /** `done` out of `total` while the server plans, `undefined` before it said anything. */
   progressOf(
     id: string | null | undefined,
-  ): { readonly done: number; readonly total: number } | undefined {
+  ): { readonly phase: MatchPhase; readonly done: number; readonly total: number } | undefined {
     const state = id == null ? undefined : this.states.get(id);
     return state?.status === 'running' && state.total > 0
-      ? { done: state.done, total: state.total }
+      ? { phase: state.phase, done: state.done, total: state.total }
       : undefined;
   }
 

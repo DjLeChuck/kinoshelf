@@ -47,8 +47,11 @@ const summarySchema = {
 export const transferProgressSchema = {
   type: 'object',
   nullable: true,
-  required: ['done', 'total', 'current'],
+  required: ['phase', 'done', 'total', 'current'],
   properties: {
+    /** `library`: the files are settled and the library's rows are being written. */
+    phase: { type: 'string', enum: ['files', 'library'] },
+    /** Files settled, or rows written in the `library` phase. */
     done: { type: 'integer' },
     total: { type: 'integer' },
     /** The source of the last file settled. */
@@ -896,7 +899,9 @@ export const matchStateSchema = {
   required: ['status'],
   properties: {
     status: { type: 'string', enum: ['running', 'done', 'failed'] },
-    /** Files whose metadata is loaded, out of `total`: while `running`. */
+    /** What the match is doing: while `running`. */
+    phase: { type: 'string', enum: ['metadata', 'files', 'saving'] },
+    /** Files done in that phase, out of `total`: while `running`. */
     done: { type: 'integer' },
     total: { type: 'integer' },
     current: { type: 'string', nullable: true },

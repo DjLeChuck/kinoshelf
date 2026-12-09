@@ -42,9 +42,27 @@ describe('ProgressTracker', () => {
     const tracker = new ProgressTracker(() => undefined);
     expect(tracker.runningTransfer()).toBeUndefined();
     tracker.startTransfer('e', 40);
-    expect(tracker.transferOf('e')).toEqual({ done: 0, total: 40, current: null });
+    expect(tracker.transferOf('e')).toEqual({
+      phase: 'files',
+      done: 0,
+      total: 40,
+      current: null,
+    });
     tracker.transferred('e', 12, 'a/b.mkv');
-    expect(tracker.runningTransfer()).toEqual({ done: 12, total: 40, current: 'a/b.mkv' });
+    expect(tracker.runningTransfer()).toEqual({
+      phase: 'files',
+      done: 12,
+      total: 40,
+      current: 'a/b.mkv',
+    });
+    // The files are settled: the library's rows are being written, with a count of their own.
+    tracker.writing('e', 200, 245);
+    expect(tracker.transferOf('e')).toEqual({
+      phase: 'library',
+      done: 200,
+      total: 245,
+      current: null,
+    });
     tracker.finishTransfer('e');
     expect(tracker.transferOf('e')).toBeUndefined();
     // A late report of a finished transfer is ignored, not resurrected.

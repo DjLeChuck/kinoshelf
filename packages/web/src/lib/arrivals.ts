@@ -2,6 +2,7 @@ import type { MessageKey } from '@kinoshelf/i18n';
 import { ApiError } from './api.js';
 import type { LibraryApi } from './libraries.js';
 import { baseName } from './paths.js';
+import type { MatchPhase } from './validations.svelte.js';
 
 /** What a candidate looks like, in an arrival and in `GET /api/search`. */
 export interface Candidate {
@@ -349,6 +350,7 @@ export type ValidateOutcome =
 /** What `GET /api/entries/{id}/match` says: where the validation is, or how it ended. */
 interface MatchState {
   readonly status: 'running' | 'done' | 'failed';
+  readonly phase?: MatchPhase;
   readonly done?: number;
   readonly total?: number;
   readonly followers?: readonly string[];
@@ -365,8 +367,8 @@ export interface Watch {
   readonly get: Get;
   /** Calls the listener whenever the server announces progress; returns how to stop listening. */
   readonly changes: (listener: () => void) => () => void;
-  /** Called with the files whose metadata is loaded, out of those the choice covers. */
-  readonly onprogress?: (done: number, total: number) => void;
+  /** Called with the files done in the phase the server is in, out of those the choice covers. */
+  readonly onprogress?: (done: number, total: number, phase: MatchPhase) => void;
 }
 
 /**
@@ -390,7 +392,7 @@ async function untilEnded(id: string, watch: Watch): Promise<MatchState> {
       if (state.status !== 'running') {
         return state;
       }
-      watch.onprogress?.(state.done ?? 0, state.total ?? 0);
+      watch.onprogress?.(state.done ?? 0, state.total ?? 0, state.phase ?? 'metadata');
       if (!hasMoved()) {
         await new Promise<void>((resolve) => {
           wake = resolve;

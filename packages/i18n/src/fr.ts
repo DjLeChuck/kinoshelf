@@ -1236,6 +1236,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.library.progress.found':
     '{count, plural, one {# vidéo trouvée} other {# vidéos trouvées}} pour l’instant',
   'web.library.progress.done': '{done} sur {total} identifiés',
+  'web.library.progress.library': 'Mise à jour de la bibliothèque…',
+  'web.library.progress.library.count': '{done} fichiers sur {total} enregistrés',
   'web.library.progress.stalled': 'Toujours en cours : TMDB répond peut-être lentement.',
   'web.library.present': 'présent',
   'web.library.missing': 'manquant',
@@ -1564,6 +1566,10 @@ export const fr: Record<keyof typeof en, string> = {
   'web.queue.validate': 'Valider',
   'web.queue.validating': 'Validation…',
   'web.queue.validating.progress': 'Validation… {done}/{total}',
+  'web.queue.validating.files': 'Lecture des fichiers… {done}/{total}',
+  'web.queue.validating.saving': 'Enregistrement…',
+  'web.queue.validating.metadata': 'Lecture des métadonnées',
+  'web.queue.validating.reading': 'Lecture des fichiers',
   'web.queue.ignore': 'Ignorer',
   'web.queue.library': 'Bibliothèque de destination',
   'web.queue.library.none.movie':
