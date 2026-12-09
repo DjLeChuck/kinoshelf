@@ -36,8 +36,8 @@
     "commit": "eb4ce7dce5279a4e1b82a6091ed5641e4ec6bd87"
   },
   "9-development.md": {
-    "sha256": "76504cf8902d9f3d23c773eb0d70b34a054e4e2bbf93709f12cb55957f9736df",
-    "commit": "bc85b31026570ffac884620ab6e97ef2800b771a"
+    "sha256": "d73aec3cf801952a3042fe7852ca986504f1574381899dd7a1054c869e5d7a5c",
+    "commit": "b2b79aea14f7a783c4e192657bfa5d8ede4c4f2e"
   },
   "10-single-sign-on.md": {
     "sha256": "e83b65b9f9acd13432a5149aa253997b506c1c0adde1d9677fa7b14349b0b4a5",
