@@ -899,10 +899,15 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
   - **A small state the same for every client travels whole**, and the client makes no call: the activity (`activity`).
     Candidates: the navigation's counters (arrivals waiting, health errors).
   - **A list or a view each client shapes for itself** (filtered, sorted, paged) **only says that it changed, with its scope**
-    (`EventScope`: `libraryIds`, `jobIds`, `entryIds`, whichever the emitter knows; `data: {}` when it knows none, which
-    means _everything_). A view reloads only when the scope names what it shows (`concerns`, `lib/event-scope.ts`). The REST
-    shape stays the only source of truth for these views. An emitter that does not know its scope says nothing: never guess one
-    (a job of an arrival folder sends its files to other libraries, so it names only itself).
+    (`EventScope`: `libraryIds` for a library organized in place, `folderIds` for an arrival folder, `jobIds`, `entryIds`,
+    whichever the emitter knows; `data: {}` when it knows none, which means _everything_). A view reloads only when the scope
+    names what it shows (`concerns`, `lib/event-scope.ts`). The REST shape stays the only source of truth for these views.
+    An emitter that does not know its scope says nothing: never guess one. The analysis of an arrival folder names the folder
+    (`folderIds`, `scopeOfJob` in `app.ts`) and a library never; **its transfer, and any job of a path sent by hand, names
+    neither**, since its files land in libraries nobody can name. `Shell`'s counter and Arrivals read `affectsArrivals` (no
+    scope, or a folder): a scan of a library organized in place is none of their business. `History` and `Libraries` show every
+    job and library, so they sort nothing. The contract (format, `activity` after `ready`, limits) is the description of
+    `GET /api/events` and is held by `test/events.test.ts` and `test/event-scopes.test.ts`, over the stream, not by the internals.
   - **A frequent event is limited at the source** (twice a second at most: `ProgressTracker`, `ActivityFeed`, `logs`),
     the scopes gathered during the interval sent together. Never emit `progress` per file; go through
     `progress.announce(scope)`.
@@ -911,7 +916,13 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
     must never ask the server.
   - **A `progress` subscriber sorts by scope** or listens only while a task it shows is running.
   - **A new subscriber is measured**: the e2e `zz-request-budget` spec (a scan runs, each main page is left alone) fails above
-    3 requests a page, or when two requests to one URL are in flight together.
+    3 requests a page (0 for the page of a finished job and of a library the scan is not about), when two requests to one URL
+    are in flight together, or when the scanned library's own list is read before its scan ends.
+  - **The server's event loop is measured too** (`loop-delay.ts`, `LoopMonitor`): a job logs under `scan` how long it held the
+    loop, by phase (`debug`, `warn` past 200 ms). **A synchronous stretch over 100 ms is cut into slices** (`setImmediate`, as
+    the parser does) and a long run of inserts into lots in one transaction. A chain of promises that settle at once (answers
+    from a cache) never lets the loop reach its timers either: `mapLimited` yields every 20 ms. `KINOSHELF_BENCH=1 pnpm vitest
+run test/loop-bench.test.ts` replays an onboarding of 4 400 files and prints the figures (before: 1.6 s held; after: 0.08 s).
 - **Snapshot** (`library_items`, `library-items.ts`): what a typed library holds,
   as its last scan saw it (title, year, tmdb id, state, presence of NFO / poster / fanart / logo / thumb, entry id).
   Replaced as a whole when a scan of the whole source ends, then patched by path after a transfer,

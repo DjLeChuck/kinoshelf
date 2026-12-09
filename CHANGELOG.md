@@ -6,6 +6,24 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The interface no longer slows down while a library is scanned (the first scan of an onboarding in particular).
+  Pages read the server again only for what they show: the page of a library ignores another library's scan,
+  the panel of running tasks is sent by the server instead of being read twice a second, a view never has two
+  reads of the same list in flight, and validating a release no longer announces every file.
+- The server no longer holds every request while it works through a big library: matching files whose TMDB answers
+  are all cached, storing the collections of the films found and writing the scan's result were each one block of
+  up to 1.6 s on a library of 4 000 files, and are now cut into slices (the longest stall measured fell from
+  1.6 s to under 0.1 s).
+
+### Changed
+
+- The log tells, under `scan`, how long a scan held the server up phase by phase (at the `debug` level, as a
+  warning past 200 ms), so a slow scan can be told from a slow page.
+- `GET /api/events` now documents what an event carries: the library, arrival folder, job or file it is about
+  (nothing: everything), the `activity` state sent whole, and its limits.
+
 ## [1.2.1] - 2026-12-07
 
 ### Fixed
