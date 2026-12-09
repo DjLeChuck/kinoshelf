@@ -105,6 +105,9 @@ export function withTraitReader(
   };
 }
 
+/** Collections written in one transaction. */
+const RECORD_LOT = 200;
+
 export function createProcessor(
   deps: ProcessorDeps,
 ): (job: Job, signal?: AbortSignal) => Promise<ProcessedJob> {
@@ -199,10 +202,20 @@ async function process(
     // What the owner decided for a movie outlives the provider's record, which a scan rewrites.
     collectionOverride: (candidate) => collections.override(job.libraryId, candidate.id.id),
   });
-  for (const entry of analysis.entries) {
-    if (entry.outcome.status === 'matched' && entry.outcome.best.candidate.kind === 'movie') {
-      collections.record(entry.outcome.best.candidate.id.id, entry.collection);
-    }
+  // One transaction per lot (each record was its own commit: thousands of them held the loop for
+  // a tenth of a second on a big library), the loop let through between two.
+  const recorded = analysis.entries.flatMap((entry) =>
+    entry.outcome.status === 'matched' && entry.outcome.best.candidate.kind === 'movie'
+      ? [{ id: entry.outcome.best.candidate.id.id, collection: entry.collection }]
+      : [],
+  );
+  for (let start = 0; start < recorded.length; start += RECORD_LOT) {
+    deps.database.transaction(() => {
+      for (const { id, collection } of recorded.slice(start, start + RECORD_LOT)) {
+        collections.record(id, collection);
+      }
+    })();
+    await new Promise((resolve) => setImmediate(resolve));
   }
   return {
     analysis,
