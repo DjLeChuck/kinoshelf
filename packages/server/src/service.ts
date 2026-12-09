@@ -738,7 +738,11 @@ export class Service {
    * What a transfer holds or a validation is rewriting is left too. Not journaled: it is an
    * `ignored` entry, no file was touched, and "Check all" brings back what is there again.
    */
-  async setAsideGone(progress?: (checked: number) => void): Promise<number> {
+  async setAsideGone(
+    progress?: (checked: number) => void,
+    /** Gets the arrival folder of each file set aside (`null`: a path sent by hand). */
+    touched?: Set<string | null>,
+  ): Promise<number> {
     const { entries, executions, matches, jobs } = this.deps;
     const arrivalIds = this.arrivalFolders().map(({ id }) => id);
     const held = executions.pendingEntries();
@@ -776,6 +780,7 @@ export class Service {
         }
         if ((await isAbsent(entry.path)) && (await reachable(jobOf.get(entry.jobId)))) {
           entries.resolve(entry.id, 'ignored');
+          touched?.add(jobOf.get(entry.jobId)?.libraryId ?? null);
           gone += 1;
         }
       }

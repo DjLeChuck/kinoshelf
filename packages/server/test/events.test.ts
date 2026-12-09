@@ -1,5 +1,6 @@
 import type { ReadableStreamDefaultReader } from 'node:stream/web';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DONE_KEPT_MS } from '../src/activity.js';
 import { EventBus } from '../src/events.js';
 import { cleanup, harness, makeDir, put } from './harness.js';
 
@@ -67,6 +68,108 @@ describe('GET /api/events', () => {
     const text = await reading;
     expect(text).toContain('event: jobs\ndata: {"libraryIds":["films"],"jobIds":["j"]}\n');
     expect(text).toContain('event: history\ndata: {}\n');
+  });
+
+  it('writes every part of a scope, in the order of its fields', async () => {
+    const { base, auth, app } = await listening();
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const reading = collect(response, (t) => t.includes('event: arrivals'));
+    app.events.emitIn(
+      { libraryIds: ['films'], folderIds: ['downloads'], jobIds: ['j'], entryIds: ['e'] },
+      'arrivals',
+    );
+    expect(await reading).toContain(
+      'event: arrivals\ndata: {"libraryIds":["films"],"folderIds":["downloads"],"jobIds":["j"],"entryIds":["e"]}\n',
+    );
+  });
+
+  it('sends the activity again only when it changed, and never a signal for it alone', async () => {
+    const { base, auth, app } = await listening();
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const reading = collect(response, (t) => t.includes('event: history'));
+    // Nothing runs: these events leave the list as it was, which `ready` already told.
+    app.events.emit('progress');
+    app.events.emit('jobs');
+    app.events.emit('progress');
+    app.events.emit('history');
+    const text = await reading;
+    expect(text.match(/event: activity\n/g)).toHaveLength(1);
+    expect(text.indexOf('event: ready')).toBeLessThan(text.indexOf('event: activity'));
+  });
+
+  it('sends a finished task leaving the activity with no other event', async () => {
+    const { base, auth, request } = await listening({ configDir: await makeDir() });
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const reader = response.body?.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+    const decoder = new TextDecoder();
+    let text = '';
+    const pump = (async () => {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) {
+          return;
+        }
+        text += decoder.decode(value);
+      }
+    })();
+    const activities = (): string[][] =>
+      [...text.matchAll(/event: activity\ndata: (.*)\n/g)].map((match) =>
+        (JSON.parse(match[1] as string) as { tasks: { code: string }[] }).tasks.map(
+          ({ code }) => code,
+        ),
+      );
+    await vi.waitFor(() => {
+      expect(activities()).toHaveLength(1);
+    });
+    // Timers only: the stream and the request keep their real clock.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      expect((await request('POST', '/api/maintenance/backup')).statusCode).toBe(202);
+      await vi.waitFor(() => {
+        expect(activities().flat()).toContain('backup');
+      });
+      await vi.waitFor(async () => {
+        await vi.advanceTimersByTimeAsync(600);
+        expect(activities().at(-1)).toEqual(['backup']);
+        expect(
+          (await request('GET', '/api/activity')).json<{ tasks: { status: string }[] }>().tasks[0]
+            ?.status,
+        ).toBe('done');
+      });
+      // Nobody asks and nothing else happens: the server looks by itself once the delay is over.
+      await vi.advanceTimersByTimeAsync(DONE_KEPT_MS + 1000);
+      await vi.waitFor(() => {
+        expect(activities().at(-1)).toEqual([]);
+      });
+    } finally {
+      vi.useRealTimers();
+      await reader.cancel();
+      await pump;
+    }
+  });
+
+  it('sends where a scan is at most about twice a second, however many files it holds', async () => {
+    const { base, auth } = await listening();
+    const directory = await makeDir();
+    await Promise.all(
+      Array.from({ length: 300 }, (_, n) =>
+        put(`${directory}/Show.S01E${String(n + 1).padStart(3, '0')}.mkv`),
+      ),
+    );
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const started = Date.now();
+    const reading = collect(response, (t) => t.includes('event: arrivals'));
+    await fetch(`${base}/api/jobs`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ path: directory }),
+    });
+    const text = await reading;
+    const seconds = Math.max(1, Math.ceil((Date.now() - started) / 1000));
+    const progress = text.match(/event: progress\n/g)?.length ?? 0;
+    expect(progress).toBeGreaterThan(0);
+    // The first is told at once and the last closes the burst: two a second, plus those two.
+    expect(progress).toBeLessThanOrEqual(2 * seconds + 2);
   });
 
   it('sends ready, then the current activity, which the client then makes no request for', async () => {

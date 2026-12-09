@@ -767,7 +767,7 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
             task.files?.batch != null ||
             task.subtitles?.batch != null
           ) {
-            deps.events.emit('history');
+            deps.events.emitIn({ libraryIds: [library.id] }, 'history');
           }
         });
       return reply.code(202).send(task);

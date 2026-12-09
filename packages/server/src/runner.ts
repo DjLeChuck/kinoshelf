@@ -34,8 +34,11 @@ export interface RunnerHooks {
   jobFailed?(job: Job, error: StoredError): void;
   executionDone?(job: Job, execution: Execution, outcome: ExecutionOutcome): void;
   executionFailed?(job: Job, execution: Execution, error: StoredError): void;
-  /** A task started or ended: what a watching client should refetch. */
-  changed?(job: Job | undefined, ...topics: EventTopic[]): void;
+  /**
+   * A task started or ended: what a watching client should refetch. `task` tells what the job was
+   * doing: an analysis stays in the job's own library or folder, a transfer lands in others.
+   */
+  changed?(job: Job | undefined, task: 'analysis' | 'transfer', ...topics: EventTopic[]): void;
 }
 
 /** Code for a failure that is not one of the core's typed errors: a bug, not a user mistake. */
@@ -106,7 +109,7 @@ export class JobRunner {
     if (!this.jobs.cancel(jobId)) {
       return false;
     }
-    this.tell(() => this.hooks.changed?.(this.jobs.get(jobId), 'jobs', 'history'));
+    this.tell(() => this.hooks.changed?.(this.jobs.get(jobId), 'analysis', 'jobs', 'history'));
     return true;
   }
 
@@ -174,7 +177,7 @@ export class JobRunner {
 
   private async runExecution(execution: Execution): Promise<void> {
     const job = this.jobs.get(execution.jobId);
-    this.tell(() => this.hooks.changed?.(job, 'jobs'));
+    this.tell(() => this.hooks.changed?.(job, 'transfer', 'jobs'));
     try {
       const outcome = await this.execute(execution);
       this.executions.complete(
@@ -201,7 +204,7 @@ export class JobRunner {
           this.hooks.executionDone?.(job, finished, outcome);
         }
       });
-      this.tell(() => this.hooks.changed?.(job, 'jobs', 'arrivals', 'history'));
+      this.tell(() => this.hooks.changed?.(job, 'transfer', 'jobs', 'arrivals', 'history'));
     } catch (error) {
       const info = this.describe(error);
       this.executions.fail(execution.id, info);
@@ -210,13 +213,13 @@ export class JobRunner {
           this.hooks.executionFailed?.(job, this.executions.get(execution.id) ?? execution, info);
         }
       });
-      this.tell(() => this.hooks.changed?.(job, 'jobs', 'history'));
+      this.tell(() => this.hooks.changed?.(job, 'transfer', 'jobs', 'history'));
     }
   }
 
   private async runJob(job: Job): Promise<void> {
     const signal = this.cancelling?.signal ?? new AbortController().signal;
-    this.tell(() => this.hooks.changed?.(job, 'jobs'));
+    this.tell(() => this.hooks.changed?.(job, 'analysis', 'jobs'));
     try {
       const processed = await this.process(job, signal);
       // Asked to stop just as it ended: nothing is stored, as for any other cancellation.
@@ -224,20 +227,23 @@ export class JobRunner {
         throw new KinoshelfError('task.cancelled');
       }
       this.jobs.complete(job, processed);
+      // The rows just stored and the snapshot about to be written are each a synchronous block:
+      // together they held every request for over a tenth of a second on a big library.
+      await new Promise((resolve) => setImmediate(resolve));
       // A snapshot that fails to follow is a log line, not a failed scan: the files are stored.
       await Promise.resolve(this.hooks.scanned?.(job)).catch(this.onError);
       this.tell(() => this.hooks.jobDone?.(job));
-      this.tell(() => this.hooks.changed?.(job, 'jobs', 'arrivals'));
+      this.tell(() => this.hooks.changed?.(job, 'analysis', 'jobs', 'arrivals'));
     } catch (error) {
       if (signal.aborted) {
         this.jobs.cancel(job.id);
-        this.tell(() => this.hooks.changed?.(job, 'jobs', 'history'));
+        this.tell(() => this.hooks.changed?.(job, 'analysis', 'jobs', 'history'));
         return;
       }
       const info = this.describe(error);
       this.jobs.fail(job.id, info);
       this.tell(() => this.hooks.jobFailed?.(job, info));
-      this.tell(() => this.hooks.changed?.(job, 'jobs'));
+      this.tell(() => this.hooks.changed?.(job, 'analysis', 'jobs'));
     }
   }
 

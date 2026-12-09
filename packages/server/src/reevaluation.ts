@@ -9,7 +9,7 @@ export interface ReevaluationDeps {
     progress: (checked: number) => void,
   ) => Promise<{ changed: number; present: number }>;
   /** Something changed, or a run starts or ends: clients read their lists again. */
-  readonly announce: (changed: boolean) => void;
+  readonly announce: (changed: boolean, libraryId: string) => void;
   readonly onError?: (error: unknown) => void;
 }
 
@@ -62,7 +62,7 @@ export class Reevaluation {
       }
       this.dirty.delete(libraryId);
       this.current = { libraryId, checked: 0 };
-      this.deps.announce(false);
+      this.deps.announce(false, libraryId);
       try {
         const { changed, present } = await this.deps.run(libraryId, (checked) => {
           this.current = { libraryId, checked };
@@ -71,11 +71,11 @@ export class Reevaluation {
         // A burst of changes makes several runs: what each set aside adds up until it is read.
         this.last = { libraryId, present: present + (this.last?.present ?? 0), seq: this.runs };
         this.current = undefined;
-        this.deps.announce(changed > 0);
+        this.deps.announce(changed > 0, libraryId);
       } catch (error) {
         this.current = undefined;
         this.deps.onError?.(error);
-        this.deps.announce(false);
+        this.deps.announce(false, libraryId);
       }
     }
   }

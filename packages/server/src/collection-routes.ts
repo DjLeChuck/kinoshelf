@@ -337,7 +337,7 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
         source: request.body.source,
         value: request.body.value,
       });
-      events.emit('jobs');
+      events.emitIn({ libraryIds: [request.params.id] }, 'jobs');
       return reply.code(204).send();
     },
   );
@@ -355,7 +355,7 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
     },
     async (request, reply) => {
       await screen.unchoose(library(request.params.id), request.params.key, request.params.type);
-      events.emit('jobs');
+      events.emitIn({ libraryIds: [request.params.id] }, 'jobs');
       return reply.code(204).send();
     },
   );
@@ -421,7 +421,7 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
           try {
             return await screen.adoptTmdb(lib, onProgress);
           } finally {
-            events.emit('jobs');
+            events.emitIn({ libraryIds: [lib.id] }, 'jobs');
           }
         },
         'adopt',
@@ -505,10 +505,11 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
         request.body.name,
         request.body.dryRun ?? false,
       );
+      const scope = { libraryIds: [request.params.id] };
       if (result.batchId !== null) {
-        events.emit('history');
+        events.emitIn(scope, 'history');
       }
-      events.emit('jobs');
+      events.emitIn(scope, 'jobs');
       return result;
     },
   );

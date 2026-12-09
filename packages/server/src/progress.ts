@@ -55,6 +55,8 @@ export class ProgressTracker {
   /** What moved since the last announcement: a scope added up, or everything. */
   private pending: { all: boolean; jobs: Set<string>; entries: Set<string> } = emptyPending();
   private readonly transferJobs = new Map<string, string>();
+  /** Told where each analysis is (the measure of the event loop, by phase). */
+  onPhase: ((jobId: string, phase: ScanPhase | 'end') => void) | undefined;
 
   constructor(
     /** Tells the clients something moved (the `progress` topic) and what it is about, `undefined` for anything. */
@@ -71,6 +73,7 @@ export class ProgressTracker {
       current: null,
       movedAt: this.now(),
     });
+    this.onPhase?.(jobId, 'discover');
     this.changed({ jobIds: [jobId] });
   }
 
@@ -80,6 +83,7 @@ export class ProgressTracker {
 
   /** The walk is over: every video is known, no name is read yet. */
   discovered(jobId: string, total: number): void {
+    this.onPhase?.(jobId, 'read');
     this.update(jobId, { phase: 'read', found: total, done: 0, total });
   }
 
@@ -90,6 +94,7 @@ export class ProgressTracker {
 
   /** Every name is read: matching begins, none is matched yet. */
   identifying(jobId: string): void {
+    this.onPhase?.(jobId, 'identify');
     this.update(jobId, { phase: 'identify', done: 0 });
   }
 
@@ -98,11 +103,13 @@ export class ProgressTracker {
   }
 
   planning(jobId: string): void {
+    this.onPhase?.(jobId, 'plan');
     this.update(jobId, { phase: 'plan' });
   }
 
   finish(jobId: string): void {
     this.states.delete(jobId);
+    this.onPhase?.(jobId, 'end');
   }
 
   /** A transfer begins: `total` files to settle, none yet. */
@@ -206,6 +213,9 @@ export class ProgressTracker {
     }
     const wait = this.lastNotified + NOTIFY_INTERVAL_MS - this.now();
     if (wait <= 0) {
+      // A timer still waiting would find nothing left to tell, and say "everything" for it.
+      clearTimeout(this.timer);
+      this.timer = undefined;
       this.flush();
       return;
     }
@@ -219,6 +229,9 @@ export class ProgressTracker {
   /** One announcement for the burst: the scopes added up, or everything if any of them was. */
   private flush(): void {
     const { all, jobs, entries } = this.pending;
+    if (!all && jobs.size === 0 && entries.size === 0) {
+      return;
+    }
     this.pending = emptyPending();
     this.lastNotified = this.now();
     this.notify(

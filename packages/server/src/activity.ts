@@ -59,7 +59,8 @@ export class Activity {
 
   constructor(
     private readonly sources: readonly ActivitySource[],
-    private readonly now: () => number = Date.now,
+    // Read at each call, not captured: a test that fakes the clock moves it too.
+    private readonly now: () => number = () => Date.now(),
   ) {}
 
   /**

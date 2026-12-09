@@ -6,7 +6,7 @@ import { toCandidate, type CandidateBody } from './candidate-body.js';
 import { isSystemFolder } from './system-paths.js';
 import { workKindOf, type ArrivalState, type Entry, type EntryStore } from './entries.js';
 import { resolutionOf } from './library-items.js';
-import type { EventBus } from './events.js';
+import type { EventBus, EventScope } from './events.js';
 import type { Execution, ExecutionStore } from './executions.js';
 import type { Activity, ActivityType, History } from './history.js';
 import type { Job, JobStore } from './jobs.js';
@@ -48,6 +48,8 @@ export interface RouteContext {
   /** An undo took files back: the media servers are asked to look at the folders again. */
   readonly reverted?: (report: UndoReport) => void;
   readonly events: EventBus;
+  /** What an event about a job concerns: its library or arrival folder; none when unknown. */
+  readonly scopeOfJob: (job: Job) => EventScope | undefined;
   readonly history: History;
   readonly progress: ProgressTracker;
   readonly undos: UndoTasks;
@@ -287,6 +289,12 @@ export function jobPresenter(
 export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
   const { jobs, entries, service, runner, notifier, events, history } = ctx;
   const presentJob = jobPresenter(ctx);
+  /** The list a file belongs to (its job's library or arrival folder), and the file itself. */
+  const scopeOfEntry = (entry: Entry): EventScope | undefined => {
+    const job = jobs.get(entry.jobId);
+    const scope = job && ctx.scopeOfJob(job);
+    return scope && { ...scope, entryIds: [entry.id] };
+  };
   const idParams = { type: 'object', properties: { id: { type: 'string' } } } as const;
   const dryRunBody = {
     type: 'object',
@@ -372,8 +380,12 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       if (!runner.cancel(job.id)) {
         throw new ApiError(409, 'job.not-cancellable');
       }
-      events.emit('jobs');
-      return reply.code(202).send(presentJob(jobs.get(job.id) ?? job));
+      const after = jobs.get(job.id) ?? job;
+      // A job that was running ends by itself, and says so then: nothing has changed yet.
+      if (after.status !== 'running') {
+        events.emitIn(ctx.scopeOfJob(job), 'jobs');
+      }
+      return reply.code(202).send(presentJob(after));
     },
   );
 
@@ -625,7 +637,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
     (request) => {
       const entry = service.ignore(request.params.id);
-      events.emit('arrivals');
+      events.emitIn(scopeOfEntry(entry), 'arrivals');
       return presentEntry(entry);
     },
   );
@@ -724,7 +736,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
     (request) => {
       const entry = service.processAnyway(request.params.id);
-      events.emit('arrivals');
+      events.emitIn(scopeOfEntry(entry), 'arrivals');
       return presentEntry(entry);
     },
   );

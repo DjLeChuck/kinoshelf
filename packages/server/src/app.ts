@@ -16,6 +16,7 @@ import { hasApiKey, isValidApiKey } from './auth.js';
 import { serverCommand } from './command.js';
 import { MatchTracker } from './matches.js';
 import { ProgressTracker } from './progress.js';
+import { LOOP_WARN_MS, LoopMonitor } from './loop-delay.js';
 import { sharesFolder } from './system-paths.js';
 import { EntryStore } from './entries.js';
 import { ActivityFeed } from './activity-feed.js';
@@ -296,6 +297,31 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   imdbRatings.onChange = () => {
     progress.announce();
   };
+  // How long a job held the event loop, by phase: a request waits behind it (see `LoopMonitor`).
+  const loop = new LoopMonitor((job, phases) => {
+    const worst = Math.max(0, ...phases.map(({ maxMs }) => maxMs));
+    const log = noted('scan');
+    const summary = phases
+      .map(
+        ({ phase, ms, maxMs, p99Ms }) =>
+          `${phase} ${String(ms)} ms (max ${String(maxMs)}, p99 ${String(p99Ms)})`,
+      )
+      .join(', ');
+    const fields = { job, phases };
+    if (worst > LOOP_WARN_MS) {
+      log.warn(fields, `The event loop was held ${String(worst)} ms by a job: ${summary}`);
+    } else {
+      log.debug(fields, `Event loop during a job, worst ${String(worst)} ms: ${summary}`);
+    }
+  });
+  progress.onPhase = (job, phase) => {
+    if (phase === 'discover') {
+      loop.begin(job, phase);
+    } else {
+      // The processor is done: what the runner does with the result is the next phase.
+      loop.enter(job, phase === 'end' ? 'store' : phase);
+    }
+  };
   const undos = new UndoTasks(
     () => {
       progress.announce();
@@ -314,33 +340,49 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const executions = new ExecutionStore(options.database);
   const jobs = new JobStore(options.database, entries, executions);
   /**
-   * What an event about a job concerns: the job and its library when it scans one organized in
-   * place. A job of an arrival folder or of a path sends its files to other libraries, so it
-   * names only itself (a page of the library they land in reloads on `jobs` as before).
+   * What an event about a job concerns: the job, and the library it scans when it is organized in
+   * place, or the arrival folder it reads. A transfer of an arrival folder (or a job of a path)
+   * sends files to other libraries, so no library is named for it: the pages of the libraries it
+   * may land in reload as before.
    */
-  const scopeOfJob = (job: { id: string; libraryId: string | null }): EventScope | undefined => {
-    const typed = configStore.config.libraries?.some(
-      (library) => library.id === job.libraryId && library.type !== undefined,
-    );
-    return typed && job.libraryId !== null
-      ? { jobIds: [job.id], libraryIds: [job.libraryId] }
-      : undefined;
+  const scopeOfJob = (
+    job: { id: string; libraryId: string | null },
+    task: 'analysis' | 'transfer' = 'analysis',
+  ): EventScope | undefined => {
+    const library = configStore.config.libraries?.find(({ id }) => id === job.libraryId);
+    if (library === undefined) {
+      return undefined;
+    }
+    if (library.type !== undefined) {
+      return { jobIds: [job.id], libraryIds: [library.id] };
+    }
+    return task === 'analysis' ? { jobIds: [job.id], folderIds: [library.id] } : undefined;
   };
   scopeOfJobs = (scope) => {
     if (!scope?.jobIds) {
       return scope;
     }
     const libraryIds = new Set<string>();
+    const folderIds = new Set<string>();
     for (const id of scope.jobIds) {
       const job = jobs.get(id);
-      const library = job && scopeOfJob(job)?.libraryIds?.[0];
-      if (library === undefined) {
+      const named = job && scopeOfJob(job);
+      if (named === undefined) {
         // A job whose files land elsewhere: the libraries it concerns are unknown, so anything.
         return undefined;
       }
-      libraryIds.add(library);
+      for (const library of named.libraryIds ?? []) {
+        libraryIds.add(library);
+      }
+      for (const folder of named.folderIds ?? []) {
+        folderIds.add(folder);
+      }
     }
-    return { ...scope, libraryIds: [...libraryIds] };
+    return {
+      ...scope,
+      ...(libraryIds.size > 0 && { libraryIds: [...libraryIds] }),
+      ...(folderIds.size > 0 && { folderIds: [...folderIds] }),
+    };
   };
   const journal = options.journal?.(options.database) ?? new SqliteJournal(options.database);
   const items = new LibraryItemStore(options.database);
@@ -366,8 +408,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
   const matches = new MatchTracker((ended, entryId) => {
     if (ended) {
+      // The job of the file says whose list it is (a library's to validate, an arrival folder's).
+      const jobId = entries.get(entryId)?.jobId;
+      const job = jobId === undefined ? undefined : jobs.get(jobId);
+      const scope = job && scopeOfJob(job);
       events.emitIn({ entryIds: [entryId] }, 'progress');
-      events.emit('arrivals');
+      events.emitIn(scope && { ...scope, entryIds: [entryId] }, 'arrivals');
     } else {
       // A file at a time: through the limiter of the scans, so a release of 40 files is not 40 events.
       progress.announce({ entryIds: [entryId] });
@@ -448,8 +494,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const reevaluation = new Reevaluation({
     run: (libraryId, progress) => service.reevaluate(libraryId, progress),
     // `progress` wakes the activity panel; `arrivals` the lists, only when a file changed place.
-    announce: (changed) => {
-      events.emit('progress', ...(changed ? (['arrivals'] as const) : []));
+    announce: (changed, libraryId) => {
+      // The run is about one library; what it set aside is anyone's waiting file, so no scope.
+      events.emitIn({ libraryIds: [libraryId] }, 'progress');
+      if (changed) {
+        events.emit('arrivals');
+      }
     },
     onError: (error) => {
       noted('scan').warn(error, 'Could not compare the waiting arrivals with a library');
@@ -464,8 +514,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     onError: (error) => {
       noted('scan').warn(error, 'Could not look for the files of a show');
     },
-    refreshed: () => {
-      events.emit('history');
+    refreshed: (libraryId) => {
+      events.emitIn({ libraryIds: [libraryId] }, 'history');
     },
   });
   const transfer: ExecutionRunner = async (execution) => {
@@ -510,8 +560,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       held: (job) => !isLibraryScan(job) && typedScanPending(),
       scanned: async (job) => {
         // Before the snapshot and the notification: a file is planned for the library it goes to.
+        loop.enter(job.id, 'arrivals');
         await service.planArrivals(job);
+        loop.enter(job.id, 'snapshot');
         snapshot.scanned(job);
+        loop.enter(job.id, 'follow-up');
         if (options.retentionDays) {
           forgetReplacedScans(options.database, typedScans());
         }
@@ -521,6 +574,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         }
       },
       idle: () => {
+        // The comparison of the waiting arrivals is part of what a scan costs the loop.
+        const measured = loop.current;
+        if (measured !== undefined) {
+          loop.enter(measured, 'reevaluation');
+          void reevaluation.idle().then(() => {
+            loop.end(measured);
+          });
+        }
         probes.kick();
         completeness.kick();
       },
@@ -528,6 +589,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         notifier.jobDone(job, entries.summary(job.id));
       },
       jobFailed: (job, error) => {
+        loop.end(job.id);
         notifier.jobFailed(job, error);
       },
       executionDone: (job, execution, outcome) => {
@@ -536,8 +598,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       executionFailed: (job, execution, error) => {
         notifier.executionFailed(job, execution, error);
       },
-      changed: (job, ...topics) => {
-        events.emitIn(job && scopeOfJob(job), ...topics);
+      changed: (job, task, ...topics) => {
+        events.emitIn(job && scopeOfJob(job, task), ...topics);
       },
     },
     (error) => {
@@ -548,8 +610,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const watcher = new FolderWatcher({
     database: options.database,
     submit: (path, apply, libraryId) => {
-      jobs.create(path, apply, libraryId);
-      events.emit('jobs');
+      const job = jobs.create(path, apply, libraryId);
+      events.emitIn(scopeOfJob(job), 'jobs');
       runner.kick();
     },
     log: {
@@ -948,12 +1010,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         return;
       }
       sweeping = true;
+      const folders = new Set<string | null>();
       void service
-        .setAsideGone()
+        .setAsideGone(undefined, folders)
         .then((count) => {
           if (count > 0) {
             noted('watcher').info(`Set aside ${String(count)} waiting file(s) gone from the disk`);
-            events.emit('arrivals');
+            // Only the arrival lists changed: the folders it took files from, or anything when a
+            // file belonged to none (a path sent by hand).
+            events.emitIn(
+              folders.has(null)
+                ? undefined
+                : { folderIds: [...folders].filter((id) => id !== null) },
+              'arrivals',
+            );
           }
         })
         .catch((error: unknown) => {
@@ -1075,6 +1145,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         );
       },
       events,
+      scopeOfJob: (job) => scopeOfJob(job),
       history,
       progress,
       undos,

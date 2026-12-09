@@ -5,7 +5,8 @@ import { ApiError } from './api-error.js';
  * What an event carries depends on what it says (the whole rule is in AGENTS.md, "Events"):
  * - a small state the same for every client travels whole (`activity`), and the client makes no call;
  * - a list or a view that each client shapes for itself only says that it changed, with its
- *   scope when the emitter knows it (`EventScope`; none means everything), and a client refetches
+ *   scope when the emitter knows it (`EventScope`: libraries, arrival folders, jobs, entries; none
+ *   means everything, and the format is described in the OpenAPI document), and a client refetches
  *   the REST shape, which stays the one source of truth: a payload there would duplicate the
  *   shapes and drift from them, and a missed event costs one refetch;
  * - a frequent event is limited at the source (twice a second), scopes added up.
@@ -27,6 +28,12 @@ export type EventTopic =
  */
 export interface EventScope {
   readonly libraryIds?: readonly string[];
+  /**
+   * Arrival folders: what waits in them changed. Apart from `libraryIds` because the two are read
+   * by different pages (a library's list ignores an arrival folder, and the arrival counter a
+   * scan of a library), and what an arrival folder sends lands in libraries that are not named.
+   */
+  readonly folderIds?: readonly string[];
   readonly jobIds?: readonly string[];
   readonly entryIds?: readonly string[];
 }
@@ -107,11 +114,17 @@ export function registerEventRoutes(
       schema: {
         summary: 'Stream of changes (Server-Sent Events)',
         description:
-          'Each event is named after what changed (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`, `activity`). ' +
-          'Most carry no data (`{}`): refetch the matching list. `activity` is the exception, a small state the same for every client: ' +
-          '`{ "tasks": [...] }`, the shape of `GET /api/activity`, sent when it changes (at most twice a second) and right after `ready`. `progress` is only where a running analysis ' +
-          'is (`GET /api/jobs/{id}`), at most twice a second; `jobs` is a job queued, started or ended; `logs` is lines written, at most twice a second; `tmdb` is TMDB counts written, every few seconds at most; `health` is the number of errors (`GET /api/health`) that changed. ' +
-          'A `ready` event opens the stream.',
+          'Server-Sent Events. A `ready` event opens the stream, then `activity` with the current state. ' +
+          'Each event is named after what changed: `jobs` (a job queued, started or ended), `progress` (where a running analysis, transfer or background task is), ' +
+          '`arrivals` (what waits in Arrivals), `history`, `settings`, `logs` (lines written), `tmdb` (TMDB counts written), `health` (the number of errors changed) and `activity`. ' +
+          '`data` is always a JSON object. ' +
+          '**A list or a view** (every event but `activity`) says only that it changed: refetch the matching REST list. Its `data` is its scope when the emitter knows it, ' +
+          'any of `libraryIds` (libraries organized in place), `folderIds` (arrival folders), `jobIds` and `entryIds`. A view needs to refetch only when the scope names what it shows. ' +
+          '`{}`, no field at all, means everything: refetch. A transfer of an arrival folder, or of a path sent by hand, names no library, since its files land in others. ' +
+          '**`activity`** is a small state the same for every client, so it carries it whole: `{ "tasks": [...] }`, the shape of `GET /api/activity`. It is sent when the list changes and right after `ready`; a finished task leaves it by an `activity` the server sends by itself, so a client keeps no timer. ' +
+          '**Limits:** `progress`, `activity` and `logs` are sent at most twice a second, the scopes gathered meanwhile added up (one that names nothing makes the whole of them mean everything), ' +
+          'and the last state of a burst is always sent; `tmdb` every few seconds at most. A comment line every 20 seconds keeps the connection open. At most 64 streams at once (503 `events.too-many`). ' +
+          'The browser reconnects by itself, after which a client refetches what it shows.',
         response: {
           200: { type: 'string', description: 'text/event-stream' },
           503: { description: '`events.too-many` while 64 streams are open' },

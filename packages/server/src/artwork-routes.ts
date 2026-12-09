@@ -267,7 +267,8 @@ export function registerArtworkRoutes(api: FastifyInstance, ctx: ArtworkRoutesCo
       },
       async (request) => {
         const batchId = await artwork.apply(route.find(request.params), request.body.images);
-        events.emit('history');
+        const libraryId = request.params.id;
+        events.emitIn(libraryId === undefined ? undefined : { libraryIds: [libraryId] }, 'history');
         return { batchId };
       },
     );

@@ -43,7 +43,7 @@ import type { Execution, ExecutionStore } from './executions.js';
 import type { Probe, ProbeQueue } from './probe.js';
 import type { ExecutionReport } from './service.js';
 import type { EntryStore } from './entries.js';
-import type { EventBus } from './events.js';
+import type { EventBus, EventScope } from './events.js';
 import type { JobStore } from './jobs.js';
 import {
   ITEM_FILTERS,
@@ -412,6 +412,15 @@ const ratingsSchema = {
   properties: { tmdb: ratingSchema, imdb: ratingSchema },
 } as const;
 
+/**
+ * What the scan of a library is about: the library itself when it is organized in place, the
+ * arrival folder when it is one (what is scanned there waits in Arrivals, it is no library's list).
+ */
+const scopeOfScan = (jobId: string, library: LibraryConfig): EventScope =>
+  library.type === undefined
+    ? { jobIds: [jobId], folderIds: [library.id] }
+    : { jobIds: [jobId], libraryIds: [library.id] };
+
 export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext): void {
   const { config: store, jobs, entries, items, probes, events, runner } = ctx;
 
@@ -551,8 +560,8 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       // What a library holds is known from the start: the arrivals are compared with it, so its
       // scan is queued with the library, ahead of anything that comes after.
       if (created?.type) {
-        jobs.create(created.source, false, created.id);
-        events.emit('jobs');
+        const scan = jobs.create(created.source, false, created.id);
+        events.emitIn(scopeOfScan(scan.id, created), 'jobs');
         runner.kick();
       }
       return reply.code(201).send(present(created as LibraryConfig));
@@ -671,7 +680,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         throw new ApiError(409, 'library.scan-in-progress');
       }
       const job = jobs.create(library.source, false, library.id);
-      events.emit('jobs');
+      events.emitIn(scopeOfScan(job.id, library), 'jobs');
       runner.kick();
       return reply.code(202).send(ctx.presentJob(job));
     },
@@ -736,7 +745,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         true,
         candidate ? toCandidate(candidate) : undefined,
       );
-      events.emit('jobs');
+      events.emitIn(scopeOfScan(job.id, library), 'jobs');
       runner.kick();
       return reply.code(202).send(ctx.presentJob(job));
     },
@@ -1198,10 +1207,11 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         ids,
         choice === 'custom' ? { mode: 'custom', name: name ?? '' } : { mode: choice },
       );
+      const scope = { libraryIds: [library.id] };
       if (result.batchId !== null) {
-        events.emit('history');
+        events.emitIn(scope, 'history');
       }
-      events.emit('jobs');
+      events.emitIn(scope, 'jobs');
       return result;
     },
   );
@@ -1263,7 +1273,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         { tmdbIds: [tmdbId] },
       );
       if (batchId !== null) {
-        events.emit('history');
+        events.emitIn({ libraryIds: [library.id] }, 'history');
       }
       return { rewritten, already, noRating, kept, missing, batchId };
     },
@@ -1503,7 +1513,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         if (!items.acknowledgeSeason(library.id, tmdbId, season, accept)) {
           throw new ApiError(404, 'library.item-not-found');
         }
-        events.emit('history');
+        events.emitIn({ libraryIds: [library.id] }, 'history');
         return reply.code(204).send();
       },
     });
@@ -1632,7 +1642,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           ctx.batch.commitVersions(plans);
           return ctx.batch.enqueue(jobId, [...plans.keys()]);
         });
-        events.emit('jobs');
+        events.emitIn({ libraryIds: [library.id] }, 'jobs');
         runner.kick();
         return reply.code(202).send({ executions, skipped: [...skipped] });
       }
@@ -1669,7 +1679,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         };
       }
       const executions = [...byJob].map(([jobId, entryIds]) => ctx.batch.enqueue(jobId, entryIds));
-      events.emit('jobs');
+      events.emitIn({ libraryIds: [library.id] }, 'jobs');
       runner.kick();
       return reply.code(202).send({ executions, skipped: [...skipped] });
     },

@@ -100,6 +100,26 @@ describe('ProgressTracker', () => {
   });
 });
 
+describe('ProgressTracker, timers', () => {
+  it('never tells "everything" for a timer that found nothing left to say', () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    const tracker = new ProgressTracker(notify, () => Date.now());
+    tracker.start('j');
+    // Inside the interval: a timer is planned for the end of it.
+    vi.advanceTimersByTime(100);
+    tracker.found('j', 1);
+    // The interval ends by the clock before the timer fires: this change is told at once.
+    vi.setSystemTime(Date.now() + NOTIFY_INTERVAL_MS);
+    tracker.found('j', 2);
+    vi.advanceTimersByTime(10 * NOTIFY_INTERVAL_MS);
+    expect(notify.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      { jobIds: ['j'] },
+      { jobIds: ['j'] },
+    ]);
+  });
+});
+
 describe('the progress of a scan, over the API', () => {
   it('shows where a running analysis is, in the job and in the library, and nothing after', async () => {
     let release = (): void => undefined;
