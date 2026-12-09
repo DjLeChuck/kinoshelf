@@ -31,6 +31,7 @@
   refetchOn(['health', 'ready'], () => shell.loadHealth());
   // The panel shows what runs wherever the person is. The server sends the list (after `ready`
   // too): no request.
+  // eslint-disable-next-line no-restricted-syntax -- no request: the event carries the state
   const stopActivity = onTopics(['activity'], (data) => {
     activity.receive(data);
   });

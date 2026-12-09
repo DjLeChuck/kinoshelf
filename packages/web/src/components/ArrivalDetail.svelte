@@ -259,6 +259,7 @@
         api.post,
         {
           get: api.get,
+          // eslint-disable-next-line no-restricted-syntax -- only wakes `untilEnded`, which reads one at a time
           changes: (listener) => onTopics(['progress', 'ready'], listener),
           onprogress: (done, total) => {
             validations.progress(id, done, total);

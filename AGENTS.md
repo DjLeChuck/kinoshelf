@@ -915,6 +915,11 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
     (`refetchGate`: `refetchOn`, `resource`, `onTopicsGated`; `untilEnded` has the same model). A bare `onTopics` listener
     must never ask the server.
   - **A `progress` subscriber sorts by scope** or listens only while a task it shows is running.
+  - **Two guards make these rules fail instead of being forgotten.** `test/event-scope-guard.test.ts` lists every
+    `events.emit(…)` of a list topic with no scope, each with its reason: a new one fails until it names its scope
+    (`emitIn`) or is added there with a justification. ESLint forbids a bare `onTopics` in the web (`no-restricted-syntax`):
+    what asks the server goes through `refetchOn`, `resource` or `onTopicsGated`; a use that makes no request carries an
+    `eslint-disable` with the reason.
   - **A new subscriber is measured**: the e2e `zz-request-budget` spec (a scan runs, each main page is left alone) fails above
     3 requests a page (0 for the page of a finished job and of a library the scan is not about), when two requests to one URL
     are in flight together, or when the scanned library's own list is read before its scan ends.

@@ -48,6 +48,23 @@ export default tseslint.config(
     files: ['packages/web/**/*.svelte'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
+  // A listener that asks the server must go through the gate (a burst counts once, never two reads
+  // at once): `refetchOn`, `resource` or `onTopicsGated`. A bare `onTopics` is for what makes no
+  // request; a use that is one says so where it is (an `eslint-disable` with the reason).
+  {
+    files: ['packages/web/**/*.ts', 'packages/web/**/*.svelte'],
+    ignores: ['packages/web/src/lib/events.svelte.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='onTopics']",
+          message:
+            'A bare onTopics must never ask the server: use refetchOn, resource or onTopicsGated (see "Events" in AGENTS.md).',
+        },
+      ],
+    },
+  },
   // Runes files (`.svelte.ts`) hold module-level state, which reads as an unused expression to
   // the generic rules.
   {
