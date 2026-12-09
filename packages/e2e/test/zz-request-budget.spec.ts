@@ -92,16 +92,18 @@ test('a scan in the background costs a page almost no request, and never two at 
   page.on('requestfinished', done);
   page.on('requestfailed', done);
 
+  // The page of a job that is over, like a library the scan is not about, has nothing to follow:
+  // an event about another job does not make it read anything.
   const pages = [
-    ['Libraries', '/libraries'],
-    ['another library', '/libraries/films'],
-    ['Arrivals', '/arrivals'],
-    ['History', '/history'],
-    ['System > Logs', '/system?tab=logs'],
-    ['a finished job', `/history/${finished}`],
+    ['Libraries', '/libraries', BUDGET],
+    ['another library', '/libraries/films', 0],
+    ['Arrivals', '/arrivals', BUDGET],
+    ['History', '/history', BUDGET],
+    ['System > Logs', '/system?tab=logs', BUDGET],
+    ['a finished job', `/history/${finished}`, 0],
   ] as const;
   const report: string[] = [];
-  for (const [name, path] of pages) {
+  for (const [name, path, budget] of pages) {
     expect(await scanning(), `the scan was over before ${name}`).toBe(true);
     await page.goto(path);
     await page.waitForTimeout(SETTLE_MS);
@@ -115,9 +117,9 @@ test('a scan in the background costs a page almost no request, and never two at 
     if (name === 'History') {
       counted = counted.filter((request) => request !== `GET /api/jobs/${scanJob}`);
     }
-    if (counted.length > BUDGET || overlaps.length > 0) {
+    if (counted.length > budget || overlaps.length > 0) {
       report.push(
-        `${name}: ${String(counted.length)} requests (budget ${String(BUDGET)})` +
+        `${name}: ${String(counted.length)} requests (budget ${String(budget)})` +
           (overlaps.length > 0 ? `, at once: ${[...new Set(overlaps)].join(', ')}` : '') +
           `\n    ${counted.join('\n    ')}`,
       );
@@ -127,9 +129,24 @@ test('a scan in the background costs a page almost no request, and never two at 
   // The panel is told by the stream: it never asks.
   expect(everything.filter((request) => request.includes('/api/activity'))).toEqual([]);
 
+  // The page of the scanned library: its list is read again once when the scan ends, not before.
+  await page.goto(`/libraries/${id}`);
+  await page.waitForTimeout(SETTLE_MS);
+  const lists: string[] = [];
+  page.on('request', (r) => {
+    const { pathname } = new URL(r.url());
+    if (pathname === `/api/libraries/${id}/items` || pathname === `/api/libraries/${id}/shows`) {
+      lists.push(key(r));
+    }
+  });
+  await page.waitForTimeout(WINDOW_MS);
+  expect(lists, 'the list was read again while its scan was running').toEqual([]);
+
   // Stop the scan: the other specs' analyses wait for it.
   await request.post(`/api/jobs/${scanJob}/cancel`, { headers: AUTH_HEADERS });
   await expect.poll(scanning, { timeout: 30_000 }).toBe(false);
+  await page.waitForTimeout(SETTLE_MS);
+  expect(lists, 'the list is read once when the scan ends').toHaveLength(1);
 
   expect(report, report.join('\n')).toEqual([]);
 });
