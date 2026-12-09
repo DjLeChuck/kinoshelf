@@ -1478,10 +1478,10 @@ describe('the snapshot after an undo', () => {
     return { store, snapshot };
   };
 
-  it('forgets a video that went back to an arrival folder', () => {
+  it('forgets a video that went back to an arrival folder', async () => {
     const { store, snapshot } = setup();
     store.put(row('/lib/Show/Season 01/Show S01E01.mkv'));
-    snapshot.undone([
+    await snapshot.undone([
       journal({
         source: '/dl/Show.S01E01.mkv',
         destination: '/lib/Show/Season 01/Show S01E01.mkv',
@@ -1490,10 +1490,10 @@ describe('the snapshot after an undo', () => {
     expect(store.all('shows')).toEqual([]);
   });
 
-  it('moves a video renamed in place back to where it was, to rename again', () => {
+  it('moves a video renamed in place back to where it was, to rename again', async () => {
     const { store, snapshot } = setup();
     store.put(row('/lib/Show/Season 01/Show S01E01.mkv'));
-    snapshot.undone([
+    await snapshot.undone([
       journal({
         mode: 'move',
         source: '/lib/Show.S01E01.mkv',
@@ -1505,11 +1505,11 @@ describe('the snapshot after an undo', () => {
     ]);
   });
 
-  it('marks only the episode whose NFO went as lacking one', () => {
+  it('marks only the episode whose NFO went as lacking one', async () => {
     const { store, snapshot } = setup();
     store.put(row('/lib/Show/Season 01/Show S01E01.mkv'));
     store.put(row('/lib/Show/Season 01/Show S01E02.mkv', { episode: 2 }));
-    snapshot.undone([
+    await snapshot.undone([
       journal({ kind: 'generated', destination: '/lib/Show/Season 01/Show S01E02.nfo' }),
     ]);
     expect(store.all('shows').map(({ episode, nfo }) => ({ episode, nfo }))).toEqual([

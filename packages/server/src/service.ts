@@ -33,15 +33,18 @@ import {
   type Operation,
   type TransferOperation,
   type OperationResult,
+  type Classification,
   type Plan,
   type PlanInput,
   type PlanItem,
   type UndoEntryResult,
 } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
+import type { SizeReader, TraitReader } from './probe.js';
 import { CollectionStore } from './collections.js';
 import {
   isPresent,
+  DuplicateScope,
   type Duplicate,
   type DuplicateFinder,
   type DuplicateKind,
@@ -57,7 +60,7 @@ import {
 } from './entries.js';
 import type { Execution, ExecutionStore } from './executions.js';
 import type { Job, JobStore, PlanSettings } from './jobs.js';
-import type { LibrarySnapshot } from './library-items.js';
+import { WRITE_LOT, type LibrarySnapshot } from './library-items.js';
 import type { MatchState, MatchTracker } from './matches.js';
 import type { ExecutionOutcome, OutcomeFile } from './notify/message.js';
 import {
@@ -139,6 +142,62 @@ const report = (result: OperationResult): OperationReport => ({
  * Each step goes through the core (planner, executor, journal), so the rules that keep the
  * disk safe (no overwrite, no hardlink fallback) are the core's, not re-implemented here.
  */
+/** Files compared with the library at once: each costs a `stat`, on a share that is a round trip. */
+const DUPLICATES_AT_ONCE = 8;
+
+/** Maps `items` with at most `limit` calls in flight, the results in the order of the items. */
+async function mapAtMost<T, R>(
+  limit: number,
+  items: readonly T[],
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+/**
+ * The planner's readers, telling `onRead` which file each read is for: `reads` holds the distinct
+ * files read so far (a file asked twice, for its size and its codecs, is one).
+ */
+function counted(
+  sizes: { sizeOf?: SizeReader },
+  traits: { traitsOf: TraitReader },
+  onRead: (path: string) => void,
+  reads: Set<string>,
+): { sizeOf?: SizeReader; traitsOf: TraitReader } {
+  const seen = (path: string): void => {
+    reads.add(path);
+    onRead(path);
+  };
+  const { sizeOf } = sizes;
+  return {
+    ...(sizeOf && {
+      sizeOf: async (path: string) => {
+        try {
+          return await sizeOf(path);
+        } finally {
+          seen(path);
+        }
+      },
+    }),
+    traitsOf: async (path: string) => {
+      try {
+        return await traits.traitsOf(path);
+      } finally {
+        seen(path);
+      }
+    },
+  };
+}
+
 export class Service {
   constructor(private readonly deps: ServiceDeps) {}
 
@@ -223,27 +282,47 @@ export class Service {
     }
     const followers: string[] = [];
     let done = 0;
+    const tracker = this.deps.matches;
     for (const { libraryId: id, files } of groups.values()) {
       try {
-        const planned = await this.planGroup(files, main, candidate, id, (current) => {
-          done += 1;
-          this.deps.matches.progress(entry.id, done, basename(current));
-        });
-        for (const { file, item } of planned) {
-          const classification = classifyItem(item);
-          this.deps.entries.setMatch(
-            file.id,
-            classification,
+        const planned = await this.planGroup(
+          files,
+          main,
+          candidate,
+          id,
+          (current) => {
+            done += 1;
+            tracker.progress(entry.id, done, basename(current));
+          },
+          (read, total, current) => {
+            tracker.phase(entry.id, 'files', read, total, basename(current));
+          },
+        );
+        tracker.phase(entry.id, 'saving', 0, planned.length, null);
+        const classes = planned.map(({ item }) => classifyItem(item));
+        // One transaction for the release, one write of its rows, one pass over the library's
+        // episodes: per file, each was a commit and a regrouping of the whole library.
+        this.deps.entries.setMatches(
+          planned.map(({ file, item }, index) => ({
+            id: file.id,
+            classification: classes[index] as Classification,
             item,
-            { candidate, score: 100 },
-            { libraryId: id },
-          );
-          this.deps.snapshot.matched(this.require(file.id), candidate);
-          await this.markDuplicate(file, candidate.id, { validated: true });
-          if (file.id !== entry.id && classification !== 'conflict') {
+          })),
+          { candidate, score: 100 },
+          { libraryId: id },
+        );
+        await this.deps.snapshot.matched(
+          planned.map(({ file }) => ({ entry: this.require(file.id), candidate })),
+        );
+        await this.markReleaseDuplicates(
+          planned.map(({ file }) => file),
+          candidate.id,
+        );
+        planned.forEach(({ file }, index) => {
+          if (file.id !== entry.id && classes[index] !== 'conflict') {
             followers.push(file.id);
           }
-        }
+        });
       } catch (error) {
         if (files.includes(main)) {
           throw error;
@@ -279,6 +358,8 @@ export class Service {
     candidate: Candidate,
     libraryId: string | null,
     onLoaded: (path: string) => void,
+    /** The plan reads a file with ffprobe (`read` of `total` files so far, the last one named). */
+    onRead?: (read: number, total: number, path: string) => void,
   ): Promise<{ file: Entry; item: PlanItem }[]> {
     const settings = this.settingsFor(files[0] ?? main, libraryId);
     const profile = buildProfile(settings.profile);
@@ -309,13 +390,20 @@ export class Service {
       }
       onLoaded(file.path);
     }
+    const reads = new Set<string>();
     const plan = await createPlan(inputs, {
       profile,
       destinationRoot: settings.destinationRoot,
       mode: settings.mode,
       ...(loader.needsMetadata && { imageUrl: provider.imageUrl.bind(provider) }),
-      ...withSizeReader(this.deps),
-      ...withTraitReader(this.deps, libraryId),
+      ...counted(
+        withSizeReader(this.deps),
+        withTraitReader(this.deps, libraryId),
+        (path) => {
+          onRead?.(reads.size, planned.length, path);
+        },
+        reads,
+      ),
       madeByUs: (path) => madeByUs(this.deps.journal, path),
     });
     return planned.map((file, index) => {
@@ -625,12 +713,26 @@ export class Service {
    * Arrivals can tell what is already there without reading the disk.
    */
   private async markDuplicates(job: Job): Promise<void> {
-    for (const entry of this.deps.entries.list(job.id)) {
-      if (entry.classification === 'unrecognized' || entry.classification === 'compliant') {
-        continue;
-      }
-      const best = entry.item?.externalId ?? entry.candidates[0]?.id;
-      await this.markDuplicate(entry, best, { job });
+    const entries = this.deps.entries
+      .list(job.id)
+      .filter(
+        ({ classification }) => classification !== 'unrecognized' && classification !== 'compliant',
+      );
+    // Lots, like the library's rows: one transaction each (a commit per file is an `fsync` per file),
+    // the rows of a work read once per lot, and the event loop let through between two.
+    for (let start = 0; start < entries.length; start += WRITE_LOT) {
+      const scope = new DuplicateScope();
+      const verdicts = await mapAtMost(
+        DUPLICATES_AT_ONCE,
+        entries.slice(start, start + WRITE_LOT),
+        (entry) =>
+          this.verdictOfFile(entry, entry.item?.externalId ?? entry.candidates[0]?.id, {
+            job,
+            scope,
+          }),
+      );
+      this.deps.entries.setDuplicates(verdicts);
+      await new Promise<void>((resolve) => setImmediate(resolve));
     }
   }
 
@@ -644,17 +746,42 @@ export class Service {
     work: ExternalId | undefined,
     options: { job?: Job; validated?: boolean } = {},
   ): Promise<void> {
+    this.deps.entries.setDuplicates([await this.verdictOfFile(entry, work, options)]);
+  }
+
+  /** The verdict to store for a file, not yet written. */
+  private async verdictOfFile(
+    entry: Entry,
+    work: ExternalId | undefined,
+    options: { job?: Job; validated?: boolean; scope?: DuplicateScope } = {},
+  ): Promise<{ id: string; duplicate: Duplicate | null; forced: 'asked' | 'confirmed' | null }> {
     const fresh = this.require(entry.id);
     const libraryId = this.destinationOf(fresh, options.job).libraryId;
-    const verdict = await this.verdictFor(fresh, work, libraryId);
+    const verdict = await this.verdictFor(fresh, work, libraryId, options.scope);
     const asked = entry.duplicate?.forced != null && entry.duplicate.path === verdict?.path;
-    this.deps.entries.setDuplicate(
-      entry.id,
-      verdict,
-      options.validated && verdict && (verdict.kind === 'other-version' || asked)
-        ? 'confirmed'
-        : null,
+    return {
+      id: entry.id,
+      duplicate: verdict,
+      forced:
+        options.validated && verdict && (verdict.kind === 'other-version' || asked)
+          ? 'confirmed'
+          : null,
+    };
+  }
+
+  /**
+   * The files of a release compared with the library: its rows of the show are read once, the files
+   * they hold `stat`ed once, a few at a time, and the verdicts written in one transaction.
+   */
+  private async markReleaseDuplicates(
+    files: readonly Entry[],
+    work: ExternalId | undefined,
+  ): Promise<void> {
+    const scope = new DuplicateScope();
+    const verdicts = await mapAtMost(DUPLICATES_AT_ONCE, files, (file) =>
+      this.verdictOfFile(file, work, { validated: true, scope }),
     );
+    this.deps.entries.setDuplicates(verdicts);
   }
 
   /** What `libraryId` holds of the file's work: nothing for a kind that library does not take. */
@@ -662,13 +789,14 @@ export class Service {
     entry: Entry,
     work: ExternalId | undefined,
     libraryId: string | null,
+    scope?: DuplicateScope,
   ): Promise<Duplicate | null> {
     const kind = kindOf(entry);
     return kind !== null &&
       work?.provider === 'tmdb' &&
       libraryId !== null &&
       this.typedLibrary(libraryId)?.type === kind
-      ? this.deps.duplicates.verdict(entry, libraryId, work.id)
+      ? this.deps.duplicates.verdict(entry, libraryId, work.id, scope)
       : null;
   }
 
@@ -1104,6 +1232,8 @@ export class Service {
     execution: Execution,
     onSettled?: (done: number, total: number, path: string) => void,
     onStart?: (total: number) => void,
+    /** The files are settled: the library's rows are being written (`written` of `rows`). */
+    onLibrary?: (written: number, rows: number) => void,
   ): Promise<ExecutionOutcome> {
     const { groups, held } = await this.prepare(execution.jobId, execution.entryIds ?? undefined, {
       persist: true,
@@ -1155,7 +1285,8 @@ export class Service {
         onSettled?.(done + failed, total, entry.path);
       });
     }
-    this.deps.snapshot.transferred(execution.jobId, settled);
+    onLibrary?.(0, settled.length);
+    await this.deps.snapshot.transferred(execution.jobId, settled, onLibrary);
     await this.planWhatIsLeft(this.deps.snapshot.stillToWrite(execution.jobId, settled));
     return { summary: { done, failed }, files };
   }
@@ -1388,7 +1519,7 @@ export class Service {
           )
           .map(({ entry }) => entry.id),
       );
-      this.deps.snapshot.undone(journal.entriesOf(batchId).filter(({ id }) => !kept.has(id)));
+      await this.deps.snapshot.undone(journal.entriesOf(batchId).filter(({ id }) => !kept.has(id)));
       entries.reopenBatch(batchId);
     }
     return {

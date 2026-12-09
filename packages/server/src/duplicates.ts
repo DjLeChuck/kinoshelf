@@ -45,18 +45,45 @@ const overlaps = (item: LibraryItem, season: number, episodes: readonly number[]
  * again changes it. The size is read the same way rather than from the snapshot, which may be
  * older than the file (or lack it, until the probe has read it).
  */
+/**
+ * What the files of one release share when each is compared: the library's rows of the work are read
+ * once, and a file of the library is `stat`ed once, however many episodes it overlaps.
+ */
+export class DuplicateScope {
+  readonly rows = new Map<string, readonly LibraryItem[]>();
+  readonly stats = new Map<string, Promise<Awaited<ReturnType<typeof statBig>> | undefined>>();
+}
+
+const statBig = (path: string) => stat(path, { bigint: true });
+
 export class DuplicateFinder {
   constructor(private readonly store: LibraryItemStore) {}
 
-  async verdict(entry: Entry, libraryId: string, tmdbId: number): Promise<Duplicate | null> {
+  async verdict(
+    entry: Entry,
+    libraryId: string,
+    tmdbId: number,
+    scope?: DuplicateScope,
+  ): Promise<Duplicate | null> {
     const { parsed } = entry;
+    const rowsOf = (kind: 'movie' | 'show'): readonly LibraryItem[] => {
+      const key = `${libraryId}|${kind}|${String(tmdbId)}`;
+      const cached = scope?.rows.get(key);
+      if (cached) {
+        return cached;
+      }
+      const rows =
+        kind === 'movie'
+          ? this.store.ofMovie(libraryId, tmdbId)
+          : this.store.ofShow(libraryId, tmdbId);
+      scope?.rows.set(key, rows);
+      return rows;
+    };
     const same =
       parsed.kind === 'movie'
-        ? this.store.ofMovie(libraryId, tmdbId)
+        ? rowsOf('movie')
         : parsed.kind === 'episode' && parsed.season !== undefined && parsed.episodes.length > 0
-          ? this.store
-              .ofShow(libraryId, tmdbId)
-              .filter((item) => overlaps(item, parsed.season ?? 0, parsed.episodes))
+          ? rowsOf('show').filter((item) => overlaps(item, parsed.season ?? 0, parsed.episodes))
           : [];
     if (same.length === 0) {
       return null;
@@ -73,7 +100,9 @@ export class DuplicateFinder {
       if (item.path === entry.path) {
         continue;
       }
-      const there = await stat(item.path, { bigint: true }).catch(() => undefined);
+      const read = scope?.stats.get(item.path) ?? statBig(item.path).catch(() => undefined);
+      scope?.stats.set(item.path, read);
+      const there = await read;
       // The file went since the scan: it is not there to be a duplicate of.
       if (!there) {
         continue;

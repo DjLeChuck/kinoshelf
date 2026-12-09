@@ -197,6 +197,25 @@ interface ShowFilter {
   multi?: boolean;
 }
 
+/** Rows worked out in memory between two turns of the event loop. */
+const COMPUTE_SLICE = 50;
+
+const breathe = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+/** Rows written per transaction by `apply`: a long run is cut so the loop can breathe. */
+export const WRITE_LOT = 200;
+
+/**
+ * One row to write: `item` at `path` (a row `from` another path is moved there first, probe kept), or
+ * the row at `path` removed when there is no `item`.
+ */
+export interface RowChange {
+  readonly libraryId: string;
+  readonly path: string;
+  readonly from?: string;
+  readonly item?: LibraryItem;
+}
+
 export class LibraryItemStore {
   private readonly generations = new Map<string, number>();
   private readonly memoized = new Map<
@@ -560,6 +579,82 @@ export class LibraryItemStore {
       touched.add(workKeyOf(item));
       this.regroup(item.libraryId, touched);
     })();
+  }
+
+  /**
+   * Writes many rows at once: lots of `WRITE_LOT` rows, one transaction and one regrouping per lot,
+   * the event loop let through between two. A commit is an `fsync` and the driver is synchronous, so
+   * a loop of `put` over hundreds of files holds the whole server for as long as the disk takes to
+   * acknowledge each one (measured: 4 ms a row on an SSD, tens of ms on a NAS pool), when a lot
+   * pays it once. `onLot` tells how many are written, for a phase that can last.
+   */
+  async apply(
+    changes: readonly RowChange[],
+    onLot?: (written: number, total: number) => void,
+  ): Promise<void> {
+    for (let from = 0; from < changes.length; from += WRITE_LOT) {
+      this.writeLot(changes.slice(from, from + WRITE_LOT));
+      onLot?.(Math.min(from + WRITE_LOT, changes.length), changes.length);
+      if (from + WRITE_LOT < changes.length) {
+        await breathe();
+      }
+    }
+  }
+
+  private writeLot(lot: readonly RowChange[]): void {
+    const libraries = new Map<string, RowChange[]>();
+    for (const change of lot) {
+      libraries.set(change.libraryId, [...(libraries.get(change.libraryId) ?? []), change]);
+    }
+    for (const [libraryId, changes] of libraries) {
+      const shows = new Set<number>();
+      const works = new Set<string>();
+      this.database.transaction(() => {
+        const at = this.database.prepare<
+          [string, string],
+          { work_key: string | null; tmdb_id: number | null; kind: string | null }
+        >('SELECT work_key, tmdb_id, kind FROM library_items WHERE library_id = ? AND path = ?');
+        const known = (path: string): void => {
+          const row = at.get(libraryId, path);
+          if (row?.work_key) {
+            works.add(row.work_key);
+          }
+          if (row?.kind === 'series' && row.tmdb_id !== null) {
+            shows.add(row.tmdb_id);
+          }
+        };
+        const put = this.putStatement();
+        for (const { path, from, item } of changes) {
+          known(path);
+          if (from !== undefined && from !== path) {
+            known(from);
+          }
+          if (item === undefined) {
+            this.database
+              .prepare('DELETE FROM library_items WHERE library_id = ? AND path = ?')
+              .run(libraryId, path);
+            continue;
+          }
+          if (from !== undefined && from !== path) {
+            this.database
+              .prepare('DELETE FROM library_items WHERE library_id = ? AND path = ?')
+              .run(libraryId, path);
+            this.database
+              .prepare(
+                'UPDATE library_items SET path = ?, item_id = ? WHERE library_id = ? AND path = ?',
+              )
+              .run(path, itemId(path), libraryId, from);
+          }
+          put.run(...valuesOf(item));
+          works.add(workKeyOf(item));
+          for (const show of showOf(item)) {
+            shows.add(show);
+          }
+        }
+        this.regroup(libraryId, works);
+      })();
+      this.changed(libraryId, shows);
+    }
   }
 
   get(libraryId: string, path: string): LibraryItem | undefined {
@@ -1783,20 +1878,38 @@ export class LibrarySnapshot {
     this.deps.changed?.(library.id);
   }
 
-  /** A human chose the work of a file: its row follows, with the title they chose. */
-  matched(entry: Entry, candidate: Candidate): void {
-    const job = this.deps.jobs.get(entry.jobId);
-    const library = this.libraryOf(job);
-    const profile = this.profileOf(entry.jobId);
-    const row = library && this.deps.store.get(library.id, entry.path);
-    if (!library || !profile || !row) {
-      return;
+  /**
+   * A human chose the work of files: their rows follow, with the title they chose, written together
+   * (a release of 92 episodes is one lot, not 92 transactions).
+   */
+  async matched(
+    chosen: readonly { readonly entry: Entry; readonly candidate: Candidate }[],
+  ): Promise<void> {
+    const draft = new Draft(this.deps.store);
+    for (const { entry, candidate } of chosen) {
+      const library = this.libraryOf(this.deps.jobs.get(entry.jobId));
+      const profile = this.profileOf(entry.jobId);
+      const row = library && this.deps.store.get(library.id, entry.path);
+      if (library && profile && row) {
+        draft.set({
+          ...itemOf(entry, profile, library.id, row.scannedAt, candidate),
+          path: row.path,
+        });
+      }
     }
-    this.deps.store.put({
-      ...itemOf(entry, profile, library.id, row.scannedAt, candidate),
-      path: row.path,
-    });
-    this.deps.changed?.(library.id);
+    await this.flush(draft);
+  }
+
+  /** Writes a draft, then tells once, per library, that its rows changed. */
+  private async flush(
+    draft: Draft,
+    onLot?: (written: number, total: number) => void,
+  ): Promise<void> {
+    const libraries = draft.libraries();
+    await this.deps.store.apply(draft.changes(), onLot);
+    for (const libraryId of libraries) {
+      this.deps.changed?.(libraryId);
+    }
   }
 
   /**
@@ -1823,47 +1936,59 @@ export class LibrarySnapshot {
     });
   }
 
-  /** Transfers of a job ended: each video that went through is where it was sent, and written. */
-  transferred(
+  /**
+   * Transfers of a job ended: each video that went through is where it was sent, and written. What
+   * each row ends up as is worked out in memory (the new path, every kind of file written for it or
+   * found beside it) and written once, in lots.
+   */
+  async transferred(
     jobId: string,
     done: readonly { readonly entry: Entry; readonly results: readonly OperationResult[] }[],
-  ): void {
+    onLot?: (written: number, total: number) => void,
+  ): Promise<void> {
     const library = this.libraryOf(this.deps.jobs.get(jobId));
     const profile = this.profileOf(jobId);
     if (!library || !profile) {
-      this.arrived(done);
+      await this.arrived(done, onLot);
       return;
     }
+    const draft = new Draft(this.deps.store);
     // What the batch wrote beside a movie's videos, to tell the versions it left out of the plan.
-    const wrote: string[] = [];
+    const wrote = new Set<string>();
+    let worked = 0;
     for (const { entry, results } of done) {
-      const row = this.deps.store.get(library.id, entry.path);
+      if (++worked % COMPUTE_SLICE === 0) {
+        await breathe();
+      }
+      const row = draft.get(library.id, entry.path);
       const main = results.find(
         (r) => r.operation.type === 'transfer' && r.operation.role === 'main',
       );
       if (!row || (main && main.status !== 'done')) {
         continue;
       }
-      wrote.push(
-        ...results
-          .filter((r) => r.operation.type !== 'transfer' && r.status !== 'failed')
-          .map((r) => r.operation.destination),
+      const written = results.filter(
+        (r) => r.operation.type !== 'transfer' && r.status !== 'failed',
       );
-      const written = new Set<Writable>(
-        results
-          .filter((r) => r.operation.type !== 'transfer' && r.status !== 'failed')
-          .flatMap((r) => fileKind(profile, r.operation.destination) ?? []),
+      for (const { operation } of written) {
+        wrote.add(operation.destination);
+      }
+      const kinds = new Set<Writable>(
+        written.flatMap((r) => fileKind(profile, r.operation.destination) ?? []),
       );
-      const path = main ? main.operation.destination : row.path;
-      this.settle(row, path, written, 'present');
+      this.settle(draft, row, main ? main.operation.destination : row.path, kinds, 'present');
     }
     // A plan writes `movie.nfo` and the images once, on the first version of its batch: they are
     // there for the others too (the rows already moved, so the folder is where to look).
     if (library.type === 'movie') {
       for (const destination of wrote) {
-        this.mark(library, destination, 'present');
+        if (++worked % COMPUTE_SLICE === 0) {
+          await breathe();
+        }
+        this.mark(draft, library, destination, 'present');
       }
     }
+    await this.flush(draft, onLot);
   }
 
   /**
@@ -1871,13 +1996,19 @@ export class LibrarySnapshot {
    * library whose folder holds it, with what was written beside it. The library is told by where
    * the video landed, since a file's destination can be chosen one by one.
    */
-  private arrived(
+  private async arrived(
     done: readonly { readonly entry: Entry; readonly results: readonly OperationResult[] }[],
-  ): void {
+    onLot?: (written: number, total: number) => void,
+  ): Promise<void> {
     const config = this.deps.config();
     const profileOf = profilesOf(config);
     const now = new Date().toISOString();
+    const draft = new Draft(this.deps.store);
+    let worked = 0;
     for (const { entry, results } of done) {
+      if (++worked % COMPUTE_SLICE === 0) {
+        await breathe();
+      }
       const main = results.find(
         (r) => r.operation.type === 'transfer' && r.operation.role === 'main',
       );
@@ -1902,7 +2033,7 @@ export class LibrarySnapshot {
         logo: present('logo'),
         thumb: present('thumb'),
       };
-      this.deps.store.put({
+      draft.set({
         ...row,
         ...next,
         path,
@@ -1910,16 +2041,20 @@ export class LibrarySnapshot {
         entryId: null,
         scanJobId: null,
       });
-      this.deps.changed?.(library.id);
     }
+    await this.flush(draft, onLot);
   }
 
   /**
    * A batch was undone: a video is back where it came from, and the files written beside the
    * others are gone. Files that sit in no typed library are not ours to track.
    */
-  undone(entries: readonly JournalEntry[]): void {
+  async undone(
+    entries: readonly JournalEntry[],
+    onLot?: (written: number, total: number) => void,
+  ): Promise<void> {
     const config = this.deps.config();
+    const draft = new Draft(this.deps.store);
     // The written files first: once a video is moved back, its folder is no longer the one to look in.
     const ordered = [...entries].sort(
       (a, b) => Number(a.kind === 'transfer') - Number(b.kind === 'transfer'),
@@ -1930,46 +2065,51 @@ export class LibrarySnapshot {
         continue;
       }
       if (entry.kind === 'transfer') {
-        const row = this.deps.store.get(library.id, entry.destination);
+        const row = draft.get(library.id, entry.destination);
         if (row && isInside(entry.source, library.source)) {
-          this.settle(row, entry.source, new Set(), 'gone');
+          this.settle(draft, row, entry.source, new Set(), 'gone');
         } else if (row) {
           // Back in an arrival folder (or a copy's name gone): the library no longer holds it.
-          this.deps.store.remove(library.id, entry.destination);
-          this.deps.changed?.(library.id);
+          draft.remove(library.id, entry.destination);
         }
         continue;
       }
       // A replaced image is back as it was, still there: only a new one is gone.
       if (entry.kind !== 'replaced' && entry.kind !== 'removed') {
-        this.mark(library, entry.destination, 'gone');
+        this.mark(draft, library, entry.destination, 'gone');
       }
     }
+    await this.flush(draft, onLot);
   }
 
   /** An image was put beside a video by hand (a replacement): the rows next to it have it. */
-  written(destination: string): void {
+  async written(destination: string): Promise<void> {
     const library = typedLibraryHolding(this.deps.config(), destination);
     if (library) {
-      this.mark(library, destination, 'present');
+      const draft = new Draft(this.deps.store);
+      this.mark(draft, library, destination, 'present');
+      await this.flush(draft);
     }
   }
 
-  private mark(library: LibraryConfig, destination: string, change: 'present' | 'gone'): void {
+  private mark(
+    draft: Draft,
+    library: LibraryConfig,
+    destination: string,
+    change: 'present' | 'gone',
+  ): void {
     const kind = fileKind(profilesOf(this.deps.config())(library), destination);
     if (kind === undefined) {
       return;
     }
-    for (const row of beside(
-      this.deps.store.inFolder(library.id, dirname(destination)),
-      destination,
-    )) {
-      this.settle(row, row.path, new Set<Writable>([kind]), change);
+    for (const row of beside(draft.inFolder(library.id, dirname(destination)), destination)) {
+      this.settle(draft, row, row.path, new Set<Writable>([kind]), change);
     }
   }
 
   /** Moves a row to `path` and says which of its files are now there (or gone). */
   private settle(
+    draft: Draft,
     row: LibraryItem,
     path: string,
     kinds: ReadonlySet<Writable>,
@@ -1989,10 +2129,112 @@ export class LibrarySnapshot {
     const missing = Object.values(next).some((presence) => presence === false);
     const state: ItemState =
       change === 'gone' && path !== row.path ? 'rename' : missing ? 'incomplete' : 'ok';
-    if (path !== row.path) {
-      this.deps.store.rename(row.libraryId, row.path, path);
+    draft.set({ ...row, ...next, path, state }, row.path);
+  }
+}
+
+/**
+ * What a batch will write, held in memory: each row is worked out to its final state here (a movie's
+ * row is touched by its video, its NFO and four images, which must make one write, not six), and
+ * `changes()` is what `LibraryItemStore.apply` takes. Reads see the draft first, so a row moved or
+ * changed by an earlier step is the one a later step finds.
+ */
+class Draft {
+  /** By final path: what to write, and the stored row it comes from (`null` for a row the draft makes). */
+  private readonly rows = new Map<string, { change: RowChange; origin: string | null }>();
+  /** Paths whose stored row is moved away or removed by this draft. */
+  private readonly gone = new Set<string>();
+
+  constructor(private readonly store: LibraryItemStore) {}
+
+  private static key(libraryId: string, path: string): string {
+    return `${libraryId}\0${path}`;
+  }
+
+  get(libraryId: string, path: string): LibraryItem | undefined {
+    const key = Draft.key(libraryId, path);
+    const written = this.rows.get(key);
+    if (written) {
+      return written.change.item;
     }
-    this.deps.store.put({ ...row, ...next, path, state });
-    this.deps.changed?.(row.libraryId);
+    return this.gone.has(key) ? undefined : this.store.get(libraryId, path);
+  }
+
+  /** The paths of the rows this draft writes, by folder: a lookup, not a pass over the draft. */
+  private readonly inFolders = new Map<string, Set<string>>();
+
+  private unindex(libraryId: string, path: string): void {
+    this.inFolders.get(Draft.key(libraryId, dirname(path)))?.delete(path);
+  }
+
+  /** The stored rows of a folder, read once: a movie's six files each look at the same folder. */
+  private readonly folders = new Map<string, LibraryItem[]>();
+
+  /** The rows of a folder as the draft leaves them. */
+  inFolder(libraryId: string, folder: string): LibraryItem[] {
+    const key = Draft.key(libraryId, folder);
+    const read = this.folders.get(key) ?? this.store.inFolder(libraryId, folder);
+    this.folders.set(key, read);
+    const stored = read.filter(
+      ({ path }) =>
+        !this.gone.has(Draft.key(libraryId, path)) && !this.rows.has(Draft.key(libraryId, path)),
+    );
+    const drafted = [...(this.inFolders.get(key) ?? [])].flatMap(
+      (path) => this.rows.get(Draft.key(libraryId, path))?.change.item ?? [],
+    );
+    return [...stored, ...drafted].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  }
+
+  /** The row now has this state, moved from `previous` when that differs from where it is. */
+  set(item: LibraryItem, previous: string = item.path): void {
+    const { libraryId, path } = item;
+    const prior = this.rows.get(Draft.key(libraryId, previous));
+    // The stored row a chain of moves started from: none for a row that was never stored.
+    const origin = prior ? prior.origin : this.store.get(libraryId, previous) ? previous : null;
+    if (previous !== path) {
+      this.rows.delete(Draft.key(libraryId, previous));
+      this.unindex(libraryId, previous);
+      this.gone.add(Draft.key(libraryId, previous));
+    }
+    if (origin !== null && origin !== path) {
+      this.gone.add(Draft.key(libraryId, origin));
+    }
+    this.gone.delete(Draft.key(libraryId, path));
+    const folder = Draft.key(libraryId, dirname(path));
+    this.inFolders.set(folder, (this.inFolders.get(folder) ?? new Set()).add(path));
+    this.rows.set(Draft.key(libraryId, path), {
+      change: {
+        libraryId,
+        path,
+        item,
+        ...(origin !== null && origin !== path && { from: origin }),
+      },
+      origin,
+    });
+  }
+
+  remove(libraryId: string, path: string): void {
+    const key = Draft.key(libraryId, path);
+    const prior = this.rows.get(key);
+    this.rows.delete(key);
+    this.unindex(libraryId, path);
+    this.gone.add(key);
+    // The stored row to drop: the one a chain of moves started from, none for a row the draft made.
+    const stored = prior ? prior.origin : path;
+    if (stored !== null) {
+      this.gone.add(Draft.key(libraryId, stored));
+      this.rows.set(Draft.key(libraryId, stored), {
+        change: { libraryId, path: stored },
+        origin: stored,
+      });
+    }
+  }
+
+  changes(): RowChange[] {
+    return [...this.rows.values()].map(({ change }) => change);
+  }
+
+  libraries(): Set<string> {
+    return new Set([...this.rows.values()].map(({ change }) => change.libraryId));
   }
 }

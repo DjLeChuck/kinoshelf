@@ -485,6 +485,34 @@ export class EntryStore {
     return counts;
   }
 
+  /** The choice of one work for several files of a release, written in one transaction. */
+  setMatches(
+    files: readonly { id: string; classification: Classification; item: PlanItem }[],
+    chosen: Pick<ScoredCandidate, 'candidate' | 'score'>,
+    destination: { libraryId: string | null },
+  ): void {
+    this.database.transaction(() => {
+      for (const { id, classification, item } of files) {
+        this.setMatch(id, classification, item, chosen, destination);
+      }
+    })();
+  }
+
+  /** Verdicts of several files, written in one transaction (a commit each is an `fsync` each). */
+  setDuplicates(
+    verdicts: readonly {
+      id: string;
+      duplicate: Duplicate | null;
+      forced: 'asked' | 'confirmed' | null;
+    }[],
+  ): void {
+    this.database.transaction(() => {
+      for (const { id, duplicate, forced } of verdicts) {
+        this.setDuplicate(id, duplicate, forced);
+      }
+    })();
+  }
+
   /** What the library holds of this file, or nothing; a new verdict replaces the owner's choice. */
   setDuplicate(
     id: string,

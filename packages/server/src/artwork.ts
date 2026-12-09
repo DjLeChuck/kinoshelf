@@ -506,7 +506,7 @@ export class Artwork {
         source,
         backupDir: this.deps.backupDir,
       });
-      this.deps.snapshot.written(destination);
+      await this.deps.snapshot.written(destination);
     }
     this.deps.touched(target.library.id);
     this.deps.changed?.({ path: target.folder, kind: target.kind });

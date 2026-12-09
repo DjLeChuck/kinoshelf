@@ -388,7 +388,7 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
       // An image renamed to the name Kinoshelf writes is now there for the list.
       for (const file of result.files) {
         if (file.status === 'done' && file.action === 'rename') {
-          deps.snapshot.written(join(dirname(file.path), file.counterpart));
+          await deps.snapshot.written(join(dirname(file.path), file.counterpart));
         }
       }
     }
