@@ -14,7 +14,7 @@ VERSION ?= 1.0.0-dev
 
 .DEFAULT_GOAL := help
 
-.PHONY: help hooks install build build-web dev-server dev-web typecheck lint format format-check test test-corpus \
+.PHONY: help install build build-web dev-server dev-web typecheck lint format format-check test test-corpus \
         docs-dev docs-build docs-preview docs-i18n test-e2e test-live corpus-report corpus-record check docker-build ffprobe sea sea-run test-sea sea-archive smoke-sea players-up players-down players-seed seed-duplicates seed-samples players-kodi22-up players-kodi22-down flake-check clean
 
 help: ## List the targets
@@ -102,9 +102,6 @@ smoke-sea: sea-archive ## Start the archive in debian:12-slim and ubuntu:22.04 (
 sea-run: sea ## Run the standalone binary on :SEA_PORT with a throwaway config in SEA_CONFIG (.work/sea-config)
 	@echo "API key: KINOSHELF_CONFIG_DIR=$(SEA_CONFIG) $(SEA_DIST)/kinoshelf api-key create"
 	KINOSHELF_CONFIG_DIR=$(SEA_CONFIG) KINOSHELF_HOST=127.0.0.1 KINOSHELF_PORT=$(SEA_PORT) $(SEA_DIST)/kinoshelf serve
-
-hooks: ## Use the versioned git hooks (.githooks): pre-push runs every test
-	git config core.hooksPath .githooks
 
 docker-build: ## Build the Docker image (IMAGE=kinoshelf:dev)
 	docker build -t $(IMAGE) .
