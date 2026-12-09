@@ -58,6 +58,25 @@ describe('GET /api/events', () => {
     expect(await collect(response, (t) => t.includes('event: ready'))).toContain('event: ready');
   });
 
+  it('writes the scope of an event as its data, and `{}` when it has none', async () => {
+    const { base, auth, app } = await listening();
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const reading = collect(response, (t) => t.includes('event: history'));
+    app.events.emitIn({ libraryIds: ['films'], jobIds: ['j'] }, 'jobs');
+    app.events.emit('history');
+    const text = await reading;
+    expect(text).toContain('event: jobs\ndata: {"libraryIds":["films"],"jobIds":["j"]}\n');
+    expect(text).toContain('event: history\ndata: {}\n');
+  });
+
+  it('sends ready, then the current activity, which the client then makes no request for', async () => {
+    const { base, auth } = await listening();
+    const response = await fetch(`${base}/api/events`, { headers: auth });
+    const text = await collect(response, (t) => t.includes('event: activity'));
+    expect(text.indexOf('event: ready')).toBeLessThan(text.indexOf('event: activity'));
+    expect(text).toContain('data: {"tasks":[');
+  });
+
   it('tells a client when a job is queued, then analyzed', async () => {
     const { base, auth } = await listening();
     const directory = await makeDir();

@@ -1,7 +1,8 @@
 /** What the stream needs of an `EventSource`, so a test can stand in for it. */
 export interface Source {
   readonly readyState: number;
-  addEventListener(type: string, listener: () => void): void;
+  /** `data` is the event's text (a `MessageEvent` has it; an `error` event has none). */
+  addEventListener(type: string, listener: (event: { readonly data?: unknown }) => void): void;
   close(): void;
 }
 
@@ -18,9 +19,22 @@ export interface StreamDeps {
   /** Read after `check`: false sends the user to the sign-in page, which ends the stream. */
   readonly signedIn: () => boolean;
   readonly topics: readonly string[];
-  readonly fire: (topic: string) => void;
+  /** `data` is the event's JSON, read; `undefined` when it carries none or is not JSON. */
+  readonly fire: (topic: string, data: unknown) => void;
   readonly setTimeout?: (run: () => void, ms: number) => unknown;
   readonly clearTimeout?: (timer: unknown) => void;
+}
+
+/** What an event carries: `{}` for a signal alone, which reads as nothing in particular. */
+function parse(data: unknown): unknown {
+  if (typeof data !== 'string') {
+    return undefined;
+  }
+  try {
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -61,8 +75,8 @@ export class Stream {
     const source = this.deps.open();
     this.source = source;
     for (const topic of this.deps.topics) {
-      source.addEventListener(topic, () => {
-        this.deps.fire(topic);
+      source.addEventListener(topic, (event) => {
+        this.deps.fire(topic, parse(event.data));
       });
     }
     source.addEventListener('error', () => {

@@ -47,7 +47,7 @@ export class MatchTracker {
 
   constructor(
     /** Tells the clients something moved (the `progress` topic) or ended (`arrivals`). */
-    private readonly changed: (ended: boolean) => void,
+    private readonly changed: (ended: boolean, entryId: string) => void,
   ) {}
 
   /**
@@ -60,14 +60,14 @@ export class MatchTracker {
     }
     this.locks.set(lock, entryId);
     this.states.set(entryId, { status: 'running', done: 0, total, current: null });
-    this.changed(false);
+    this.changed(false, entryId);
   }
 
   progress(entryId: string, done: number, current: string): void {
     const state = this.states.get(entryId);
     if (state?.status === 'running') {
       this.states.set(entryId, { ...state, done, current });
-      this.changed(false);
+      this.changed(false, entryId);
     }
   }
 
@@ -106,6 +106,6 @@ export class MatchTracker {
         this.states.delete(id);
       }
     }
-    this.changed(true);
+    this.changed(true, entryId);
   }
 }

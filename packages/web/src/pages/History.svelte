@@ -160,7 +160,7 @@
     router.navigate(`/history/${line.id}`);
   };
 
-  refetchOn(['history', 'jobs', 'ready'], () => void load());
+  refetchOn(['history', 'jobs', 'ready'], () => load());
 </script>
 
 <div class="page">

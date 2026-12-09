@@ -3,7 +3,7 @@
   import { describeError, formatBytes } from '@kinoshelf/i18n';
   import { api } from '../lib/api.js';
   import { messageOf } from '../lib/errors.js';
-  import { onTopics } from '../lib/events.svelte.js';
+  import { onTopicsGated } from '../lib/events.svelte.js';
   import { formatDate } from '../lib/history.js';
   import { locale, t } from '../lib/i18n.svelte.js';
   import type { DatabaseTask, MaintenanceFigures } from '../lib/maintenance.js';
@@ -84,11 +84,9 @@
   // A backup or a compaction goes on in the server: follow it, also when started from another tab.
   // Between the click and the first answer the task may end, and announce it, before the answer comes.
   let starting = $state(false);
-  const stopProgress = onTopics(['progress'], () => {
-    if (running || starting || imdbDownloading) {
-      void figures.reload();
-    }
-  });
+  const stopProgress = onTopicsGated(['progress'], () =>
+    running || starting || imdbDownloading ? figures.reload() : undefined,
+  );
   onDestroy(stopProgress);
 
   async function run(action: 'purge' | 'caches' | 'imdb'): Promise<void> {

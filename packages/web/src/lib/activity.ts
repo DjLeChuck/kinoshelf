@@ -108,3 +108,9 @@ export function grouped(tasks: readonly ActivityTask[]): ActivityRow[] {
   }
   return rows.map(({ task, ids }) => ({ task, ids, count: ids.length }));
 }
+
+/** The tasks of an `activity` event (`{ tasks }`), or `undefined` when the data is not that. */
+export function tasksOf(data: unknown): ActivityTask[] | undefined {
+  const tasks = (data as { tasks?: unknown } | null | undefined)?.tasks;
+  return Array.isArray(tasks) ? (tasks as ActivityTask[]) : undefined;
+}

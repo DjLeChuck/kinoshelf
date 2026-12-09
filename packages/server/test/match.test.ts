@@ -138,6 +138,22 @@ describe('a validation that runs on its own', () => {
     await ended(h, first);
   });
 
+  it('announces a release of forty files a few times, not forty', async () => {
+    const names = Array.from(
+      { length: 40 },
+      (_, index) => `Pack/Zorp.S01E${String(index + 1).padStart(2, '0')}.mkv`,
+    );
+    const { h, named } = await setup(names);
+    const topics: string[] = [];
+    h.app.events.subscribe((topic) => topics.push(topic));
+    const first = named('Zorp.S01E01.mkv').id;
+    expect((await h.request('POST', `/api/entries/${first}/match`, ZORP)).statusCode).toBe(202);
+    expect(await ended(h, first)).toMatchObject({ status: 'done' });
+    // The first one at once, the last one after the interval, the end: never one per file.
+    expect(topics.filter((topic) => topic === 'progress').length).toBeLessThanOrEqual(5);
+    expect(topics).toContain('arrivals');
+  });
+
   it('keeps the cause of a failure where the client reads it, and frees the release', async () => {
     const { h, named, breakProvider } = await setup(['Pack/Zorp.S01E01.mkv']);
     const id = named('Zorp.S01E01.mkv').id;

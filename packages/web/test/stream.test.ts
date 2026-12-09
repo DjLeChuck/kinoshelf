@@ -4,9 +4,9 @@ import { CLOSED, RETRY_MS, Stream, type Source, type StreamDeps } from '../src/l
 class FakeSource implements Source {
   readyState = 1;
   closed = false;
-  private readonly listeners = new Map<string, (() => void)[]>();
+  private readonly listeners = new Map<string, ((event: { data?: unknown }) => void)[]>();
 
-  addEventListener(type: string, listener: () => void): void {
+  addEventListener(type: string, listener: (event: { data?: unknown }) => void): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
 
@@ -15,9 +15,9 @@ class FakeSource implements Source {
     this.readyState = CLOSED;
   }
 
-  emit(type: string): void {
+  emit(type: string, data?: string): void {
     for (const listener of this.listeners.get(type) ?? []) {
-      listener();
+      listener({ data });
     }
   }
 
@@ -31,6 +31,7 @@ class FakeSource implements Source {
 function setup(check: () => Promise<void> = () => Promise.resolve(), signedIn = true) {
   const sources: FakeSource[] = [];
   const fired: string[] = [];
+  const data: unknown[] = [];
   const timers: { run: () => void; ms: number }[] = [];
   const deps: StreamDeps = {
     open: () => {
@@ -41,7 +42,10 @@ function setup(check: () => Promise<void> = () => Promise.resolve(), signedIn = 
     check,
     signedIn: () => signedIn,
     topics: ['jobs', 'ready'],
-    fire: (topic) => fired.push(topic),
+    fire: (topic, value) => {
+      fired.push(topic);
+      data.push(value);
+    },
     setTimeout: (run, ms) => timers.push({ run, ms }),
     clearTimeout: () => timers.splice(0),
   };
@@ -52,10 +56,19 @@ function setup(check: () => Promise<void> = () => Promise.resolve(), signedIn = 
     }
     await new Promise((resolve) => setImmediate(resolve));
   };
-  return { stream: new Stream(deps), sources, fired, timers, tick };
+  return { stream: new Stream(deps), sources, fired, data, timers, tick };
 }
 
 describe('the event stream', () => {
+  it('reads the data an event carries, and gives nothing for a signal that has none', () => {
+    const { stream, sources, data } = setup();
+    stream.connect();
+    sources[0]?.emit('jobs', '{"tasks":[1]}');
+    sources[0]?.emit('jobs', 'not json');
+    sources[0]?.emit('jobs');
+    expect(data).toEqual([{ tasks: [1] }, undefined, undefined]);
+  });
+
   it('passes the server’s events on, and opens once however often it is asked', () => {
     const { stream, sources, fired } = setup();
     stream.connect();

@@ -18,7 +18,8 @@ import { MatchTracker } from './matches.js';
 import { ProgressTracker } from './progress.js';
 import { sharesFolder } from './system-paths.js';
 import { EntryStore } from './entries.js';
-import { EventBus, registerEventRoutes } from './events.js';
+import { ActivityFeed } from './activity-feed.js';
+import { EventBus, registerEventRoutes, type EventScope } from './events.js';
 import { ExecutionStore } from './executions.js';
 import { History } from './history.js';
 import { registerImageRoutes } from './images.js';
@@ -101,6 +102,8 @@ import { registerSessionRoutes, sameOrigin, sessionToken } from './session-route
 
 declare module 'fastify' {
   interface FastifyInstance {
+    /** What the clients are told; tests listen to it instead of opening a stream. */
+    events: EventBus;
     /** The queue worker; tests await `jobs.idle()` instead of sleeping. */
     jobs: JobRunner;
     /** Tells the targets of `notify`; tests await `notifier.idle()` for what is in flight. */
@@ -284,8 +287,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   };
   // Where each analysis is, told to the clients at most twice a second (see `ProgressTracker`).
   // A topic of its own: `jobs` makes every list reload, which a scan must not do twice a second.
-  const progress = new ProgressTracker(() => {
-    events.emit('progress');
+  // The library of a job is told with it, when the job scans a typed library: a page of another
+  // library then knows the event is not its own (`scopeOfJobs`, set once the job store exists).
+  let scopeOfJobs: (scope: EventScope | undefined) => EventScope | undefined = (scope) => scope;
+  const progress = new ProgressTracker((scope) => {
+    events.emitIn(scopeOfJobs(scope), 'progress');
   });
   imdbRatings.onChange = () => {
     progress.announce();
@@ -307,6 +313,35 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const entries = new EntryStore(options.database);
   const executions = new ExecutionStore(options.database);
   const jobs = new JobStore(options.database, entries, executions);
+  /**
+   * What an event about a job concerns: the job and its library when it scans one organized in
+   * place. A job of an arrival folder or of a path sends its files to other libraries, so it
+   * names only itself (a page of the library they land in reloads on `jobs` as before).
+   */
+  const scopeOfJob = (job: { id: string; libraryId: string | null }): EventScope | undefined => {
+    const typed = configStore.config.libraries?.some(
+      (library) => library.id === job.libraryId && library.type !== undefined,
+    );
+    return typed && job.libraryId !== null
+      ? { jobIds: [job.id], libraryIds: [job.libraryId] }
+      : undefined;
+  };
+  scopeOfJobs = (scope) => {
+    if (!scope?.jobIds) {
+      return scope;
+    }
+    const libraryIds = new Set<string>();
+    for (const id of scope.jobIds) {
+      const job = jobs.get(id);
+      const library = job && scopeOfJob(job)?.libraryIds?.[0];
+      if (library === undefined) {
+        // A job whose files land elsewhere: the libraries it concerns are unknown, so anything.
+        return undefined;
+      }
+      libraryIds.add(library);
+    }
+    return { ...scope, libraryIds: [...libraryIds] };
+  };
   const journal = options.journal?.(options.database) ?? new SqliteJournal(options.database);
   const items = new LibraryItemStore(options.database);
   const typedScans = (): LibraryScan[] =>
@@ -329,8 +364,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       reevaluation.touch(libraryId);
     },
   });
-  const matches = new MatchTracker((ended) => {
-    events.emit(...(ended ? (['progress', 'arrivals'] as const) : (['progress'] as const)));
+  const matches = new MatchTracker((ended, entryId) => {
+    if (ended) {
+      events.emitIn({ entryIds: [entryId] }, 'progress');
+      events.emit('arrivals');
+    } else {
+      // A file at a time: through the limiter of the scans, so a release of 40 files is not 40 events.
+      progress.announce({ entryIds: [entryId] });
+    }
   });
   const service = new Service({
     ...options,
@@ -435,7 +476,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           progress.transferred(execution.id, done, path);
         },
         (total) => {
-          progress.startTransfer(execution.id, total);
+          progress.startTransfer(execution.id, total, execution.jobId);
         },
       );
     } finally {
@@ -495,8 +536,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       executionFailed: (job, execution, error) => {
         notifier.executionFailed(job, execution, error);
       },
-      changed: (...topics) => {
-        events.emit(...topics);
+      changed: (job, ...topics) => {
+        events.emitIn(job && scopeOfJob(job), ...topics);
       },
     },
     (error) => {
@@ -538,6 +579,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       refreshImdb();
     }
   });
+  app.decorate('events', events);
   app.decorate('jobs', runner);
   app.decorate('probes', probes);
   app.decorate('completeness', completeness);
@@ -551,6 +593,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   let collectionTimer: NodeJS.Timeout | undefined;
   let imdbTimer: NodeJS.Timeout | undefined;
   let closeStreams = (): void => undefined;
+  let closeFeed = (): void => undefined;
   const purge = (): void => {
     const purged = purgeHistory(options.database, {
       olderThanDays: options.retentionDays ?? 0,
@@ -599,6 +642,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
   // `preClose` runs before the server waits for its connections: an event stream never ends alone.
   app.addHook('preClose', () => {
+    closeFeed();
     closeStreams();
   });
   app.addHook('onClose', async () => {
@@ -996,12 +1040,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       collectionSendSource(collectionSends, () => configStore.config),
     ]);
     // A task is only known to have run if someone looked while it did, and a short one is over
-    // before the web asks: the server looks itself whenever something moves.
-    events.subscribe((topic) => {
-      if (topic === 'progress' || topic === 'jobs' || topic === 'history') {
-        activity.list();
-      }
-    });
+    // before a client asks: the feed looks itself whenever something moves, and sends the list.
+    const activityFeed = new ActivityFeed(activity, events);
+    closeFeed = () => {
+      activityFeed.close();
+    };
     registerActivityRoutes(api, activity);
     registerLogRoutes(api, {
       logs,

@@ -5,7 +5,7 @@
   import { api } from '../lib/api.js';
   import { copyText } from '../lib/clipboard.js';
   import { messageOf } from '../lib/errors.js';
-  import { onTopics } from '../lib/events.svelte.js';
+  import { onTopicsGated } from '../lib/events.svelte.js';
   import { formatDate } from '../lib/history.js';
   import { locale, t } from '../lib/i18n.svelte.js';
   import {
@@ -120,13 +120,9 @@
   });
 
   $effect(() =>
-    onTopics(['logs', 'ready'], () => {
-      if (follow || page === undefined) {
-        void load(query);
-      } else {
-        void countNewer();
-      }
-    }),
+    onTopicsGated(['logs', 'ready'], () =>
+      follow || page === undefined ? load(query) : countNewer(),
+    ),
   );
 
   // The search is typed freely and reaches the URL (and the server) once typing pauses.

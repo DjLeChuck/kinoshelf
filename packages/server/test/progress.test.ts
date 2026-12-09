@@ -65,6 +65,23 @@ describe('ProgressTracker', () => {
     expect(tracker.of('j')?.idleSeconds).toBe(0);
   });
 
+  it('adds up the scopes of a burst, and says everything when one of them has none', () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    const tracker = new ProgressTracker(notify, () => Date.now());
+    tracker.start('a');
+    expect(notify).toHaveBeenLastCalledWith({ jobIds: ['a'] });
+    tracker.start('b');
+    tracker.found('a', 3);
+    tracker.announce({ entryIds: ['e'] });
+    vi.advanceTimersByTime(NOTIFY_INTERVAL_MS);
+    expect(notify).toHaveBeenLastCalledWith({ jobIds: ['b', 'a'], entryIds: ['e'] });
+    tracker.found('a', 4);
+    tracker.announce();
+    vi.advanceTimersByTime(NOTIFY_INTERVAL_MS);
+    expect(notify).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('tells the clients at once, then at most twice a second', () => {
     vi.useFakeTimers();
     const notify = vi.fn();

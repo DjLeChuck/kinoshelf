@@ -62,6 +62,19 @@ export class Activity {
     private readonly now: () => number = Date.now,
   ) {}
 
+  /**
+   * When the next finished task leaves the list (a clock time), or `undefined` when none will:
+   * nothing else tells a client it is gone, so the feed looks again then.
+   */
+  nextExpiry(): number | undefined {
+    let first: number | undefined;
+    for (const { task, at } of this.finished.values()) {
+      const left = at + (task.status === 'failed' ? FAILED_KEPT_MS : DONE_KEPT_MS) + 1;
+      first = first === undefined ? left : Math.min(first, left);
+    }
+    return first;
+  }
+
   /** The tasks to show: running ones first, then those that just ended. */
   list(): ActivityTask[] {
     const at = this.now();

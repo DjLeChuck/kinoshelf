@@ -8,6 +8,7 @@ import {
   percentOf,
   phaseOf,
   type ActivityTask,
+  tasksOf,
 } from '../src/lib/activity.js';
 
 const task = (fields: Partial<ActivityTask> & { id: string }): ActivityTask => ({
@@ -126,5 +127,15 @@ describe('grouped', () => {
       task({ id: 'undo:x', kind: 'undo', code: 'undo' }),
     ]);
     expect(rows).toHaveLength(3);
+  });
+});
+
+describe('tasksOf', () => {
+  it('reads the data of an activity event, and nothing else', () => {
+    const task = { id: 'a' };
+    expect(tasksOf({ tasks: [task] })).toEqual([task]);
+    expect(tasksOf({})).toBeUndefined();
+    expect(tasksOf(undefined)).toBeUndefined();
+    expect(tasksOf({ tasks: 'x' })).toBeUndefined();
   });
 });

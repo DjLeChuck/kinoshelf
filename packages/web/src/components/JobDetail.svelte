@@ -3,6 +3,7 @@
   import { describeError, formatBytes } from '@kinoshelf/i18n';
   import { api } from '../lib/api.js';
   import { messageOf } from '../lib/errors.js';
+  import { concerns } from '../lib/event-scope.js';
   import { resource } from '../lib/resource.svelte.js';
   import { locale, t } from '../lib/i18n.svelte.js';
   import {
@@ -34,10 +35,20 @@
   let resending = $state(false);
   let resendFailure = $state<unknown>(undefined);
 
+  const MOVING: ReadonlySet<string> = new Set(['queued', 'running']);
+  // The last read, for `accepts` (which cannot name `loaded`, whose type it would make circular).
+  let known: JobDetail | undefined;
   // The parent keys this component on the job, so `id` does not change during its life.
   const loaded = resource(
-    () => api.get<JobDetail>(`/api/jobs/${id}`),
+    async () => {
+      known = await api.get<JobDetail>(`/api/jobs/${id}`);
+      return known;
+    },
     ['jobs', 'history', 'ready', 'progress'],
+    // Only what is about this job, and its progress only while it can still move.
+    (topic, data) =>
+      concerns(data, { jobId: id }) &&
+      (topic !== 'progress' || known === undefined || MOVING.has(jobStatusOf(known))),
   );
   const job = $derived(loaded.value);
   const failure = $derived(loaded.failure);

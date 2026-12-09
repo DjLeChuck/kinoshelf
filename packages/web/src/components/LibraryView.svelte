@@ -3,6 +3,7 @@
   import PanelSheet from './PanelSheet.svelte';
   import { messageOf } from '../lib/errors.js';
   import { onDestroy, untrack } from 'svelte';
+  import { concerns } from '../lib/event-scope.js';
   import { refetchOn } from '../lib/events.svelte.js';
   import { locale, t } from '../lib/i18n.svelte.js';
   import type { Settled } from '../lib/arrivals.js';
@@ -275,7 +276,13 @@
     }
   }
 
-  refetchOn(['jobs', 'arrivals', 'history', 'settings', 'ready'], () => void load());
+  // A job, an arrival or a batch of another library is no reason to read this one again.
+  refetchOn(
+    ['jobs', 'arrivals', 'history', 'settings', 'ready'],
+    () => load(),
+    150,
+    (_topic, data) => concerns(data, { libraryId: library.id }),
+  );
 
   // A running scan moves twice a second: only its progress is read again, not the counts and the
   // list (the `jobs` event reloads them once it ends). One read at a time.
@@ -313,8 +320,18 @@
     }
   }
 
-  // A transfer has no job of its own to read: the page is read again, at the pace of the events.
-  refetchOn(['progress'], () => void (page?.scan ? follow() : load()));
+  // Only what this page shows moves it: its own scan (its progress alone is read), or a transfer
+  // (which has no job of its own to read: the page is read again, at the pace of the events).
+  // Any other task's progress is none of its business. `jobs` says when a transfer begins.
+  refetchOn(
+    ['progress'],
+    () => (page?.scan ? follow() : page?.transfer ? load() : undefined),
+    150,
+    (_topic, data) =>
+      page?.scan
+        ? concerns(data, { jobId: page.scan.jobId, libraryId: library.id })
+        : page?.transfer != null,
+  );
 
   let cancelling = $state(false);
 

@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import { api } from '../lib/api.js';
   import { messageOf } from '../lib/errors.js';
-  import { onTopics } from '../lib/events.svelte.js';
+  import { onTopicsGated } from '../lib/events.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
   import { libraryApi } from '../lib/libraries.js';
   import type { TidyRequest, TidyTask } from '../lib/maintenance.js';
@@ -30,11 +30,7 @@
   );
 
   // Only while a task goes on, so the scans' events do not make the page ask.
-  const stopProgress = onTopics(['progress'], () => {
-    if (watching) {
-      void tasks.reload();
-    }
-  });
+  const stopProgress = onTopicsGated(['progress'], () => (watching ? tasks.reload() : undefined));
   onDestroy(stopProgress);
 
   async function start(request: TidyRequest): Promise<void> {

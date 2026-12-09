@@ -143,11 +143,7 @@
     }
   }
 
-  refetchOn(['progress'], () => {
-    if (task?.status === 'running') {
-      void readTask();
-    }
-  });
+  refetchOn(['progress'], () => (task?.status === 'running' ? readTask() : undefined));
   // Resumes a send started from another tab or before a reload.
   void readTask();
 

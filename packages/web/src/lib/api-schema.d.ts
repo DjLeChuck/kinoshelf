@@ -381,7 +381,7 @@ export interface paths {
         };
         /**
          * Stream of changes (Server-Sent Events)
-         * @description Each event is named after what changed (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`) and carries no data: refetch the matching list. `progress` is only where a running analysis is (`GET /api/jobs/{id}`), at most twice a second; `jobs` is a job queued, started or ended; `logs` is lines written, at most twice a second; `tmdb` is TMDB counts written, every few seconds at most; `health` is the number of errors (`GET /api/health`) that changed. A `ready` event opens the stream.
+         * @description Each event is named after what changed (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`, `activity`). Most carry no data (`{}`): refetch the matching list. `activity` is the exception, a small state the same for every client: `{ "tasks": [...] }`, the shape of `GET /api/activity`, sent when it changes (at most twice a second) and right after `ready`. `progress` is only where a running analysis is (`GET /api/jobs/{id}`), at most twice a second; `jobs` is a job queued, started or ended; `logs` is lines written, at most twice a second; `tmdb` is TMDB counts written, every few seconds at most; `health` is the number of errors (`GET /api/health`) that changed. A `ready` event opens the stream.
          */
         get: {
             parameters: {

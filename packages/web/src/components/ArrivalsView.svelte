@@ -255,7 +255,7 @@
     }
   }
 
-  refetchOn(['arrivals', 'jobs', 'settings', 'ready'], () => void loadWatch());
+  refetchOn(['arrivals', 'jobs', 'settings', 'ready'], () => loadWatch());
 
   const sourceName = (arrival: Arrival): string | undefined =>
     page?.sources.find(({ id }) => id === arrival.sourceId)?.name;

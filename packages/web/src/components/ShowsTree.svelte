@@ -6,6 +6,7 @@
   import { ApiError } from '../lib/api.js';
   import PanelSheet from './PanelSheet.svelte';
   import { messageOf } from '../lib/errors.js';
+  import { concerns } from '../lib/event-scope.js';
   import { refetchOn } from '../lib/events.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
   import { imageUrl, workImageUrl, type Settled } from '../lib/arrivals.js';
@@ -320,7 +321,12 @@
     });
   });
 
-  refetchOn(['jobs', 'arrivals', 'history', 'settings', 'ready'], () => void load());
+  refetchOn(
+    ['jobs', 'arrivals', 'history', 'settings', 'ready'],
+    () => load(),
+    150,
+    (_topic, data) => concerns(data, { libraryId }),
+  );
 
   /** Folding what holds the episode on display would hide it and leave the panel orphaned. */
   const holdsEpisode = (tmdbId: number, season?: number): boolean =>
