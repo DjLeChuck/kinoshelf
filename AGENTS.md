@@ -462,8 +462,12 @@ does in the background, on every page: scans, transfers, undos, arrival validati
 compaction, emptying `replaced/`, sending collection images. A pill says how many tasks run; it unfolds to a line per task
 (title, phase, bar, `done of total`, current file, a link to where it is followed).
 
-- **One list, no new state** (`activity.ts`, `activity-sources.ts`, `activity-routes.ts`): `GET /api/activity` is read at each
-  `progress`, `jobs` and `history` event (no new topic, no payload). `Activity` aggregates **sources**, adapters over the
+- **One list, no new state** (`activity.ts`, `activity-sources.ts`, `activity-routes.ts`): the list is **pushed, not read**: the
+  `activity` event carries `{ tasks }` (the shape of `GET /api/activity`, which stays for the CLI and the tests), sent by
+  `ActivityFeed` (`activity-feed.ts`) when it changes, at most twice a second, right after `ready` for a client that
+  connects, and when a finished task is due to leave it (the server looks by itself, so the web keeps no timer and makes
+  no request). The feed looks at the list at **every** `progress`, `jobs` and `history` event, sent or not: a task is only
+  known to have run if someone looked while it did. `Activity` aggregates **sources**, adapters over the
   modules that already hold each task in memory; a task is `{ id, kind, code, params, status, done, total, current, href, error }`,
   `code` and `params` being translated by the web (`web.activity.task.<code>`), never text. **A new background task adds a
   source in `app.ts` and a `code` in `lib/activity.ts` and both catalogs**, or it is invisible outside its own page.
@@ -889,8 +893,25 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
   `?query`, `router.setQuery` changes it in place, with no history entry). The state filter of a library and of
   Arrivals is `?state=…` (`oneOf` drops a value the filter does not know). The open tree of a series is too: `?open=<tmdb ids>` for the
   shows and `?seasons=<tmdb id>:<season>,…` for the seasons (`listOf`/`listParam`).
-- **Events** (`GET /api/events`): the payload-less topics are `jobs` (queued, started, ended), `progress`, `arrivals` (files waiting for a human changed:
-  match, ignore, cancel, a job ending), `history`, `settings`, and `ready` on each (re)connection.
+- **Events** (`GET /api/events`): the topics are `jobs` (queued, started, ended), `progress`, `arrivals` (files waiting for a human changed:
+  match, ignore, cancel, a job ending), `history`, `settings`, `logs`, `tmdb`, `health`, `activity`, and `ready` on each (re)connection.
+  **What an event carries follows these rules** (written at the head of `events.ts`; `EventBus`, `Stream`, `refetchOn`, `concerns`):
+  - **A small state the same for every client travels whole**, and the client makes no call: the activity (`activity`).
+    Candidates: the navigation's counters (arrivals waiting, health errors).
+  - **A list or a view each client shapes for itself** (filtered, sorted, paged) **only says that it changed, with its scope**
+    (`EventScope`: `libraryIds`, `jobIds`, `entryIds`, whichever the emitter knows; `data: {}` when it knows none, which
+    means _everything_). A view reloads only when the scope names what it shows (`concerns`, `lib/event-scope.ts`). The REST
+    shape stays the only source of truth for these views. An emitter that does not know its scope says nothing: never guess one
+    (a job of an arrival folder sends its files to other libraries, so it names only itself).
+  - **A frequent event is limited at the source** (twice a second at most: `ProgressTracker`, `ActivityFeed`, `logs`),
+    the scopes gathered during the interval sent together. Never emit `progress` per file; go through
+    `progress.announce(scope)`.
+  - **A reload an event triggers makes one call at a time**, with one retry if an event came during the call
+    (`refetchGate`: `refetchOn`, `resource`, `onTopicsGated`; `untilEnded` has the same model). A bare `onTopics` listener
+    must never ask the server.
+  - **A `progress` subscriber sorts by scope** or listens only while a task it shows is running.
+  - **A new subscriber is measured**: the e2e `zz-request-budget` spec (a scan runs, each main page is left alone) fails above
+    3 requests a page, or when two requests to one URL are in flight together.
 - **Snapshot** (`library_items`, `library-items.ts`): what a typed library holds,
   as its last scan saw it (title, year, tmdb id, state, presence of NFO / poster / fanart / logo / thumb, entry id).
   Replaced as a whole when a scan of the whole source ends, then patched by path after a transfer,
@@ -997,8 +1018,8 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
   `total`, `current`, `idleSeconds`) while an analysis runs, `null` otherwise. It lives in the
   server's memory (`ProgressTracker`), never in the database: a restart runs the job again from 0.
   `idleSeconds` is the server's clock, so the web can say "still running" past a minute without
-  trusting the browser's. Every change emits the payload-less `progress` event, at most twice a second;
-  only a view showing a scan listens to it, and reads `GET /api/jobs/:id` alone (`jobs` reloads every list).
+  trusting the browser's. Every change emits the `progress` event (scoped to its job and library), at most twice a second;
+  only a view showing that scan (or a transfer) takes it, and reads `GET /api/jobs/:id` alone (`jobs` reloads every list).
   The core reports through `discoverVideos`' `onFound`, and `analyze`'s `onParsing` (names read: synchronous, so
   slices of 20 ms leave the event loop free), `onMatching`, `onProgress` (with the file) and `onPlanning`.
 - **ffprobe** (`probe.ts`): `ProbeQueue` fills `video`, `audio`, `size`, `mtime`, `probed_at` in the
