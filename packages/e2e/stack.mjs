@@ -155,7 +155,10 @@ createServer((request, response) => {
     const word = (url.searchParams.get('query') ?? '').toLowerCase().split(' ')[0];
     const results = word ? catalog.filter((c) => c.title.toLowerCase().startsWith(word)) : [];
     // A scan is too quick to be cancelled by hand: this title keeps it running for a few seconds.
-    setTimeout(() => json({ results }), word === 'slowscan' ? 4000 : 0);
+    // `budgetscan` is for the request-budget spec: many files, each answered in 1.5 s, so a scan
+    // runs for about a minute (four searches at once) while the pages are visited.
+    const delay = word === 'slowscan' ? 4000 : word === 'budgetscan' ? 1500 : 0;
+    setTimeout(() => json({ results }), delay);
   } else if (/^\/3\/movie\/\d+$/.test(url.pathname)) {
     // The details an NFO is built from: the film itself, with no cast and no genres.
     const found = catalog.find((c) => `/3/movie/${c.id}` === url.pathname);
