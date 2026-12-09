@@ -62,9 +62,14 @@ carte.
   rangement, une sauvegarde, l’envoi d’images de collection : le `POST` répond **202** et la progression se lit
   avec un `GET` (ou est annoncée sur le flux d’évènements). La simulation d’une longue tâche est une tâche
   aussi.
-- **Évènements** : `GET /api/events` est un flux d’évènements envoyés par le serveur, des sujets sans
-  contenu (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`, et `ready` à chaque
-  connexion) : un client relit la liste quand son sujet se déclenche.
+- **Évènements** : `GET /api/events` est un flux d’évènements envoyés par le serveur. `ready` l’ouvre, puis
+  `activity` porte en entier la liste des tâches en cours (la forme de `GET /api/activity`), renvoyée quand elle
+  change. Les autres sujets (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`)
+  disent seulement que quelque chose a changé : un client relit la liste quand son sujet se déclenche. Leur
+  `data` nomme ce dont ils parlent quand le serveur le sait (`libraryIds`, `folderIds` pour un dossier
+  d’arrivée, `jobIds`, `entryIds`), pour que le client puisse ignorer le reste ; `{}` veut dire tout.
+  `progress`, `activity` et `logs` arrivent au plus deux fois par seconde, et 64 flux au plus sont ouverts en
+  même temps.
 - **Erreurs** : elles portent un `code` stable et des paramètres (`library.scan-in-progress`,
   `batch.already-undone`, `image.format-mismatch`…), traduits par le client, pas par le serveur.
 - **Une variable qui remplace un réglage** fait de sa modification un 409 (`settings.tmdb-key-from-env`,

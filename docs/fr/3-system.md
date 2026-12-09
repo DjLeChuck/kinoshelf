@@ -47,7 +47,9 @@ gardés, relus après un redémarrage). Le journal de Docker (`docker logs`) mon
 - **Télécharger** le journal sous forme de fichier.
 - **Niveau** : `info` par défaut (ou `KINOSHELF_LOG_LEVEL`). La page peut le monter à `debug` aussitôt, jusqu’au
   prochain redémarrage : c’est un moyen de trouver un problème, pas un réglage. Une ligne `debug` n’existe que
-  tant que le niveau l’enregistre.
+  tant que le niveau l’enregistre. À ce niveau, un scan consigne aussi, sous `scan`, combien de temps il a
+  retenu le serveur, phase par phase (un avertissement au-delà de 200 ms) : cela distingue un scan lent d’une
+  page lente.
 - Les secrets (les clés TMDB, API, Plex et Jellyfin, les adresses et en-têtes des webhooks) sont effacés de
   chaque ligne à son écriture, donc la page, le fichier et le téléchargement sont tous propres.
 
