@@ -3,6 +3,7 @@
   import type { Action } from 'svelte/action';
   import { isLocale } from '@kinoshelf/i18n';
   import { activity } from '../lib/activity.svelte.js';
+  import { affectsArrivals } from '../lib/event-scope.js';
   import { onTopics, refetchOn } from '../lib/events.svelte.js';
   import { locale, t } from '../lib/i18n.svelte.js';
   import { router } from '../lib/router.svelte.js';
@@ -20,7 +21,13 @@
 
   // It feeds the nav and the root page, so it is fetched once, here.
   refetchOn(['settings', 'ready'], () => shell.loadOnboarding());
-  refetchOn(['arrivals', 'jobs', 'settings', 'ready'], () => shell.loadArrivals());
+  // The counter is the whole of Arrivals: a scan of a library organized in place is none of its business.
+  refetchOn(
+    ['arrivals', 'jobs', 'settings', 'ready'],
+    () => shell.loadArrivals(),
+    150,
+    (_topic, data) => affectsArrivals(data),
+  );
   refetchOn(['health', 'ready'], () => shell.loadHealth());
   // The panel shows what runs wherever the person is. The server sends the list (after `ready`
   // too): no request.

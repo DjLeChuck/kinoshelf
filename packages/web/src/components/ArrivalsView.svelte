@@ -8,6 +8,7 @@
   import { router } from '../lib/router.svelte.js';
   import { validations } from '../lib/validations.svelte.js';
   import { oneOf } from '../lib/routes.js';
+  import { affectsArrivals, concerns } from '../lib/event-scope.js';
   import {
     QUEUE_CHIP,
     STATUS_LABEL,
@@ -53,14 +54,21 @@
       untrack(() => void load());
     }
   });
+  // An event about another arrival folder, or about a library organized in place, changes nothing here.
+  const listed = (_topic: unknown, data: unknown): boolean =>
+    affectsArrivals(data) && (source === '' || concerns(data, { folderId: source }));
   const sourceParam = $derived(source === '' ? '' : `&source=${encodeURIComponent(source)}`);
   // A slow answer (the other filter's, or an older event's) is dropped by the resource's ticket.
-  const loaded = resource(() => {
-    const state = filter === 'all' ? '' : `&state=${filter}`;
-    return readArrivals(releases, (limit, offset) =>
-      api.get<ArrivalPage>(`/api/arrivals?limit=${limit}&offset=${offset}${state}${sourceParam}`),
-    );
-  }, ['arrivals', 'jobs', 'settings', 'ready']);
+  const loaded = resource(
+    () => {
+      const state = filter === 'all' ? '' : `&state=${filter}`;
+      return readArrivals(releases, (limit, offset) =>
+        api.get<ArrivalPage>(`/api/arrivals?limit=${limit}&offset=${offset}${state}${sourceParam}`),
+      );
+    },
+    ['arrivals', 'jobs', 'settings', 'ready'],
+    listed,
+  );
   const page = $derived(loaded.value);
   const failure = $derived(loaded.failure);
   const load = loaded.reload;
@@ -255,7 +263,7 @@
     }
   }
 
-  refetchOn(['arrivals', 'jobs', 'settings', 'ready'], () => loadWatch());
+  refetchOn(['arrivals', 'jobs', 'settings', 'ready'], () => loadWatch(), 150, listed);
 
   const sourceName = (arrival: Arrival): string | undefined =>
     page?.sources.find(({ id }) => id === arrival.sourceId)?.name;
