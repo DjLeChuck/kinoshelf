@@ -46,7 +46,8 @@ read back after a restart). Docker's own log (`docker logs`) shows the same line
 - **Download** the log as a file.
 - **Level**: `info` by default (or `KINOSHELF_LOG_LEVEL`). The page can raise it to `debug` at once,
   until the next restart: it is a way to find a problem, not a setting. A `debug` line exists only
-  while the level records it.
+  while the level records it. At that level a scan also logs, under `scan`, how long it held the
+  server up, phase by phase (a warning past 200 ms), which tells a slow scan from a slow page.
 - Secrets (the TMDB, API, Plex and Jellyfin keys, webhook addresses and headers) are wiped from every
   line when it is written, so the page, the file and the download are all clean.
 

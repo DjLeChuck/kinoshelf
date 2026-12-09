@@ -61,9 +61,13 @@ key) is the reference for parameters and responses; this is the map.
 - **Nothing that can last runs inside a request.** A scan, an undo, a validation, a tidy-up, a
   backup, sending collection images: `POST` answers **202** and the progress is read with a `GET`
   (or announced on the event stream). A dry run of a long task is a task too.
-- **Events**: `GET /api/events` is a server-sent stream of payload-less topics (`jobs`, `progress`,
-  `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`, and `ready` on each connection): a
-  client reads the list again when its topic fires.
+- **Events**: `GET /api/events` is a server-sent stream. `ready` opens it, then `activity` carries the
+  list of running tasks whole (the shape of `GET /api/activity`), sent again when it changes. The other
+  topics (`jobs`, `progress`, `arrivals`, `history`, `settings`, `logs`, `tmdb`, `health`) only say that
+  something changed: a client reads the list again when its topic fires. Their `data` names what they are
+  about when the server knows (`libraryIds`, `folderIds` for an arrival folder, `jobIds`, `entryIds`), so
+  a client can ignore the rest; `{}` means everything. `progress`, `activity` and `logs` come at most twice
+  a second, and at most 64 streams are open at once.
 - **Errors** carry a stable `code` and parameters (`library.scan-in-progress`,
   `batch.already-undone`, `image.format-mismatch`…), translated by the client, not by the server.
 - **A variable that overrides a setting** makes its change a 409 (`settings.tmdb-key-from-env`,
