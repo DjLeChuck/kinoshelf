@@ -17,6 +17,15 @@ All notable changes to Kinoshelf are written here. The format follows
   up to 1.6 s on a library of 4 000 files, and are now cut into slices (the longest stall measured fell from
   1.6 s to under 0.1 s).
 
+- The server no longer stops answering at the end of a transfer, an undo or the validation of a release. The library's
+  rows were written one commit at a time (several per film: the video, its NFO, each image), and the server waits
+  for the disk at every commit; on a NAS this froze the page ("server unreachable") with the progress stuck on
+  the last file. They are now worked out first and written in lots, letting requests through between two
+  (1 450 writes that held the server for 12 s on a library of 3 000 films now take 40 ms).
+- The end of a transfer, an undo and a validation say what they are doing: "Updating the library…" with its own count,
+  and for a validation "Reading the files…" then "Saving…", in the activity panel, the library page, the job and the
+  button of the arrival.
+
 ### Changed
 
 - The log tells, under `scan`, how long a scan held the server up phase by phase (at the `debug` level, as a

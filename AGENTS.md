@@ -475,6 +475,18 @@ compaction, emptying `replaced/`, sending collection images. A pill says how man
   panel closes it by hand, and it stays closed until the task runs again); a task a source keeps for its own page (the last
   undo of a batch) is never offered if it was not seen running. A source that forgets a task as it ends (scan, transfer) says
   what became of it in `ended`, from the job or the execution.
+- **Work done per file never loops over a single SQLite write, and a phase that can pass a second is named.** A commit is an
+  `fsync` and `node:sqlite` is synchronous, so a loop of `LibraryItemStore.put` over a few hundred files holds the whole server
+  for as long as the disk takes to acknowledge each one (measured: 1 s for 250 rows on an SSD, with the `work_key` index in
+  place; far more on a NAS pool: the page showed "server unreachable"). Work out each row's final state **in memory** (a movie
+  is touched by its video, its NFO and four images: one write, not six), then write with `LibraryItemStore.apply` (`RowChange`:
+  lots of `WRITE_LOT` rows, one transaction and one regrouping per lot, the loop let through between two); `LibrarySnapshot`'s
+  `transferred`, `arrived`, `undone`, `matched` and `written` do it through a `Draft`, and tell `changed()` once at the end.
+  Likewise `EntryStore.setMatches` / `setDuplicates` for a release, and `DuplicateScope` so its files share what they read of
+  the library. Each such phase says so: `TransferProgress.phase` (`files`, then `library` with its own count),
+  `MatchState.phase` (`metadata`, `files`, `saving`), shown by the activity panel, the library page, the job and the arrival
+  button. `test/library-writes.test.ts` counts the regroupings (250 films with six files each: two; a release of 40 episodes:
+  one `setMatches`, one `setDuplicates`, one regrouping): a new per-file path adds its case there.
 - A page keeps its own detailed bar where it has more to say (the phases of a scan in a library); the panel does not replace it.
 
 ## History
