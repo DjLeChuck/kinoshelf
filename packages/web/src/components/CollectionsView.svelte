@@ -413,7 +413,7 @@
                   >
                 </div>
                 <ul class="films">
-                  {#each selected.films as film (film.tmdbId ?? film.title)}
+                  {#each selected.films as film, index (`${film.tmdbId ?? film.title}-${index}`)}
                     <li class:absent={!film.present}>
                       {#if film.present}
                         <span class="tick" aria-hidden="true">✓</span>

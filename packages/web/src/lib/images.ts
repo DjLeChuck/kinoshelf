@@ -102,3 +102,19 @@ export interface AddressPreview {
   /** The image as a `data:` address. */
   readonly data: string;
 }
+
+/**
+ * The items with their first occurrence of each key kept. A keyed `{#each}` throws
+ * `each_key_duplicate` on a repeated key, which blanked the collection's image dialog.
+ */
+export function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const id = key(item);
+    if (seen.has(id)) {
+      return false;
+    }
+    seen.add(id);
+    return true;
+  });
+}

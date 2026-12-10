@@ -11,6 +11,7 @@
     languagesOf,
     sizeLabel,
     sortCandidates,
+    uniqueBy,
     type AddressPreview,
     type Candidate,
     type ImageChoice,
@@ -146,7 +147,8 @@
   );
   const languageLabel = (code: string | null): string =>
     code === null ? t('web.images.language.none') : (names.of(code) ?? code);
-  const candidates = $derived(listing?.candidates[tab] ?? []);
+  // TMDB may list one file twice (once per language entry): a path is the tile's identity.
+  const candidates = $derived(uniqueBy(listing?.candidates[tab] ?? [], (one) => one.path));
   const languages = $derived(languagesOf(sortCandidates(candidates, language)));
   const shown = $derived(
     sortCandidates(candidates, language).filter(
@@ -194,8 +196,11 @@
 
   // The movies of a collection that have an image of the kind being chosen, and the one picked.
   const filmsOfTab = $derived(
-    films.filter((film) =>
-      tab === 'poster' ? film.poster : tab === 'fanart' ? film.fanart : false,
+    uniqueBy(
+      films.filter((film) =>
+        tab === 'poster' ? film.poster : tab === 'fanart' ? film.fanart : false,
+      ),
+      (film) => film.itemId,
     ),
   );
   const filmUrl = (itemId: string): string =>
