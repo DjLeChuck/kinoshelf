@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { describeError } from '@kinoshelf/i18n';
   import { api } from '../lib/api.js';
   import { copyText } from '../lib/clipboard.js';
@@ -53,6 +54,23 @@
       { replace: true, scroll: false },
     );
   }
+
+  // The page scrolls to the section's top (`#sso`), the notice being at its foot: bring it into view once,
+  // after that scroll (a macrotask: the page's own runs in a microtask).
+  let noticeElement = $state<HTMLElement | undefined>(undefined);
+  let shown = false;
+  $effect(() => {
+    if (!noticeElement || shown || !(returned || returnedError)) {
+      return;
+    }
+    shown = true;
+    const element = noticeElement;
+    void tick().then(() =>
+      setTimeout(() => {
+        element.scrollIntoView({ block: 'center' });
+      }, 0),
+    );
+  });
 
   async function submit(): Promise<void> {
     notice = undefined;
@@ -290,7 +308,11 @@
           </div>
         {/if}
         {#if notice}
-          <p class={notice.ok ? 'ok' : 'alert alert-danger'} role={notice.ok ? 'status' : 'alert'}>
+          <p
+            bind:this={noticeElement}
+            class={notice.ok ? 'ok' : 'alert alert-danger'}
+            role={notice.ok ? 'status' : 'alert'}
+          >
             {notice.text}
           </p>
         {/if}
