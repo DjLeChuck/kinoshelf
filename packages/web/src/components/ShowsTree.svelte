@@ -380,6 +380,17 @@
     }
   }
 
+  /** Folds every show and season; a page that holds an episode keeps its show, as in `toggle`. */
+  function collapseAll(): void {
+    const keep = selection?.kind === 'episode' ? selection.tmdbId : undefined;
+    router.setQuery({
+      open: keep !== undefined && opened.includes(keep) ? listParam([keep]) : undefined,
+      seasons: listParam(
+        keep === undefined ? [] : seasonsOpen.filter((key) => key.startsWith(`${String(keep)}:`)),
+      ),
+    });
+  }
+
   const seasonKey = (tmdbId: number, season: number): string => `${tmdbId}:${season}`;
   function toggleSeason(key: string): void {
     const [tmdbId, season] = key.split(':').map(Number);
@@ -450,6 +461,13 @@
       }}
       onrun={(action: BulkAction) => void start(action)}
     />
+  {/if}
+  {#if opened.length > 0 || seasonsOpen.length > 0}
+    <div class="tree-tools">
+      <button type="button" class="link" onclick={collapseAll}
+        >{t('web.library.shows.collapseAll')}</button
+      >
+    </div>
   {/if}
   <div
     class="layout"
@@ -1028,6 +1046,12 @@
     display: inline-flex;
     flex: none;
     width: 16px;
+  }
+
+  .tree-tools {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.4rem;
   }
 
   .layout {

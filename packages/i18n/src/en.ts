@@ -1041,6 +1041,7 @@ export const en = {
   'web.library.shows.missing': 'Missing: {count}',
   'web.library.shows.open': 'Show the seasons of {title}',
   'web.library.shows.close': 'Hide the seasons of {title}',
+  'web.library.shows.collapseAll': 'Collapse all',
   'web.library.shows.page': 'Open the page of {title}',
   'web.library.shows.undetermined': 'TMDB did not answer: the missing episodes cannot be told.',
   'web.library.season': 'Season {season}',

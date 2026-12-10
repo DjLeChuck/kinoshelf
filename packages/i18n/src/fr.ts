@@ -1079,6 +1079,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.library.shows.missing': 'Manquants : {count}',
   'web.library.shows.open': 'Afficher les saisons de {title}',
   'web.library.shows.close': 'Masquer les saisons de {title}',
+  'web.library.shows.collapseAll': 'Tout replier',
   'web.library.shows.page': 'Ouvrir la fiche de {title}',
   'web.library.shows.undetermined':
     'TMDB n’a pas répondu : impossible de dire quels épisodes manquent.',
