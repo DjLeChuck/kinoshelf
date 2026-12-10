@@ -82,6 +82,8 @@ Une bibliothèque de films liste des films ; une bibliothèque de séries se lit
   titre, année et épisodes manquants.
 - Les filtres, le tri, les séries et saisons ouvertes sont dans l’adresse, donc un lien les conserve. Changer de
   bibliothèque les réinitialise.
+- **Tout replier**, au-dessus de l’arbre dès qu’une série ou une saison est ouverte, les referme toutes. La série
+  dont un épisode est affiché reste ouverte.
 - **Organiser…**, **Compléter…** et **Ajouter la version au nom…** agissent sur les lignes cochées (des films
   dans une liste, des séries dans l’arbre) : une simulation liste ce qui serait déplacé et ce qui serait écrit,
   puis vous confirmez. **Organiser** renomme et déplace les fichiers à organiser, **Compléter** écrit les NFO et
