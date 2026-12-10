@@ -6,6 +6,15 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in through an identity provider: the link made from the settings was saved but never shown ("Not linked
+  yet", no sign-in button) when the issuer was spelled differently from the one the provider announces, for
+  instance when the address of its discovery document (`…/.well-known/openid-configuration`) was typed. The
+  issuer is now read as the provider's base address, and the link keeps the configured one.
+- Coming back from the identity provider, the settings page scrolls to the message telling whether the link
+  worked, instead of stopping above it.
+
 ## [1.2.2] - 2026-12-09
 
 ### Fixed

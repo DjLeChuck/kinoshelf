@@ -19,6 +19,22 @@ describe('oidcSettings', () => {
     });
   });
 
+  it('takes the provider’s base address when the discovery document’s was typed', () => {
+    const env = {
+      KINOSHELF_OIDC_ISSUER: 'https://id.example.com/.well-known/openid-configuration',
+      KINOSHELF_OIDC_CLIENT_ID: 'k',
+      KINOSHELF_OIDC_CLIENT_SECRET: 's',
+    };
+    expect(oidcSettings({}, env).config?.issuer).toBe('https://id.example.com');
+    const withPath = {
+      ...env,
+      KINOSHELF_OIDC_ISSUER: 'https://id.example.com/realm/.well-known/openid-configuration',
+    };
+    expect(oidcSettings({}, withPath).config?.issuer).toBe('https://id.example.com/realm');
+    const slash = { ...env, KINOSHELF_OIDC_ISSUER: 'https://id.example.com/' };
+    expect(oidcSettings({}, slash).config?.issuer).toBe('https://id.example.com/');
+  });
+
   it('reads the scopes of the environment separated by spaces or commas', () => {
     const env = {
       KINOSHELF_OIDC_ISSUER: 'https://id.example.com',

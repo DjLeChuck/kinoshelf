@@ -456,7 +456,10 @@ export class OidcClient {
     // answer is only asked for the same one (`fetchUserInfo` refuses another).
     const subject = idTokenSubject;
     return {
-      issuer: configuration.serverMetadata().issuer,
+      // The issuer as configured, not the one the metadata announces: the list of links, the sign-in button
+      // and `dropStaleIdentities` all compare with the configured one, and a provider may announce it with a
+      // different spelling (a trailing slash), which left a link made and never seen.
+      issuer: config.issuer,
       claim: config.usernameClaim,
       value,
       subject,

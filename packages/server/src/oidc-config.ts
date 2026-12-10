@@ -27,6 +27,15 @@ export interface OidcSettings {
   secretConfigured: boolean;
 }
 
+const DISCOVERY_SUFFIX = /\/\.well-known\/openid-configuration\/?$/;
+
+/**
+ * The issuer is the provider's base address, not its discovery document: that address is a common thing to
+ * paste, and discovery accepts it, but links are made and compared by issuer, so the two spellings must be
+ * one. A trailing slash is left alone (some providers' issuers have one).
+ */
+export const issuerOf = (typed: string): string => typed.trim().replace(DISCOVERY_SUFFIX, '');
+
 const filled = (value: string | undefined): string | undefined =>
   value === undefined || value.trim() === '' ? undefined : value.trim();
 
@@ -63,7 +72,7 @@ function complete(fields: {
   }
   const scopes = fields.scopes?.length ? [...fields.scopes] : [...DEFAULT_OIDC_SCOPES];
   return {
-    issuer,
+    issuer: issuerOf(issuer),
     clientId,
     clientSecret,
     // The ID token is what proves who signed in: without `openid` there is none.
