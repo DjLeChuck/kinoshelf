@@ -175,7 +175,7 @@
     readAll: async () => {
       if (shows !== undefined) {
         limit = shows.total;
-        await load();
+        await load(undefined, false);
       }
     },
   });
@@ -240,7 +240,14 @@
   });
 
   let latest = 0;
-  async function load(wanted = { query, filter, multi, sort, dir }): Promise<void> {
+  /**
+   * `refreshOpen` reads the open shows again too (one request each): what a transfer or an action
+   * changed. A page of the list, a search, a filter or a sort changes none of them, so they say no.
+   */
+  async function load(
+    wanted = { query, filter, multi, sort, dir },
+    refreshOpen = true,
+  ): Promise<void> {
     const ticket = ++latest;
     try {
       // The files that wait for a person are one node at the top, never inside a show: the tabs
@@ -269,11 +276,13 @@
         ),
       );
       // A show that was open is read again, so the tree follows what a transfer changed.
-      const fresh = await Promise.all(
-        opened.map(
-          async (id) => [id, await libraryItems.show(libraryId, id).catch(() => null)] as const,
-        ),
-      );
+      const fresh = refreshOpen
+        ? await Promise.all(
+            opened.map(
+              async (id) => [id, await libraryItems.show(libraryId, id).catch(() => null)] as const,
+            ),
+          )
+        : [];
       if (ticket === latest) {
         shows = answer;
         settling = pages.flatMap((page) => page.items);
@@ -317,7 +326,7 @@
       limit = PAGE_SIZE;
       settleLimit = PAGE_SIZE;
       ticks.clear();
-      void load(wanted);
+      void load(wanted, false);
     });
   });
 
@@ -563,7 +572,7 @@
                       use:loadWhenVisible
                       onclick={() => {
                         settleLimit += PAGE_SIZE;
-                        void load();
+                        void load(undefined, false);
                       }}
                       >{t('web.library.more', {
                         shown: settleGroups.length,
@@ -868,7 +877,7 @@
             use:loadWhenVisible
             onclick={() => {
               limit += PAGE_SIZE;
-              void load();
+              void load(undefined, false);
             }}>{t('web.library.more', { shown: shows.items.length, total: shows.total })}</button
           >
         {/key}
