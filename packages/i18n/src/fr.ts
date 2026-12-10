@@ -991,6 +991,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.collections.send.nothing': 'Rien à envoyer.',
   'web.collections.send.one': 'Envoyer à {servers}',
   'web.collections.send.none': 'Rien à envoyer',
+  'web.collections.lone':
+    'Plex et Jellyfin ne créent une collection que lorsque la bibliothèque contient deux de ses films : rien n’est envoyé d’ici là.',
   'web.collections.empty':
     'Aucune collection dans cette bibliothèque. Un film en fait partie dès que TMDB le range dans une saga, ou que vous le rangez dans une collection personnalisée.',
   'web.collections.empty.filtered': 'Aucune collection ne correspond à ce filtre.',

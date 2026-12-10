@@ -955,6 +955,8 @@ export const en = {
   'web.collections.send.nothing': 'Nothing to send.',
   'web.collections.send.one': 'Send to {servers}',
   'web.collections.send.none': 'Nothing to send',
+  'web.collections.lone':
+    'Plex and Jellyfin only create a collection once the library holds two of its movies: nothing is sent until then.',
   'web.collections.empty':
     'No collection in this library. A movie is in one as soon as TMDB files it in a saga, or you file it in a collection of your own.',
   'web.collections.empty.filtered': 'No collection matches this filter.',

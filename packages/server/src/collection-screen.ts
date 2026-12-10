@@ -122,6 +122,13 @@ export interface CollectionScreenDeps {
 }
 
 const IMAGE_PATH = /^\/[A-Za-z0-9]{1,64}\.(jpg|png)$/;
+/**
+ * Plex and Jellyfin make a collection from the NFO's `<set>` only once two movies share it, so a
+ * saga the library holds one movie of is neither looked for nor sent (a lone movie would only cost
+ * a search to hear "none"). Mirrored by `MIN_FILMS` of the web.
+ */
+const MIN_FILMS = 2;
+
 const MIME = { jpeg: 'image/jpeg', png: 'image/png' } as const;
 
 const tmdbIdOf = (key: string): number | null =>
@@ -429,6 +436,7 @@ export class CollectionScreen {
   ): Promise<SendOutcome[]> {
     const wanted = this.list(library).collections.filter(
       (collection) =>
+        collection.held >= MIN_FILMS &&
         (keys === undefined || keys.includes(collection.key)) &&
         collection.servers.some((server) =>
           Object.values(server.states).some((state) =>
@@ -516,9 +524,23 @@ export class CollectionScreen {
         continue;
       }
       const target = this.targetOf(library, collection);
+      let absent = false;
       for (const type of types) {
+        if (absent) {
+          // The first image found no collection here: asking the server again would say the same
+          // (and cost a search of its own, a slow one on Jellyfin).
+          this.deps.images.setSync(library.id, collection.key, type, server.kind, {
+            state: 'missing',
+            hash: null,
+            at: new Date().toISOString(),
+            message: null,
+          });
+          missing += 1;
+          continue;
+        }
         const image = collection.images[type] as StoredImage;
         const result = await this.sendOne(library, collection, server, target, type, image);
+        absent = result === 'missing';
         if (result === 'sent') {
           sent += 1;
         } else if (result === 'missing') {
@@ -609,10 +631,12 @@ export class CollectionScreen {
       return [];
     }
     const { images } = this.deps;
-    const candidates = this.list(library).collections.filter((collection) =>
-      collection.servers.some((server) =>
-        Object.values(server.states).some((state) => state.state === 'missing'),
-      ),
+    const candidates = this.list(library).collections.filter(
+      (collection) =>
+        collection.held >= MIN_FILMS &&
+        collection.servers.some((server) =>
+          Object.values(server.states).some((state) => state.state === 'missing'),
+        ),
     );
     const outcomes: SendOutcome[] = [];
     for (const collection of candidates) {

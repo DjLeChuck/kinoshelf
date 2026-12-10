@@ -272,6 +272,9 @@ const SENDABLE: readonly SyncState[] = ['pending', 'error', 'missing'];
  * waiting for the next scan).
  */
 export function serversToSend(card: CollectionCard): readonly MediaServer[] {
+  if (!canExist(card)) {
+    return [];
+  }
   return card.servers
     .filter((server) =>
       COLLECTION_IMAGE_TYPES.some((type) => SENDABLE.includes(server.states[type].state)),
@@ -281,18 +284,27 @@ export function serversToSend(card: CollectionCard): readonly MediaServer[] {
 
 /** Whether a send would do anything for the collection: something pending, failed, or missing. */
 export const canSend = (card: CollectionCard): boolean =>
+  canExist(card) &&
   card.servers.some((server) =>
     COLLECTION_IMAGE_TYPES.some((type) => SENDABLE.includes(server.states[type].state)),
   );
 
-/** An image that can go now: chosen and not sent yet (or changed), or whose last send failed. */
+/**
+ * Plex and Jellyfin make a collection from the NFO's `<set>` only once two movies share it: with a
+ * single one there is nothing to look for, so nothing is sent. Mirrors `MIN_FILMS` of the server.
+ */
+export const MIN_FILMS = 2;
+export const canExist = (card: Pick<CollectionCard, 'held'>): boolean => card.held >= MIN_FILMS;
+
 /** TMDB's own image can be chosen for it: a collection of TMDB's with none chosen yet. */
 export const canAdopt = (card: CollectionCard): boolean =>
   COLLECTION_IMAGE_TYPES.some(
     (type) => card.images[type] === null && card.tmdbImages[type] !== null,
   );
 
+/** An image that can go now: chosen and not sent yet (or changed), or whose last send failed. */
 export const isDue = (card: CollectionCard): boolean =>
+  canExist(card) &&
   card.servers.some((server) =>
     COLLECTION_IMAGE_TYPES.some((type) =>
       (['pending', 'error'] as readonly SyncState[]).includes(server.states[type].state),
@@ -302,7 +314,11 @@ export const isDue = (card: CollectionCard): boolean =>
 /** A server has no such collection yet: nothing can be sent until it creates it. */
 export const isWaiting = (card: CollectionCard): boolean =>
   card.servers.some((server) =>
-    COLLECTION_IMAGE_TYPES.some((type) => server.states[type].state === 'missing'),
+    COLLECTION_IMAGE_TYPES.some(
+      (type) =>
+        server.states[type].state === 'missing' ||
+        (!canExist(card) && SENDABLE.includes(server.states[type].state)),
+    ),
   );
 
 /** The one state a server shows: the worst of its poster and background. */

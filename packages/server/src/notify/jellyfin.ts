@@ -32,6 +32,8 @@ export interface JellyfinLibrary {
 }
 
 const LIBRARIES_TTL_MS = 10 * 60_000;
+/** Short: a collection Jellyfin has just made must be found by the send that follows its scan. */
+const BOX_SETS_TTL_MS = 10_000;
 
 const JELLYFIN_TYPE = { movie: 'movies', series: 'tvshows' } as const;
 
@@ -84,6 +86,7 @@ export function parseItems(json: string): { id: string; name: string }[] {
 export class JellyfinClient implements CollectionImageServer {
   readonly kind = 'jellyfin';
   private libraries: { at: number; list: JellyfinLibrary[] } | undefined;
+  private boxSets: { at: number; list: { id: string; name: string }[] } | undefined;
 
   constructor(
     private readonly options: JellyfinOptions,
@@ -99,28 +102,20 @@ export class JellyfinClient implements CollectionImageServer {
 
   /**
    * A collection is a `BoxSet`, which Jellyfin keeps in a library of its own rather than in the
-   * movie library, so it is searched by name across the server. `SearchTerm` is a fuzzy match: the
-   * name is compared again here, and two of the same name are told apart by their movies.
+   * movie library. They are listed once and kept a few seconds (`SearchTerm` is a fuzzy search
+   * across the whole server, slow, and a send asks for dozens of collections): the name is then
+   * compared here, and two of the same name are told apart by their movies.
    */
   async find(target: CollectionTarget): Promise<FoundCollection> {
-    const query = new URLSearchParams({
-      IncludeItemTypes: 'BoxSet',
-      Recursive: 'true',
-      SearchTerm: target.name,
-    });
-    const listed = await this.send(this.request('GET', `/Items?${query.toString()}`));
-    if (!listed.ok || listed.text === undefined) {
-      return { status: 'error', error: listed.error ?? `HTTP ${String(listed.status)}` };
+    const listed = await this.listBoxSets();
+    if ('error' in listed) {
+      return { status: 'error', error: listed.error };
     }
     const name = foldTitle(target.name);
-    const found = parseItems(listed.text);
-    const named = found.filter((item) => foldTitle(item.name) === name);
+    const named = listed.list.filter((item) => foldTitle(item.name) === name);
     if (named.length === 0) {
-      // Said once, so "Jellyfin has none" and "it has one under another name" can be told apart.
       this.log.info(
-        `Jellyfin: no box set named "${target.name}" (the search found ${
-          found.length === 0 ? 'none' : found.map((item) => `"${item.name}"`).join(', ')
-        })`,
+        `Jellyfin: no box set named "${target.name}" (the server has ${String(listed.list.length)})`,
       );
       return { status: 'missing' };
     }
@@ -208,6 +203,27 @@ export class JellyfinClient implements CollectionImageServer {
       this.log.warn(`Jellyfin: refresh failed (${result.error ?? result.status})`);
     }
     return report;
+  }
+
+  private async listBoxSets(): Promise<
+    { list: { id: string; name: string }[] } | { error: string }
+  > {
+    if (this.boxSets && this.now() - this.boxSets.at < BOX_SETS_TTL_MS) {
+      return this.boxSets;
+    }
+    // Only `Id` and `Name` are read: no image, no user data, so a long list stays small.
+    const query = new URLSearchParams({
+      IncludeItemTypes: 'BoxSet',
+      Recursive: 'true',
+      EnableImages: 'false',
+      EnableUserData: 'false',
+    });
+    const result = await this.send(this.request('GET', `/Items?${query.toString()}`));
+    if (!result.ok || result.text === undefined) {
+      return { error: result.error ?? `HTTP ${String(result.status)}` };
+    }
+    this.boxSets = { at: this.now(), list: parseItems(result.text) };
+    return this.boxSets;
   }
 
   /** `undefined` when they cannot be listed: the paths are then sent unchecked. */

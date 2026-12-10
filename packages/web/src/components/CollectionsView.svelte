@@ -13,6 +13,7 @@
     COLLECTION_VIEW_FILTERS,
     canAdopt,
     canSend,
+    canExist,
     isDue,
     isWaiting,
     collectionImageUrl,
@@ -234,7 +235,12 @@
       </button>
     {/if}
     {#if toSendCount > 0}
-      <button type="button" class="btn btn-primary" disabled={sending} onclick={() => void start()}>
+      <button
+        type="button"
+        class="btn btn-primary"
+        disabled={sending}
+        onclick={() => void start(cards.filter(isDue).map((card) => card.key))}
+      >
         {sending
           ? t('web.collections.send.running', {
               done: task?.done ?? 0,
@@ -512,6 +518,9 @@
                       </li>
                     {/each}
                   </ul>
+                  {#if !canExist(selected)}
+                    <p class="muted">{t('web.collections.lone')}</p>
+                  {/if}
                   <button
                     type="button"
                     class="btn btn-primary"
