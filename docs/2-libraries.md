@@ -76,6 +76,8 @@ A movie library lists movies; a series library reads as a **tree**: show, season
   episodes.
 - Filters, sort, open shows and seasons are in the address, so a link keeps them. Changing library
   resets them.
+- **Collapse all**, above the tree once a show or a season is open, folds them all. The show whose episode
+  is on display stays open.
 - **Organize…**, **Complete…** and **Add the version to the name…** work on the ticked lines (movies in a
   list, shows in the tree): a dry run lists what would move and what would be written, then you
   confirm. **Organize** renames and moves the files to organize, **Complete** writes the missing NFO and

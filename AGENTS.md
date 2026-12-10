@@ -175,7 +175,7 @@ nowhere: a custom profile file is to be discussed again.
   moved (the planner returns `in-place` first). `pruneVacated` removes sub-folders holding only our files or nothing.
   What stays behind is told: `PlanItem.leftBehind` (`language-unknown`, `language-taken`) goes to `ItemResult`, the
   dry-run report (`items[].leftBehind`), the preview of a rename and the CLI (`scan`, `process`; `leftBehind` in `--json`). **The subtitle files beside a version** are
-  read from the disk by the page of one item only (`GET .../items/{itemId}`: `versions[].subtitles`, `findSubtitles`, the
+  read from the disk by the page of one item only (`GET .../items/{itemId}/files`: `versions[].subtitles`, `findSubtitles`, the
   names beside the video, a `Subs` folder not counted, none for a list, which never reads the disk), shown by `VersionsTable`
   under the tracks of ffprobe. They are not stored: Bazarr and the like add them at any time.
   **A video already in place** never goes through the planner, so its `Subs` folder is brought beside it by the
@@ -649,7 +649,7 @@ format follows the Kodi wiki's templates, saved pages are not in the repository)
   background and logo of a movie, or of a show (its own folder, never a season's; a season's poster is
   out), and the thumbnail of an episode (below). `GET .../images` lists what TMDB offers in **every language** (`MetadataProvider.listImages`, no
   `include_image_language`, in TMDB's order: the web sorts by the library's language and filters by language) and what is in place; `POST` writes one to three images as one batch.
-  The page of a work says whether to offer it (`images` of `GET .../items/:itemId` and `.../shows/:tmdbId`:
+  The page of a work says whether to offer it (`images` of `GET .../items/:itemId/presence` and `.../shows/:tmdbId/presence`:
   which files are on the disk, `null` when the profile writes none or the work has no folder of its own;
   the list's `poster`/`fanart`/`logo` flags mean "nothing planned is missing" and say nothing of the disk).
   - **A replacement is an explicit, journaled operation, apart from the pipeline.** `replaceAtomic`
@@ -1056,6 +1056,12 @@ run test/loop-bench.test.ts` replays an onboarding of 4 400 files and prints the
   path it sees again, so the size and date are what tell a file replaced under the same name: a row
   whose size and date are unchanged costs one `stat` and is not read again. A page's probe jumps the line. Missing `ffprobe` remembers nothing; a file it cannot read is
   remembered empty. Tests use a fake prober; `probe.test.ts` reads a real clip made with `ffmpeg`.
+- **The page of a work never waits for the disk or for a probe.** `GET .../items/:itemId` and `.../shows/:tmdbId` carry what
+  TMDB and the snapshot say; what lies on the disk is read apart: `.../items/:itemId/files` (ffprobe, subtitles),
+  `.../items/:itemId/presence` and `.../shows/:tmdbId/presence` (images, NFO), all with the asynchronous `fs/promises`
+  (a synchronous `stat` held every other request while a busy disk answered). The web asks when the panel is shown and
+  aborts with it (`AbortSignal` of `api.get`: `ItemPanel`, `ShowPanel`, `EpisodePanel`), drawing the list's versions and
+  TMDB's images meanwhile. A new disk read in a handler goes in such a route, never in the page.
 - The folders the watcher uses are `watchedFolders(config)` (the libraries with `watch: true`),
   read-only in the settings; `watch` keeps only `settleSeconds`, `pollSeconds` and `apply`.
 
