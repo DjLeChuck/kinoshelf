@@ -1100,7 +1100,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         posterPath: details?.posterPath ?? null,
         backdropPath: details?.backdropPath ?? null,
         logoPath: details?.logoPath ?? null,
-        images: ctx.artwork.presence(() => ctx.artwork.movie(library, item)),
+        images: await ctx.artwork.presence(() => ctx.artwork.movie(library, item)),
         file: presentFile(probed[files.findIndex((row) => row.path === item.path)]),
         versions: files.map((row, index) => ({
           ...(presentVersion(row, probed[index]) as object),
@@ -1464,7 +1464,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         posterPath: details?.posterPath ?? null,
         backdropPath: details?.backdropPath ?? null,
         logoPath: details?.logoPath ?? null,
-        images: ctx.artwork.presence(() => ctx.artwork.show(library, tmdbId)),
+        images: await ctx.artwork.presence(() => ctx.artwork.show(library, tmdbId)),
         status: details?.status ?? null,
         determined: counted !== null,
         missing: counted ? missingOf(counted.seasons) : null,

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { open, readFile, stat } from 'node:fs/promises';
+import { access, open, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join, parse, resolve } from 'node:path';
 import {
   buildProfile,
@@ -184,7 +183,7 @@ export class Artwork {
    * when it may not (`find` throws `image.not-editable`). The list's `poster`/`fanart`/`logo` say
    * nothing planned is missing, which a work with no logo to write also is: not what a page needs.
    */
-  presence(find: () => ImageTarget): Record<WorkImageKind, boolean> | null {
+  async presence(find: () => ImageTarget): Promise<Record<WorkImageKind, boolean> | null> {
     let target: ImageTarget;
     try {
       target = find();
@@ -194,11 +193,24 @@ export class Artwork {
       }
       throw error;
     }
-    const there = (type: WorkImageKind): boolean => {
+    // Asynchronous on purpose: on a share that sleeps a `stat` can last seconds, and a synchronous
+    // one held the whole server (every other request) for as long.
+    const there = async (type: WorkImageKind): Promise<boolean> => {
       const name = this.fileName(target, type);
-      return name !== null && existsSync(join(target.folder, name));
+      return (
+        name !== null &&
+        (await access(join(target.folder, name)).then(
+          () => true,
+          () => false,
+        ))
+      );
     };
-    return { poster: there('poster'), fanart: there('fanart'), logo: there('logo') };
+    const [poster, fanart, logo] = await Promise.all([
+      there('poster'),
+      there('fanart'),
+      there('logo'),
+    ]);
+    return { poster, fanart, logo };
   }
 
   show(library: LibraryConfig, tmdbId: number): ImageTarget {
