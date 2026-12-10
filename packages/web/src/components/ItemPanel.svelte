@@ -15,6 +15,8 @@
     versionsToRun,
     libraryItems,
     type ItemDetail,
+    type ItemFiles,
+    type ItemPresence,
     type LibraryItem,
   } from '../lib/library-items.js';
   import { router } from '../lib/router.svelte.js';
@@ -59,6 +61,31 @@
   /* svelte-ignore state_referenced_locally */
   const settling = isSettling(item);
   let detail = $state<ItemDetail | undefined>(undefined);
+  // What the disk holds (images, NFO), read apart from the page: a slow disk must not hold the page,
+  // and the read is dropped with the panel, when another item is chosen.
+  let presence = $state<ItemPresence | undefined>(undefined);
+  const reading = new AbortController();
+  $effect(() => () => {
+    reading.abort();
+  });
+  // The files as ffprobe reads them now, and their subtitles: a probe can last, so it is asked apart
+  // too. The list's own versions (the stored probe) are drawn meanwhile.
+  let files = $state<ItemFiles | undefined>(undefined);
+  const versions = $derived(files?.versions ?? (isListed(item) ? item.versions : []));
+  async function loadFiles(): Promise<void> {
+    try {
+      files = await libraryItems.itemFiles(libraryId, item.id, reading.signal);
+    } catch {
+      // Not read (left, or no answer): the versions of the list stay.
+    }
+  }
+  async function loadPresence(): Promise<void> {
+    try {
+      presence = await libraryItems.itemPresence(libraryId, item.id, reading.signal);
+    } catch {
+      // Not read (left, or the disk did not answer): the page stays as it is, with nothing to change.
+    }
+  }
   let entry = $state<Arrival | undefined>(undefined);
   let failure = $state<unknown>(undefined);
   let running = $state<'rename' | 'refresh' | 'version' | undefined>(undefined);
@@ -70,6 +97,8 @@
         entry = await api.get<Arrival>(`/api/entries/${entryId}`);
       } else {
         detail = await libraryItems.detail(libraryId, id);
+        void loadPresence();
+        void loadFiles();
       }
     } catch (error) {
       failure = error;
@@ -82,28 +111,28 @@
   // after an image is replaced, so the browser draws the new file under the same address.
   let shown = $state(Date.now());
   const work = $derived(`/api/libraries/${libraryId}/items/${item.id}`);
-  const editable = $derived(detail?.images != null);
+  const editable = $derived(presence?.images != null);
   const backdrop = $derived(
-    detail?.images?.fanart
+    presence?.images?.fanart
       ? workImageUrl(work, 'fanart', shown)
       : imageUrl('w780', detail?.backdropPath),
   );
   const poster = $derived(
-    detail?.images?.poster
+    presence?.images?.poster
       ? workImageUrl(work, 'poster', shown)
       : imageUrl('w154', detail?.posterPath),
   );
   const logo = $derived(
     editable
-      ? detail?.images?.logo
+      ? presence?.images?.logo
         ? workImageUrl(work, 'logo', shown)
         : undefined
       : imageUrl('w500', detail?.logoPath),
   );
   // Drawn from TMDB with no file in place, on a page that says what a refresh will write.
   const preview = $derived({
-    poster: editable && !detail?.images?.poster && poster !== undefined,
-    backdrop: editable && !detail?.images?.fanart && backdrop !== undefined,
+    poster: editable && !presence?.images?.poster && poster !== undefined,
+    backdrop: editable && !presence?.images?.fanart && backdrop !== undefined,
   });
   // The image dialog, open on the tab of the image clicked.
   let imagesTab = $state<ImageKind | undefined>(undefined);
@@ -116,12 +145,7 @@
     // The files are served under the same address: a new one makes the browser draw the new files.
     shown = Date.now();
     // Which images are there changed: an added logo is no longer a box to fill.
-    void libraryItems.detail(libraryId, item.id).then(
-      (fresh) => {
-        detail = fresh;
-      },
-      () => undefined,
-    );
+    void loadPresence();
   }
   /** The collection was changed: the NFO is written again, so the page reads what it says now. */
   function collectionChanged(message: string): void {
@@ -131,6 +155,8 @@
       },
       () => undefined,
     );
+    // The NFO was written again: the files it names are read once more.
+    void loadPresence();
     onnotice?.(message);
   }
   const runItems = $derived(isListed(item) ? versionsToRun(item, 'refresh') : [item]);
@@ -150,7 +176,7 @@
           {
             label: 'NFO',
             value: detail.nfo,
-            title: detail.nfoFiles.map((file) => baseName(file.path)).join(', '),
+            title: (presence?.nfoFiles ?? []).map((file) => baseName(file.path)).join(', '),
           },
           {
             label: t('web.library.col.poster'),
@@ -235,9 +261,9 @@
       <dt class="muted">{t('web.library.metadata')}</dt>
       <dd><MetadataMarks {marks} /></dd>
     </dl>
-    {#if item.kind === 'movie' && detail.versions.length > 0}
-      <VersionsSection summary={versionsSummary(detail.versions, locale.value)}>
-        <VersionsTable versions={detail.versions} />
+    {#if item.kind === 'movie' && versions.length > 0}
+      <VersionsSection summary={versionsSummary(versions, locale.value)}>
+        <VersionsTable {versions} />
       </VersionsSection>
     {/if}
     {#if canRun(item)}
@@ -270,7 +296,7 @@
           year={item.year}
           {ondone}
         />
-        {#if detail.ratings.imdb !== null && item.tmdbId !== null && detail.nfoFiles.some((nfo) => nfo.present)}
+        {#if detail.ratings.imdb !== null && item.tmdbId !== null && presence?.nfoFiles.some((nfo) => nfo.present)}
           <ImdbNfoButton {libraryId} tmdbId={item.tmdbId} />
         {/if}
       </div>

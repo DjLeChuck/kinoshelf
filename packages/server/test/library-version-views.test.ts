@@ -72,12 +72,14 @@ describe('a movie held in two versions', () => {
   it('names its one expected NFO on the page of an item, whatever the version asked', async () => {
     const { h, root, hd, uhd } = await twoVersions(true);
     for (const file of [hd, uhd]) {
-      const detail = (await h.request('GET', `/api/libraries/films/items/${itemId(file)}`)).json<{
-        versions: { resolution: string | null }[];
-        nfoFiles: { path: string; present: boolean }[];
-      }>();
+      const detail = (
+        await h.request('GET', `/api/libraries/films/items/${itemId(file)}/files`)
+      ).json<{ versions: { resolution: string | null }[] }>();
       expect(detail.versions.map(({ resolution }) => resolution)).toEqual(['2160p', '1080p']);
-      expect(detail.nfoFiles).toEqual([{ path: join(root, FOLDER, 'movie.nfo'), present: true }]);
+      const presence = (
+        await h.request('GET', `/api/libraries/films/items/${itemId(file)}/presence`)
+      ).json<{ nfoFiles: { path: string; present: boolean }[] }>();
+      expect(presence.nfoFiles).toEqual([{ path: join(root, FOLDER, 'movie.nfo'), present: true }]);
     }
   });
 
@@ -90,7 +92,7 @@ describe('a movie held in two versions', () => {
     // A Subs folder is not beside the video: nothing took it yet.
     await put(join(root, FOLDER, 'Subs', 'German.srt'));
 
-    const detail = (await h.request('GET', `/api/libraries/films/items/${itemId(hd)}`)).json<{
+    const detail = (await h.request('GET', `/api/libraries/films/items/${itemId(hd)}/files`)).json<{
       versions: { id: string; subtitles: unknown[] }[];
     }>();
     const bySize = Object.fromEntries(detail.versions.map((v) => [v.id, v.subtitles]));
@@ -139,7 +141,7 @@ describe('a movie held in two versions', () => {
     const detail = (
       await h.request(
         'GET',
-        `/api/libraries/films/items/${itemId(join(root, FOLDER, `${FOLDER} - 480p.mkv`))}`,
+        `/api/libraries/films/items/${itemId(join(root, FOLDER, `${FOLDER} - 480p.mkv`))}/files`,
       )
     ).json<{ versions: { resolution: string | null }[] }>();
     expect(detail.versions.map(({ resolution }) => resolution)).toEqual(sizes);

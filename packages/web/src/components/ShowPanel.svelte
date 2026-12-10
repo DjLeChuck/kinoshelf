@@ -2,7 +2,13 @@
   import { imageUrl, workImageUrl, type ImageKind } from '../lib/arrivals.js';
   import { t } from '../lib/i18n.svelte.js';
   import { missingOfKnown, showMeta } from '../lib/fiche.js';
-  import { libraryItems, showStatusKey, type Show, type ShowDetail } from '../lib/library-items.js';
+  import {
+    libraryItems,
+    showStatusKey,
+    type ImagesPresent,
+    type Show,
+    type ShowDetail,
+  } from '../lib/library-items.js';
   import { rescanPath } from '../lib/paths.js';
   import CoverageMatrix from './CoverageMatrix.svelte';
   import ImagesDialog from './ImagesDialog.svelte';
@@ -43,9 +49,21 @@
   // The files in place when the page can say they are there, else what TMDB offers.
   let shown = $state(Date.now());
   const work = $derived(`/api/libraries/${libraryId}/shows/${show.tmdbId}`);
-  // Read again after an image is replaced; until then, what the page said.
-  let changed = $state<ShowDetail['images'] | undefined>(undefined);
-  const images = $derived(changed === undefined ? detail?.images : changed);
+  // Which images the disk holds, read apart from the page (a slow disk must not hold it) and
+  // dropped with the panel when another show is chosen; read again after an image is replaced.
+  let images = $state<ImagesPresent | null | undefined>(undefined);
+  const reading = new AbortController();
+  $effect(() => () => {
+    reading.abort();
+  });
+  async function loadImages(): Promise<void> {
+    try {
+      images = (await libraryItems.showPresence(libraryId, show.tmdbId, reading.signal)).images;
+    } catch {
+      // Not read (left, or the disk did not answer): the images stay as TMDB offers them.
+    }
+  }
+  void loadImages();
   const editable = $derived(images != null);
   const poster = $derived(
     images?.poster ? workImageUrl(work, 'poster', shown) : imageUrl('w154', detail?.posterPath),
@@ -73,12 +91,7 @@
   function imagesChanged(message: string): void {
     imagesNotice = message;
     shown = Date.now();
-    void libraryItems.show(libraryId, show.tmdbId).then(
-      (fresh) => {
-        changed = fresh.images;
-      },
-      () => undefined,
-    );
+    void loadImages();
   }
   const statusKey = $derived(detail?.status ? showStatusKey(detail.status) : undefined);
   const missing = $derived(detail?.missing ?? show.missing);

@@ -4029,7 +4029,7 @@ export interface paths {
         };
         /**
          * The page of one item of a library
-         * @description The item as the list gives it, plus what the provider knows of the work (summary, runtime in minutes, genres, `posterPath` and `backdropPath` for `GET /api/images`) and what `ffprobe` reads of the file (`file`: codec, audio, size in bytes). Both are best effort: with no TMDB answer or no `ffprobe`, the fields are empty and the page still works. The file is read now unless the snapshot already has it up to date.
+         * @description The item as the list gives it, plus what the provider knows of the work (summary, runtime in minutes, genres, `posterPath` and `backdropPath` for `GET /api/images`). Best effort: with no TMDB answer the fields are empty and the page still works. What lies on the disk (the files, `ffprobe`, subtitles, images, NFO) is read apart, by `.../files` and `.../presence`.
          */
         get: {
             parameters: {
@@ -4131,12 +4131,81 @@ export interface paths {
                             posterPath: string | null;
                             backdropPath: string | null;
                             logoPath: string | null;
-                            /** @description Which images the profile writes are on the disk (`poster`, `fanart`, `logo`), `null` when they cannot be changed from here: the profile writes none, or the work has no folder of its own. `GET .../images` can be asked only when this is not `null`. */
-                            images: {
-                                poster: boolean;
-                                fanart: boolean;
-                                logo: boolean;
-                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/items/{itemId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The files of an item, as ffprobe reads them, with their subtitles
+         * @description The files of the movie (this one alone for anything else), each with what `ffprobe` reads of it (`file`: codec, audio, size in bytes; read now unless the snapshot has it up to date) and the subtitle files lying beside it now. Read apart from the page of the item, which must not wait for the disk or for a probe: the page asks when it is shown, and drops the answer if the user moved on. Best effort: with no `ffprobe`, `file` is empty.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
                             file: {
                                 video: string | null;
                                 audio: string | null;
@@ -4182,6 +4251,87 @@ export interface paths {
                                     unreadable: string | null;
                                 } | null;
                             }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/items/{itemId}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which images and NFO of an item are on the disk
+         * @description Read apart from the page of the item, which must not wait for the disk: the page asks when it is shown, and drops the answer if the user moved on. `images` says which of the poster, fanart and logo are in place (`null` when they cannot be changed from here); `nfoFiles` the NFO the profile wants and whether each is there.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Which images the profile writes are on the disk (`poster`, `fanart`, `logo`), `null` when they cannot be changed from here: the profile writes none, or the work has no folder of its own. `GET .../images` can be asked only when this is not `null`. */
+                            images: {
+                                poster: boolean;
+                                fanart: boolean;
+                                logo: boolean;
+                            } | null;
                             /** @description The NFO the profile wants for this item, checked on the disk now: the shared `movie.nfo` of a movie, the `<file>.nfo` of an episode. Empty when it writes none. */
                             nfoFiles: {
                                 path: string;
@@ -4664,12 +4814,6 @@ export interface paths {
                             posterPath: string | null;
                             backdropPath: string | null;
                             logoPath: string | null;
-                            /** @description Which images the profile writes are on the disk (`poster`, `fanart`, `logo`), `null` when they cannot be changed from here: the profile writes none, or the work has no folder of its own. `GET .../images` can be asked only when this is not `null`. */
-                            images: {
-                                poster: boolean;
-                                fanart: boolean;
-                                logo: boolean;
-                            } | null;
                             /** @description The provider’s wording. */
                             status: string | null;
                             determined: boolean;
@@ -4755,6 +4899,103 @@ export interface paths {
                                     };
                                 }[];
                             }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/shows/{tmdbId}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which images of a show are on the disk
+         * @description Read apart from the page of the show, which must not wait for the disk: the page asks when it is shown, and drops the answer if the user moved on. `images` says which of the poster, fanart and logo are in place (`null` when they cannot be changed from here).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    tmdbId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Which images the profile writes are on the disk (`poster`, `fanart`, `logo`), `null` when they cannot be changed from here: the profile writes none, or the work has no folder of its own. `GET .../images` can be asked only when this is not `null`. */
+                            images: {
+                                poster: boolean;
+                                fanart: boolean;
+                                logo: boolean;
+                            } | null;
                         };
                     };
                 };

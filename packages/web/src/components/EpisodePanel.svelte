@@ -7,7 +7,7 @@
     libraryItems,
     nfoOf,
     thumbOf,
-    type ItemDetail,
+    type ItemFiles,
     type ShowEpisode,
     type Version,
   } from '../lib/library-items.js';
@@ -41,19 +41,29 @@
   } = $props();
 
   // The parent keys this panel on the episode, so the files read here once are right for its life.
-  let details = $state<Readonly<Record<string, ItemDetail>>>({});
+  let details = $state<Readonly<Record<string, ItemFiles>>>({});
   let failure = $state<unknown>(undefined);
 
   /* svelte-ignore state_referenced_locally */
   const files = episode.versions;
+  // Dropped with the panel: another episode chosen before the probes answer has no use for them.
+  const reading = new AbortController();
+  $effect(() => () => {
+    reading.abort();
+  });
   void Promise.all(
-    files.map(async (file) => [file.id, await libraryItems.detail(libraryId, file.id)] as const),
+    files.map(
+      async (file) =>
+        [file.id, await libraryItems.itemFiles(libraryId, file.id, reading.signal)] as const,
+    ),
   ).then(
     (read) => {
       details = Object.fromEntries(read);
     },
     (error: unknown) => {
-      failure = error;
+      if (!reading.signal.aborted) {
+        failure = error;
+      }
     },
   );
 

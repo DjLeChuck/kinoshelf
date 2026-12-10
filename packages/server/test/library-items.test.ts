@@ -410,7 +410,7 @@ describe('GET /api/libraries/:id/items', () => {
     expect((await list(h, '?state=review')).items.map((i) => i.path)).toEqual([guess.path]);
 
     // Its page does not list the placed film among its versions either.
-    const page = await h.request('GET', `/api/libraries/films/items/${waiting.id}`);
+    const page = await h.request('GET', `/api/libraries/films/items/${waiting.id}/files`);
     expect(page.json<{ versions: unknown[] }>().versions).toHaveLength(1);
   });
 
@@ -554,6 +554,9 @@ describe('GET /api/libraries/:id/items/:itemId', () => {
     runtime: number | null;
     genres: string[];
     posterPath: string | null;
+  }
+
+  interface FilesBody {
     file: {
       video: string | null;
       audio: string | null;
@@ -567,21 +570,26 @@ describe('GET /api/libraries/:id/items/:itemId', () => {
   const itemOf = async (
     h: Awaited<ReturnType<typeof scanned>>['h'],
     path: string,
-  ): Promise<ItemBody | undefined> => {
+    part = '',
+  ): Promise<unknown> => {
     const list = (await h.request('GET', '/api/libraries/films/items')).json<{
       items: { id: string; path: string }[];
     }>();
     const id = list.items.find((item) => item.path === path)?.id;
-    const response = await h.request('GET', `/api/libraries/films/items/${id ?? 'unknown'}`);
-    return response.statusCode === 200 ? response.json<ItemBody>() : undefined;
+    const response = await h.request('GET', `/api/libraries/films/items/${id ?? 'unknown'}${part}`);
+    return response.statusCode === 200 ? response.json<unknown>() : undefined;
   };
 
-  it('adds the work and the file to the item', async () => {
+  it('adds the work to the item, and the file apart', async () => {
     const { h, dune } = await scanned();
-    expect(await itemOf(h, dune)).toMatchObject({
+    expect((await itemOf(h, dune)) as ItemBody).toMatchObject({
       title: 'Dune',
       genres: [],
       overview: null,
+    });
+    // What ffprobe reads is asked apart, so the page does not wait for a probe.
+    expect(await itemOf(h, dune)).not.toHaveProperty('file');
+    expect((await itemOf(h, dune, '/files')) as FilesBody).toMatchObject({
       file: {
         video: 'h264',
         audio: 'aac 2.0',
@@ -595,7 +603,7 @@ describe('GET /api/libraries/:id/items/:itemId', () => {
 
   it('is answered even when the file cannot be read, or the work is unknown', async () => {
     const { h, mystery } = await scanned();
-    expect(await itemOf(h, mystery)).toMatchObject({ title: 'Mystery Home Video' });
+    expect((await itemOf(h, mystery)) as ItemBody).toMatchObject({ title: 'Mystery Home Video' });
   });
 
   it('answers 404 for an item that is not in the library', async () => {

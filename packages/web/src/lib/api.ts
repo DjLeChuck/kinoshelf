@@ -11,6 +11,8 @@ export class ApiError extends Error {
 
 /** The code of a request that never got an answer (server down, offline). */
 export const NETWORK_ERROR = 'network';
+/** The code of a request its caller gave up on (`AbortSignal`): nobody is waiting for the answer. */
+export const ABORTED = 'aborted';
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -34,6 +36,7 @@ export async function request<T>(
   url: string,
   body?: unknown,
   fetcher: Fetch = (input, init) => fetch(input, init),
+  signal?: AbortSignal,
 ): Promise<T> {
   let response: Response;
   try {
@@ -45,9 +48,10 @@ export async function request<T>(
         ...(body !== undefined && { 'content-type': 'application/json' }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(signal && { signal }),
     });
   } catch {
-    throw new ApiError(0, NETWORK_ERROR);
+    throw new ApiError(0, signal?.aborted ? ABORTED : NETWORK_ERROR);
   }
 
   if (response.status === 204) {
@@ -76,7 +80,9 @@ export async function request<T>(
 }
 
 export const api = {
-  get: <T>(url: string) => request<T>('GET', url),
+  /** `signal` drops a read nobody waits for any more (a page left before the answer came). */
+  get: <T>(url: string, signal?: AbortSignal) =>
+    request<T>('GET', url, undefined, undefined, signal),
   post: <T>(url: string, body?: unknown) => request<T>('POST', url, body),
   put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body),
   patch: <T>(url: string, body?: unknown) => request<T>('PATCH', url, body),

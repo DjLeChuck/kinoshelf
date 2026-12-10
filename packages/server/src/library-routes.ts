@@ -1,13 +1,11 @@
 import type { Artwork } from './artwork.js';
-import { existsSync } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, resolve } from 'node:path';
 import {
   errnoCode,
   buildProfile,
   expectedNfoPaths,
   libraryProfile,
-  nfoCoverage,
   KinoshelfError,
   findSubtitles,
   libraryId,
@@ -396,6 +394,25 @@ const imagesSchema = {
     logo: { type: 'boolean' },
   },
 } as const;
+
+const nfoFilesSchema = {
+  type: 'array',
+  description:
+    'The NFO the profile wants for this item, checked on the disk now: the shared `movie.nfo` of ' +
+    'a movie, the `<file>.nfo` of an episode. Empty when it writes none.',
+  items: {
+    type: 'object',
+    required: ['path', 'present'],
+    properties: { path: { type: 'string' }, present: { type: 'boolean' } },
+  },
+} as const;
+
+/** A path is there, asked without holding the server: a busy or sleeping disk can take seconds. */
+const isThere = (path: string): Promise<boolean> =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
 
 const ratingSchema = {
   type: 'object',
@@ -942,6 +959,22 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
     },
   );
 
+  /**
+   * The files that are versions of an item: those of a movie sit in its folder; an episode's NFO is
+   * its own, so it stands alone. A file still to validate is no version of the film its guess names.
+   */
+  const versionFilesOf = (library: LibraryConfig, item: LibraryItem): LibraryItem[] =>
+    item.kind === 'movie' && item.tmdbId !== null && !isUnsettled(item)
+      ? largestFirst(
+          items
+            .inFolder(library.id, dirname(item.path))
+            .filter(
+              (row) => row.kind === 'movie' && row.tmdbId === item.tmdbId && !isUnsettled(row),
+            ),
+          resolutionOfItem,
+        )
+      : [item];
+
   api.get<{ Params: { id: string; itemId: string } }>(
     '/api/libraries/:id/items/:itemId',
     {
@@ -949,10 +982,10 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         summary: 'The page of one item of a library',
         description:
           'The item as the list gives it, plus what the provider knows of the work (summary, ' +
-          'runtime in minutes, genres, `posterPath` and `backdropPath` for `GET /api/images`) and ' +
-          'what `ffprobe` reads of the file (`file`: codec, audio, size in bytes). Both are ' +
-          'best effort: with no TMDB answer or no `ffprobe`, the fields are empty and the page ' +
-          'still works. The file is read now unless the snapshot already has it up to date.',
+          'runtime in minutes, genres, `posterPath` and `backdropPath` for `GET /api/images`). ' +
+          'Best effort: with no TMDB answer the fields are empty and the page still works. What ' +
+          'lies on the disk (the files, `ffprobe`, subtitles, images, NFO) is read apart, by ' +
+          '`.../files` and `.../presence`.',
         params: {
           type: 'object',
           properties: { id: { type: 'string' }, itemId: { type: 'string' } },
@@ -969,10 +1002,6 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
               'posterPath',
               'backdropPath',
               'logoPath',
-              'images',
-              'file',
-              'versions',
-              'nfoFiles',
               'collectionChoice',
             ],
             properties: {
@@ -1021,26 +1050,67 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
               posterPath: { type: 'string', nullable: true },
               backdropPath: { type: 'string', nullable: true },
               logoPath: { type: 'string', nullable: true },
-              images: imagesSchema,
+            },
+          },
+          401: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    async (request) => {
+      const library = find(store.config, request.params.id);
+      const [item] = items.byItemIds(library.id, [request.params.itemId]);
+      if (!item) {
+        throw new ApiError(404, 'library.item-not-found');
+      }
+      const details =
+        item.kind !== null && item.tmdbId !== null
+          ? await ctx.details(item.kind, item.tmdbId).catch(() => null)
+          : null;
+      return {
+        ...(presentItem(item) as object),
+        overview: details?.overview ?? null,
+        runtime: details?.kind === 'movie' ? (details.runtime ?? null) : null,
+        ratings: { tmdb: details?.rating ?? null, imdb: details?.imdbRating ?? null },
+        genres: details?.genres ?? [],
+        posterPath: details?.posterPath ?? null,
+        backdropPath: details?.backdropPath ?? null,
+        logoPath: details?.logoPath ?? null,
+        collectionChoice:
+          item.kind === 'movie' && item.tmdbId !== null && !isUnsettled(item)
+            ? collectionChoiceOf(library, item)
+            : null,
+      };
+    },
+  );
+
+  api.get<{ Params: { id: string; itemId: string } }>(
+    '/api/libraries/:id/items/:itemId/files',
+    {
+      schema: {
+        summary: 'The files of an item, as ffprobe reads them, with their subtitles',
+        description:
+          'The files of the movie (this one alone for anything else), each with what `ffprobe` ' +
+          'reads of it (`file`: codec, audio, size in bytes; read now unless the snapshot has it ' +
+          'up to date) and the subtitle files lying beside it now. Read apart from the page of the ' +
+          'item, which must not wait for the disk or for a probe: the page asks when it is shown, ' +
+          'and drops the answer if the user moved on. Best effort: with no `ffprobe`, `file` is ' +
+          'empty.',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'string' }, itemId: { type: 'string' } },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['file', 'versions'],
+            properties: {
               file: fileSchema,
               versions: {
                 type: 'array',
                 description:
                   'The files of the movie (this one alone for anything else), each read as `file` is.',
-                items: {
-                  ...versionSchema,
-                },
-              },
-              nfoFiles: {
-                type: 'array',
-                description:
-                  'The NFO the profile wants for this item, checked on the disk now: the shared ' +
-                  '`movie.nfo` of a movie, the `<file>.nfo` of an episode. Empty when it writes none.',
-                items: {
-                  type: 'object',
-                  required: ['path', 'present'],
-                  properties: { path: { type: 'string' }, present: { type: 'boolean' } },
-                },
+                items: { ...versionSchema },
               },
             },
           },
@@ -1055,63 +1125,71 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       if (!item) {
         throw new ApiError(404, 'library.item-not-found');
       }
-      // The versions of a movie sit in its folder; an episode's NFO is its own, so it stands alone.
-      // A file still to validate is no version of the film its guess names.
-      const movie = item.kind === 'movie' && item.tmdbId !== null && !isUnsettled(item);
-      const files = movie
-        ? largestFirst(
-            items
-              .inFolder(library.id, dirname(item.path))
-              .filter(
-                (row) => row.kind === 'movie' && row.tmdbId === item.tmdbId && !isUnsettled(row),
-              ),
-            resolutionOfItem,
-          )
-        : [item];
-      const [details, probed, subtitles] = await Promise.all([
-        item.kind !== null && item.tmdbId !== null
-          ? ctx.details(item.kind, item.tmdbId).catch(() => null)
-          : null,
+      const files = versionFilesOf(library, item);
+      const [probed, subtitles] = await Promise.all([
         Promise.all(files.map((row) => probes.now(library.id, row.path))),
         // What lies beside the video now, which a probe tied to its size and date cannot tell.
         Promise.all(files.map((row) => findSubtitles(row.path))),
       ]);
-      const profile = buildProfile(libraryProfile(library, store.config));
-      const folder = dirname(item.path);
-      const nfo =
-        item.kind === null
-          ? { expected: [], present: [] }
-          : nfoCoverage(
-              expectedNfoPaths(
-                profile,
-                item.kind,
-                // A movie directly in the library's folder has none of its own: nothing is shared.
-                folder === resolve(library.source) ? [] : [folder],
-                files.map((row) => basename(row.path, extname(row.path))),
-              ),
-              existsSync,
-            );
       return {
-        ...(presentItem(item) as object),
-        overview: details?.overview ?? null,
-        runtime: details?.kind === 'movie' ? (details.runtime ?? null) : null,
-        ratings: { tmdb: details?.rating ?? null, imdb: details?.imdbRating ?? null },
-        genres: details?.genres ?? [],
-        posterPath: details?.posterPath ?? null,
-        backdropPath: details?.backdropPath ?? null,
-        logoPath: details?.logoPath ?? null,
-        images: await ctx.artwork.presence(() => ctx.artwork.movie(library, item)),
         file: presentFile(probed[files.findIndex((row) => row.path === item.path)]),
         versions: files.map((row, index) => ({
           ...(presentVersion(row, probed[index]) as object),
           subtitles: (subtitles[index] ?? []).map(presentSubtitle),
         })),
-        nfoFiles: nfo.expected.map((path) => ({ path, present: nfo.present.includes(path) })),
-        collectionChoice:
-          item.kind === 'movie' && item.tmdbId !== null && !isUnsettled(item)
-            ? collectionChoiceOf(library, item)
-            : null,
       };
+    },
+  );
+
+  api.get<{ Params: { id: string; itemId: string } }>(
+    '/api/libraries/:id/items/:itemId/presence',
+    {
+      schema: {
+        summary: 'Which images and NFO of an item are on the disk',
+        description:
+          'Read apart from the page of the item, which must not wait for the disk: the page asks ' +
+          'when it is shown, and drops the answer if the user moved on. `images` says which of the ' +
+          'poster, fanart and logo are in place (`null` when they cannot be changed from here); ' +
+          '`nfoFiles` the NFO the profile wants and whether each is there.',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'string' }, itemId: { type: 'string' } },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['images', 'nfoFiles'],
+            properties: { images: imagesSchema, nfoFiles: nfoFilesSchema },
+          },
+          401: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    async (request) => {
+      const library = find(store.config, request.params.id);
+      const [item] = items.byItemIds(library.id, [request.params.itemId]);
+      if (!item) {
+        throw new ApiError(404, 'library.item-not-found');
+      }
+      const files = versionFilesOf(library, item);
+      const profile = buildProfile(libraryProfile(library, store.config));
+      const folder = dirname(item.path);
+      const expected =
+        item.kind === null
+          ? []
+          : expectedNfoPaths(
+              profile,
+              item.kind,
+              // A movie directly in the library's folder has none of its own: nothing is shared.
+              folder === resolve(library.source) ? [] : [folder],
+              files.map((row) => basename(row.path, extname(row.path))),
+            );
+      const [images, nfoFiles] = await Promise.all([
+        ctx.artwork.presence(() => ctx.artwork.movie(library, item)),
+        Promise.all(expected.map(async (path) => ({ path, present: await isThere(path) }))),
+      ]);
+      return { images, nfoFiles };
     },
   );
 
@@ -1404,7 +1482,6 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
               'posterPath',
               'backdropPath',
               'logoPath',
-              'images',
               'status',
               'determined',
               'missing',
@@ -1421,7 +1498,6 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
               posterPath: { type: 'string', nullable: true },
               backdropPath: { type: 'string', nullable: true },
               logoPath: { type: 'string', nullable: true },
-              images: imagesSchema,
               status: { type: 'string', nullable: true, description: 'The provider’s wording.' },
               determined: { type: 'boolean' },
               missing: { type: 'integer', nullable: true },
@@ -1464,7 +1540,6 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         posterPath: details?.posterPath ?? null,
         backdropPath: details?.backdropPath ?? null,
         logoPath: details?.logoPath ?? null,
-        images: await ctx.artwork.presence(() => ctx.artwork.show(library, tmdbId)),
         status: details?.status ?? null,
         determined: counted !== null,
         missing: counted ? missingOf(counted.seasons) : null,
@@ -1481,6 +1556,37 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           episodes: season.episodes.map(presentEpisode),
         })),
       };
+    },
+  );
+
+  api.get<{ Params: { id: string; tmdbId: number } }>(
+    '/api/libraries/:id/shows/:tmdbId/presence',
+    {
+      schema: {
+        summary: 'Which images of a show are on the disk',
+        description:
+          'Read apart from the page of the show, which must not wait for the disk: the page asks ' +
+          'when it is shown, and drops the answer if the user moved on. `images` says which of the ' +
+          'poster, fanart and logo are in place (`null` when they cannot be changed from here).',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'string' }, tmdbId: { type: 'integer' } },
+        },
+        response: {
+          200: { type: 'object', required: ['images'], properties: { images: imagesSchema } },
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    async (request) => {
+      const library = seriesLibrary(request.params.id);
+      const { tmdbId } = request.params;
+      if (items.ofShow(library.id, tmdbId).length === 0) {
+        throw new ApiError(404, 'library.item-not-found');
+      }
+      return { images: await ctx.artwork.presence(() => ctx.artwork.show(library, tmdbId)) };
     },
   );
 

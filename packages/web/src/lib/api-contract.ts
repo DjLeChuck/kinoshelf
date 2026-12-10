@@ -12,7 +12,16 @@ import type { Settings } from './settings.js';
 import type { Library } from './libraries.js';
 import type { LogPage } from './logs.js';
 import type { ActivityTask } from './activity.js';
-import type { ItemDetail, ItemsPage, RunReport, Show, ShowDetail } from './library-items.js';
+import type {
+  ImagesPresent,
+  ItemDetail,
+  ItemFiles,
+  ItemPresence,
+  ItemsPage,
+  RunReport,
+  Show,
+  ShowDetail,
+} from './library-items.js';
 
 type Json<R> = R extends { content: { 'application/json': infer B } } ? B : never;
 /** The 200 body of `GET path`. */
@@ -46,6 +55,9 @@ export type Contract = [
   Expect<Fits<Got<'/api/libraries/{id}/items/{itemId}'>, ItemDetail>>,
   Expect<Fits<Got<'/api/libraries/{id}/shows'>['items'][number], Show>>,
   Expect<Fits<Got<'/api/libraries/{id}/shows/{tmdbId}'>, ShowDetail>>,
+  Expect<Fits<Got<'/api/libraries/{id}/items/{itemId}/files'>, ItemFiles>>,
+  Expect<Fits<Got<'/api/libraries/{id}/items/{itemId}/presence'>, ItemPresence>>,
+  Expect<Fits<Got<'/api/libraries/{id}/shows/{tmdbId}/presence'>['images'], ImagesPresent | null>>,
   Expect<Fits<Got<'/api/libraries/{id}/items/{itemId}/images'>, ImageListing>>,
   Expect<Fits<Got<'/api/libraries/{id}/shows/{tmdbId}/images'>, ImageListing>>,
   Expect<Fits<Posted<'/api/libraries/{id}/items/{itemId}/images/preview', 200>, AddressPreview>>,

@@ -243,17 +243,20 @@ describe('the images of a movie', () => {
 
 describe('the page of a movie says whether its images can be changed', () => {
   const page = async (h: Harness, base: string) =>
-    (await h.request('GET', base.replace(/\/images$/, ''))).json<{
+    (await h.request('GET', base.replace(/\/images$/, '/presence'))).json<{
       images: { poster: boolean; fanart: boolean; logo: boolean } | null;
-      logoPath: string | null;
     }>();
 
   it('does when the profile writes images', async () => {
     const { h, base } = await organized();
     expect(await page(h, base)).toMatchObject({
       images: { poster: true, fanart: false, logo: false },
-      logoPath: '/logo.png',
     });
+    // The disk is read apart: the page itself carries neither the images nor the NFO.
+    const detail = (await h.request('GET', base.replace(/\/images$/, ''))).json<object>();
+    expect(detail).toHaveProperty('logoPath', '/logo.png');
+    expect(detail).not.toHaveProperty('images');
+    expect(detail).not.toHaveProperty('nfoFiles');
   });
 
   it.each([
@@ -450,12 +453,13 @@ describe('the images of a show', () => {
 
   it('says on its page that the images can be changed, with its logo', async () => {
     const { h, base } = await show();
-    const page = (await h.request('GET', base.replace(/\/images$/, ''))).json<{
+    const presence = (await h.request('GET', base.replace(/\/images$/, '/presence'))).json<{
       images: { poster: boolean; fanart: boolean; logo: boolean } | null;
-      logoPath: string | null;
     }>();
-    expect(page.images).toEqual({ poster: true, fanart: false, logo: false });
+    expect(presence.images).toEqual({ poster: true, fanart: false, logo: false });
+    const page = (await h.request('GET', base.replace(/\/images$/, ''))).json<object>();
     expect(page).toHaveProperty('logoPath');
+    expect(page).not.toHaveProperty('images');
   });
 
   it('has nothing to change for a show the library does not hold', async () => {
