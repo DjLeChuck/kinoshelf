@@ -28,7 +28,8 @@ chaque fois.
    la clé.
 
 **Délier** supprime le lien ; le bouton disparaît alors de la page de connexion. Changer l’émetteur ou la
-déclaration (claim) ci-dessous délie aussi, puisque l’ancien lien ne pourrait plus connecter personne.
+déclaration (claim) ci-dessous délie aussi, puisque l’ancien lien ne pourrait plus connecter personne. Lier un autre compte, ou le même nom sous un autre
+`sub`, termine les sessions que le précédent avait ouvertes ; lier à nouveau le même compte ne change rien.
 
 ### Options
 

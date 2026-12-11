@@ -72,7 +72,9 @@ suivante : dossiers à sortir avec leur jumeau (un jumeau _approximatif_, trouv�
 par nom, est marqué « À vérifier »), dossiers laissés tels quels avec la raison, images nommées d’après la
 vidéo à renommer ou à mettre de côté. **Nettoyer…** demande confirmation (rien n’est supprimé, l’Historique
 l’annule, et un autre outil qui gère encore le dossier réécrirait ses fichiers), puis lance la vraie tâche et
-renvoie vers ses lots.
+renvoie vers ses lots. Il est refusé tant qu’un scan, un transfert ou une annulation est en cours, et une
+annulation est refusée tant qu’un nettoyage ou une modification de NFO est en cours : deux d’entre eux
+travailleraient sur les mêmes fichiers.
 
 - Un dossier sans vidéo ne part que s’il ne contient que des NFO, des images et des sous-titres et qu’un
   voisin contenant une vidéo porte le même nom (la casse, les accents, la ponctuation, une balise d’identifiant,
@@ -129,15 +131,15 @@ fichiers. La page renvoie aussi vers le formulaire d’issue GitHub avec les ver
 
 ## Où vont les fichiers
 
-| Dossier                       | Ce qu’il contient                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| `<config>/config.yaml`        | les réglages (secrets compris ; lisible par son propriétaire seulement)             |
-| `<config>/kinoshelf.sqlite`   | le journal, l’instantané des bibliothèques, les tâches et le cache TMDB             |
-| `<config>/images/`            | les affiches servies au web, récupérées une fois depuis TMDB                        |
-| `<config>/replaced/`          | les fichiers mis de côté par un remplacement, un nettoyage ou un changement d’image |
-| `<config>/collection-images/` | les images choisies pour les collections                                            |
-| `<config>/backups/`           | les sauvegardes de la base                                                          |
-| `<config>/logs/`              | le journal du serveur                                                               |
+| Dossier                       | Ce qu’il contient                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `<config>/config.yaml`        | les réglages (secrets compris ; lisible par son propriétaire seulement)                 |
+| `<config>/kinoshelf.sqlite`   | le journal, l’instantané des bibliothèques, les tâches et le cache TMDB                 |
+| `<config>/images/`            | les affiches servies au web, récupérées une fois depuis TMDB                            |
+| `<config>/replaced/`          | les fichiers mis de côté par un remplacement, un nettoyage ou un changement d’image     |
+| `<config>/collection-images/` | les images choisies pour les collections (un fichier orphelin est supprimé chaque jour) |
+| `<config>/backups/`           | les sauvegardes de la base                                                              |
+| `<config>/logs/`              | le journal du serveur                                                                   |
 
 La base de données (avec ses fichiers `-wal` et `-shm`), les sauvegardes et les journaux ne sont lisibles que
 par leur propriétaire (`0600`), et un dossier de configuration créé par Kinoshelf est en `0700` : ils

@@ -204,7 +204,9 @@ Dans une bibliothèque de films qui écrit des NFO, une **collection** (une saga
   le remplace jamais.
 - La modifier réécrit le NFO du film (chaque version), la seule exception à « jamais écrasé » : uniquement si
   Kinoshelf l’a écrit et que personne n’y a touché depuis ; sinon il est laissé et la réponse le dit. L’ancien
-  NFO va dans `replaced/` et le lot peut être annulé.
+  NFO va dans `replaced/` et le lot peut être annulé. Lire chaque film chez TMDB et réécrire son NFO prend du
+  temps : la tâche tourne donc en arrière-plan, avec une barre dans le panneau d’activité, et attend tant
+  qu’une annulation, un nettoyage ou une passe de notes IMDb réécrit des fichiers.
 - L’écran **Collections** liste chaque collection avec ses films (y compris les parties que la bibliothèque
   n’a pas, « 2/3 », triées par année), et permet de **renommer** une collection personnelle sur tous ses films,
   et de choisir son **affiche** et son **fond** (depuis TMDB, depuis l’un de ses films, ou depuis une adresse).
