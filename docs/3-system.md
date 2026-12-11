@@ -70,7 +70,8 @@ one: folders to take out with their twin (an _approximate_ twin, found by title 
 by name, is marked "To check"), folders left alone with the reason, images named after the video to
 rename or set aside. **Tidy…** asks for confirmation (nothing is deleted, the History undoes it, and
 another tool still managing the folder would write its files again), then runs the real task and
-links its batches.
+links its batches. It is refused while a scan, a transfer or an undo runs, and an undo is refused while
+a tidy-up or a change of NFO runs: two of them would work on the same files.
 
 - A folder with no video goes only if it holds nothing but NFO, images and subtitles and a sibling
   holding a video bears the same name (case, accents, punctuation, an id tag, a quality suffix do not
@@ -125,15 +126,15 @@ GitHub issue form with the versions already in its body.
 
 ## Where files go
 
-| Folder                        | What it holds                                                  |
-| ----------------------------- | -------------------------------------------------------------- |
-| `<config>/config.yaml`        | the settings (secrets included; readable by its owner only)    |
-| `<config>/kinoshelf.sqlite`   | the journal, the library snapshot, jobs, and the TMDB cache    |
-| `<config>/images/`            | posters served to the web, fetched once from TMDB              |
-| `<config>/replaced/`          | files set aside by a replacement, a tidy-up or an image change |
-| `<config>/collection-images/` | the images chosen for collections                              |
-| `<config>/backups/`           | database backups                                               |
-| `<config>/logs/`              | the server log                                                 |
+| Folder                        | What it holds                                                     |
+| ----------------------------- | ----------------------------------------------------------------- |
+| `<config>/config.yaml`        | the settings (secrets included; readable by its owner only)       |
+| `<config>/kinoshelf.sqlite`   | the journal, the library snapshot, jobs, and the TMDB cache       |
+| `<config>/images/`            | posters served to the web, fetched once from TMDB                 |
+| `<config>/replaced/`          | files set aside by a replacement, a tidy-up or an image change    |
+| `<config>/collection-images/` | the images chosen for collections (a stray file is cleared daily) |
+| `<config>/backups/`           | database backups                                                  |
+| `<config>/logs/`              | the server log                                                    |
 
 The database (with its `-wal` and `-shm` files), the backups and the logs are readable by their owner
 only (`0600`), and a config folder Kinoshelf creates is `0700`: they hold the Plex sign-in key and the

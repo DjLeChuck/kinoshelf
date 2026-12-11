@@ -23,7 +23,8 @@ Tinyauth, Authelia, Authentik…), so you do not type the API key each time.
 4. Sign out: the sign-in page now has a **Sign in with …** button above the key field.
 
 **Unlink** removes the link; the button then disappears from the sign-in page. Changing the issuer or the claim
-below unlinks too, since the old link could not sign anyone in any more.
+below unlinks too, since the old link could not sign anyone in any more. Linking another account, or the same
+name under another `sub`, ends the sessions the previous one had opened; linking the same one again changes nothing.
 
 ### Options
 

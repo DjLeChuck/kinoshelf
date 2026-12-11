@@ -195,7 +195,9 @@ In a movie library that writes NFO, a **collection** (a saga) exists for a playe
   TMDB collection, a custom name, or none. Your choice is kept apart and a scan never overrides it.
 - Changing it rewrites the NFO of the movie (every version), the one exception to "never
   overwritten": only if Kinoshelf wrote it and nobody touched it since; otherwise it is left and the
-  answer says so. The old NFO goes to `replaced/` and the batch can be undone.
+  answer says so. The old NFO goes to `replaced/` and the batch can be undone. Reading each movie from TMDB
+  and writing its NFO takes a while, so it runs in the background, with a bar in the activity panel, and
+  waits while an undo, a tidy-up or a run of IMDb ratings is rewriting files.
 - The **Collections** screen lists every collection with its movies (the parts the library lacks
   included, "2/3", sorted by year), and lets you **rename** an own collection on all its movies, and choose its
   **poster** and **background** (from TMDB, from one of its movies, or from an address). While none is
