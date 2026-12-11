@@ -46,8 +46,18 @@ export const NOTIFY_INTERVAL_MS = 500;
  * only means something while the job runs, and a restart runs the job again from the start. The
  * idle time is computed here, so it does not depend on the clock of the browser.
  */
-const emptyPending = (): { all: boolean; jobs: Set<string>; entries: Set<string> } => ({
+interface Pending {
+  all: boolean;
+  libraries: Set<string>;
+  folders: Set<string>;
+  jobs: Set<string>;
+  entries: Set<string>;
+}
+
+const emptyPending = (): Pending => ({
   all: false,
+  libraries: new Set(),
+  folders: new Set(),
   jobs: new Set(),
   entries: new Set(),
 });
@@ -58,7 +68,7 @@ export class ProgressTracker {
   private lastNotified = 0;
   private timer: NodeJS.Timeout | undefined;
   /** What moved since the last announcement: a scope added up, or everything. */
-  private pending: { all: boolean; jobs: Set<string>; entries: Set<string> } = emptyPending();
+  private pending: Pending = emptyPending();
   private readonly transferJobs = new Map<string, string>();
   /** Told where each analysis is (the measure of the event loop, by phase). */
   onPhase: ((jobId: string, phase: ScanPhase | 'end') => void) | undefined;
@@ -223,6 +233,14 @@ export class ProgressTracker {
     if (scope === undefined) {
       this.pending.all = true;
     } else {
+      // Every part of a scope is kept: a task that names only its library (a collection change)
+      // must still be told, or the page waiting for its end waits for ever.
+      for (const id of scope.libraryIds ?? []) {
+        this.pending.libraries.add(id);
+      }
+      for (const id of scope.folderIds ?? []) {
+        this.pending.folders.add(id);
+      }
       for (const id of scope.jobIds ?? []) {
         this.pending.jobs.add(id);
       }
@@ -247,8 +265,14 @@ export class ProgressTracker {
 
   /** One announcement for the burst: the scopes added up, or everything if any of them was. */
   private flush(): void {
-    const { all, jobs, entries } = this.pending;
-    if (!all && jobs.size === 0 && entries.size === 0) {
+    const { all, libraries, folders, jobs, entries } = this.pending;
+    if (
+      !all &&
+      libraries.size === 0 &&
+      folders.size === 0 &&
+      jobs.size === 0 &&
+      entries.size === 0
+    ) {
       return;
     }
     this.pending = emptyPending();
@@ -257,6 +281,8 @@ export class ProgressTracker {
       all
         ? undefined
         : {
+            ...(libraries.size > 0 && { libraryIds: [...libraries] }),
+            ...(folders.size > 0 && { folderIds: [...folders] }),
             ...(jobs.size > 0 && { jobIds: [...jobs] }),
             ...(entries.size > 0 && { entryIds: [...entries] }),
           },

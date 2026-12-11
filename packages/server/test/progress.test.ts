@@ -100,6 +100,28 @@ describe('ProgressTracker', () => {
     expect(notify).toHaveBeenLastCalledWith(undefined);
   });
 
+  it('tells a scope that only names libraries or arrival folders, which a page waits for', () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    const tracker = new ProgressTracker(notify, () => Date.now());
+    tracker.start('a');
+    vi.advanceTimersByTime(NOTIFY_INTERVAL_MS);
+    notify.mockClear();
+
+    // At once (the interval is over), then inside the interval of the one before.
+    tracker.announce({ libraryIds: ['films'] });
+    expect(notify).toHaveBeenLastCalledWith({ libraryIds: ['films'] });
+    tracker.announce({ libraryIds: ['series'], folderIds: ['inbox'] });
+    tracker.announce({ libraryIds: ['films'] });
+    expect(notify).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(NOTIFY_INTERVAL_MS);
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(notify).toHaveBeenLastCalledWith({
+      libraryIds: ['series', 'films'],
+      folderIds: ['inbox'],
+    });
+  });
+
   it('tells the clients at once, then at most twice a second', () => {
     vi.useFakeTimers();
     const notify = vi.fn();
