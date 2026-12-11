@@ -137,12 +137,27 @@ export class JobStore {
       .map(toJob);
   }
 
-  /** Every job, newest first: the history merges them with the batches, so it pages in memory. */
-  all(): Job[] {
+  /**
+   * The jobs the history lists on their own, newest first, each with the transfer mode it was analyzed
+   * with: those with no finished batch (a job that made one is folded into it). Routine ones, an
+   * analysis that finished and never had a transfer, are only read when asked for: they are most of the
+   * table and the default view hides them. The history merges these with the batches, so it pages in memory.
+   */
+  forHistory(routine: boolean): { job: Job; mode: TransferMode | null }[] {
     return this.database
-      .prepare<[], JobRow>(`SELECT ${COLUMNS} FROM jobs ORDER BY seq DESC`)
+      .prepare<[], JobRow & { mode: TransferMode | null }>(
+        `SELECT ${COLUMNS}, json_extract(settings, '$.mode') AS mode FROM jobs
+         WHERE NOT EXISTS (SELECT 1 FROM executions e WHERE e.job_id = jobs.id
+                           AND e.batch_id IS NOT NULL AND e.status IN ('done', 'failed'))
+         ${
+           routine
+             ? ''
+             : "AND NOT (status = 'done' AND NOT EXISTS (SELECT 1 FROM executions e WHERE e.job_id = jobs.id))"
+         }
+         ORDER BY seq DESC`,
+      )
       .all()
-      .map(toJob);
+      .map((row) => ({ job: toJob(row), mode: row.mode }));
   }
 
   /** Whether a scan of the library's whole source, or of a folder of it, is queued or running. */
@@ -184,18 +199,6 @@ export class JobStore {
       )
       .get(libraryId, source);
     return row && toJob(row);
-  }
-
-  /** The transfer mode each job was analyzed with, read in one go for the history. */
-  modes(): Map<string, TransferMode> {
-    return new Map(
-      this.database
-        .prepare<[], { id: string; mode: TransferMode | null }>(
-          "SELECT id, json_extract(settings, '$.mode') AS mode FROM jobs WHERE settings IS NOT NULL",
-        )
-        .all()
-        .flatMap((row) => (row.mode ? [[row.id, row.mode] as const] : [])),
-    );
   }
 
   /** The videos the analysis of a job left out for their size, in the order they were met. */

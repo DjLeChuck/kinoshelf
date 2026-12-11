@@ -105,8 +105,9 @@ export interface ActivityFilter {
 interface Lookups {
   /** The latest execution of each batch, by batch id. */
   readonly executions: ReadonlyMap<string, Execution>;
-  readonly jobs: ReadonlyMap<string, Job>;
-  readonly modes: ReadonlyMap<string, TransferMode>;
+  /** A batch's origin: asked job by job, only for the lines that are listed. */
+  readonly job: (id: string) => Job | undefined;
+  readonly mode: (id: string) => TransferMode | undefined;
 }
 
 export class History {
@@ -132,7 +133,8 @@ export class History {
     items: Activity[];
   } {
     const withBatch = this.executions.withBatch();
-    const jobs = this.jobs.all();
+    // Only the jobs listed on their own are read here; a batch's job is looked up when its line is made.
+    const jobs = this.jobs.forHistory(options.type === 'analysis');
     const lookups: Lookups = {
       // Newest first, so the first one seen for a batch is its latest.
       executions: withBatch.reduce((byBatch, execution) => {
@@ -141,8 +143,8 @@ export class History {
         }
         return byBatch;
       }, new Map<string, Execution>()),
-      jobs: new Map(jobs.map((job) => [job.id, job])),
-      modes: this.jobs.modes(),
+      job: (id) => this.jobs.get(id),
+      mode: (id) => this.jobs.settings(id)?.mode,
     };
     const batched = new Set(withBatch.filter(isFinished).map((execution) => execution.jobId));
     const executed = this.executions.jobsWithExecution();
@@ -179,9 +181,8 @@ export class History {
         content: batch.content,
       })),
       ...jobs
-        .filter((job) => !batched.has(job.id))
-        .map((job): Activity => {
-          const mode = lookups.modes.get(job.id);
+        .filter(({ job }) => !batched.has(job.id))
+        .map(({ job, mode }): Activity => {
           return {
             id: job.id,
             kind: 'job',
@@ -242,8 +243,8 @@ export class History {
     const mode = execution && this.jobs.settings(execution.jobId)?.mode;
     const lookups: Lookups = {
       executions: new Map(execution ? [[id, execution]] : []),
-      jobs: new Map(job ? [[job.id, job]] : []),
-      modes: new Map(job && mode ? [[job.id, mode]] : []),
+      job: (jobId) => (job?.id === jobId ? job : undefined),
+      mode: (jobId) => (job?.id === jobId ? mode : undefined),
     };
     const summary = batch
       ? this.summarize(batch, execution, lookups)
@@ -301,7 +302,7 @@ export class History {
   }
 
   private summarizeFailed(execution: Execution, lookups: Lookups): BatchSummary {
-    const mode = lookups.modes.get(execution.jobId);
+    const mode = lookups.mode(execution.jobId);
     return {
       id: execution.batchId ?? execution.id,
       at: execution.finishedAt ?? execution.createdAt,
@@ -339,6 +340,6 @@ const isFinished = (execution: Execution): boolean =>
   execution.status === 'done' || execution.status === 'failed';
 
 function originOf(execution: Execution | undefined, lookups: Lookups): BatchOrigin | null {
-  const job = execution && lookups.jobs.get(execution.jobId);
+  const job = execution && lookups.job(execution.jobId);
   return job ? { jobId: job.id, path: job.path } : null;
 }
