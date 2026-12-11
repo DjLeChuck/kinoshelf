@@ -308,7 +308,8 @@ describe('SqliteJournal storage', () => {
         if (this.#stale && sql.startsWith('SELECT name FROM schema_migrations')) {
           this.#stale = false;
           return new Proxy(statement, {
-            get: (target, key) => (key === 'all' ? () => [] : Reflect.get(target, key, target)),
+            get: (target, key): unknown =>
+              key === 'all' ? () => [] : Reflect.get(target, key, target),
           });
         }
         return statement;
