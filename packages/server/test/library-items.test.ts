@@ -1479,8 +1479,8 @@ describe('the snapshot after an undo', () => {
           { id: 'dl', name: 'Downloads', source: '/dl', into: { movie: 'shows', series: 'shows' } },
         ],
       }),
-      jobs: {} as JobStore,
-      entries: {} as EntryStore,
+      jobs: {} as unknown as JobStore,
+      entries: {} as unknown as EntryStore,
       store,
     });
     return { store, snapshot };
