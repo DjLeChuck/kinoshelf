@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Database } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
@@ -291,15 +291,23 @@ export class CollectionImageStore {
    * A custom collection took another name: the choice follows it. What was sent does not: the
    * servers will create a collection under the new name, which has none of it yet.
    */
-  rename(libraryId: string, from: string, to: string): void {
+  async rename(libraryId: string, from: string, to: string): Promise<void> {
     if (from === to) {
       return;
     }
+    // What the rename leaves behind: the old key's rows that the new key's own images displaced.
+    let displaced: string[] = [];
     this.database.transaction(() => {
       // A collection already under the new name keeps its own images: the owner built it.
       this.database
         .prepare('UPDATE OR IGNORE collection_images SET key = ? WHERE library_id = ? AND key = ?')
         .run(to, libraryId, from);
+      displaced = this.database
+        .prepare<[string, string], { file: string }>(
+          'SELECT file FROM collection_images WHERE library_id = ? AND key = ?',
+        )
+        .all(libraryId, from)
+        .map((row) => row.file);
       for (const table of ['collection_images', 'collection_sync', 'collection_remote']) {
         this.database
           .prepare(`DELETE FROM ${table} WHERE library_id = ? AND key = ?`)
@@ -311,6 +319,39 @@ export class CollectionImageStore {
           .run(libraryId, to);
       }
     })();
+    for (const file of displaced) {
+      await rm(join(this.dir, file), { force: true });
+    }
+  }
+
+  /**
+   * Removes the files no row names. A file is written before its row (a `choose` that fails in
+   * between, or two that race for one slot, leave one behind), so only those older than `minAgeMs`
+   * go: one being chosen right now is not an orphan yet. Answers how many went.
+   */
+  async sweep(minAgeMs = 3_600_000): Promise<number> {
+    const names = await readdir(this.dir).catch(() => [] as string[]);
+    if (names.length === 0) {
+      return 0;
+    }
+    const named = new Set(
+      this.database
+        .prepare<[], { file: string }>('SELECT file FROM collection_images')
+        .all()
+        .map((row) => row.file),
+    );
+    let removed = 0;
+    for (const name of names) {
+      if (named.has(name)) {
+        continue;
+      }
+      const info = await stat(join(this.dir, name)).catch(() => undefined);
+      if (info?.isFile() === true && Date.now() - info.mtimeMs > minAgeMs) {
+        await rm(join(this.dir, name), { force: true });
+        removed += 1;
+      }
+    }
+    return removed;
   }
 
   private row(libraryId: string, key: string, type: CollectionImageType): ImageRow | undefined {

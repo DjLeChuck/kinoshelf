@@ -334,6 +334,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const collectionSends = new SendTasks(() => {
     progress.announce();
   });
+  const collectionImages = new CollectionImageStore(
+    options.database,
+    join(options.configDir, 'collection-images'),
+  );
   const collectionWrites = new WriteTasks((libraryId) => {
     progress.announce({ libraryIds: [libraryId] });
   });
@@ -671,6 +675,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (purged.jobs > 0) {
       app.log.info(purged, 'Forgot the history of finished jobs');
     }
+    // Images no choice names any more (a choice that failed halfway, two that raced): they only take room.
+    void collectionImages
+      .sweep()
+      .then((removed) => {
+        if (removed > 0) {
+          app.log.info({ removed }, 'Removed collection images no choice names');
+        }
+      })
+      .catch((error: unknown) => {
+        app.log.warn({ error: String(error) }, 'Looking for orphan collection images failed');
+      });
     // Disposable, unlike the history: expired answers go whatever the retention.
     tmdbUsage.prune();
     const expired = new SqliteHttpCache(options.database).prune(Date.now());
@@ -934,10 +949,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       config: () => options.config,
       items,
       store: collectionStore,
-      images: new CollectionImageStore(
-        options.database,
-        join(options.configDir, 'collection-images'),
-      ),
+      images: collectionImages,
       editor: collectionEditor,
       artwork,
       servers: () => notifier.mediaServers(),

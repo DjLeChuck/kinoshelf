@@ -321,8 +321,10 @@ export class CollectionScreen {
     type: CollectionImageType,
     choice: ChoiceInput,
     onlyIfNone: boolean,
+    /** The collection when the caller holds it already: finding it rebuilds the whole screen's list. */
+    known?: CollectionSummary,
   ): Promise<boolean> {
-    const collection = this.find(library, key);
+    const collection = known ?? this.find(library, key);
     const { image, source } = await this.fetch(library, collection, type, choice);
     if (onlyIfNone && this.deps.images.get(library.id, key, type) !== undefined) {
       return false;
@@ -419,7 +421,7 @@ export class CollectionScreen {
       count: () => ({ ...change.count(), key: renamed }),
       run: async (onProgress?: WriteProgress) => {
         const result = await change.run(onProgress);
-        this.deps.images.rename(library.id, key, renamed);
+        await this.deps.images.rename(library.id, key, renamed);
         return { ...result, key: renamed };
       },
     };
@@ -488,7 +490,14 @@ export class CollectionScreen {
         try {
           // A choice the owner makes while this runs is theirs, not to be replaced by TMDB's.
           if (
-            await this.store(library, collection.key, type, { source: 'tmdb', value: path }, true)
+            await this.store(
+              library,
+              collection.key,
+              type,
+              { source: 'tmdb', value: path },
+              true,
+              collection,
+            )
           ) {
             chosen += 1;
           }

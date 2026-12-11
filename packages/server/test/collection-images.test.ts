@@ -1,8 +1,10 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CollectionInfo, MetadataProvider } from '@kinoshelf/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { syncState } from '../src/collection-images.js';
+import { Database } from '@kinoshelf/core';
+import { CollectionImageStore, syncState } from '../src/collection-images.js';
+import { migrated } from '../src/database.js';
 import { PlexClient, parseChildren, parseCollections } from '../src/notify/plex.js';
 import { JellyfinClient, parseItems } from '../src/notify/jellyfin.js';
 import { pickCollection } from '../src/notify/collection-images.js';
@@ -51,6 +53,42 @@ describe('syncState', () => {
       at,
       message: 'HTTP 400',
     });
+  });
+});
+
+describe('the files of the chosen images', () => {
+  const PNG = { bytes: JPEG, format: 'jpeg' } as const;
+  const SOURCE = { type: 'url', url: null, language: null, label: null } as const;
+  async function store() {
+    const dir = join(await makeDir(), 'collection-images');
+    return { dir, images: new CollectionImageStore(migrated(new Database(':memory:')), dir) };
+  }
+
+  it('removes the file of an image a rename displaced', async () => {
+    const { dir, images } = await store();
+    await images.choose('films', 'custom:old', 'poster', PNG, SOURCE);
+    await images.choose('films', 'custom:new', 'poster', PNG, SOURCE);
+    expect(await readdir(dir)).toHaveLength(2);
+
+    // The collection already under the new name keeps its own image: the old key's goes.
+    await images.rename('films', 'custom:old', 'custom:new');
+
+    expect(await readdir(dir)).toHaveLength(1);
+    expect(images.get('films', 'custom:new', 'poster')).toBeDefined();
+  });
+
+  it('sweeps the files no choice names, but not one that was just written', async () => {
+    const { dir, images } = await store();
+    await images.choose('films', 'custom:a', 'poster', PNG, SOURCE);
+    const kept = (await readdir(dir))[0] as string;
+    await writeFile(join(dir, 'orphan-old.jpg'), 'x');
+    await writeFile(join(dir, 'orphan-new.jpg'), 'x');
+    const old = new Date(Date.now() - 2 * 3_600_000);
+    await utimes(join(dir, 'orphan-old.jpg'), old, old);
+
+    expect(await images.sweep()).toBe(1);
+
+    expect((await readdir(dir)).sort()).toEqual([kept, 'orphan-new.jpg'].sort());
   });
 });
 
