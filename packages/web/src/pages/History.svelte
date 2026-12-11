@@ -277,9 +277,9 @@
                   >
                     <span class="chevron" aria-hidden="true">{hidden ? '▸' : '▾'}</span>
                     <span>{day}</span>
-                    <span class="muted"
-                      >{t('web.history.day.count', { count: group.lines.length })}</span
-                    >
+                    <span class="muted">
+                      {t('web.history.day.count', { count: group.lines.length })}
+                    </span>
                   </button>
                 </h2>
                 {#if !hidden}
@@ -301,13 +301,13 @@
                                   `web.history.type.${line.type}`,
                                 )}{/if}
                             </strong>
-                            <span class="chip {STATUS_CHIP[line.status]}"
-                              >{t(`web.history.status.${line.status}`)}</span
-                            >
+                            <span class="chip {STATUS_CHIP[line.status]}">
+                              {t(`web.history.status.${line.status}`)}
+                            </span>
                           </span>
-                          <span class="muted mono where"
-                            >{line.path ?? t('web.history.origin.cli')}</span
-                          >
+                          <span class="muted mono where">
+                            {line.path ?? t('web.history.origin.cli')}
+                          </span>
                           {#if line.kind === 'batch'}
                             {@const parts = contentParts(line.content)}
                             <span class="muted">

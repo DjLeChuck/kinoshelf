@@ -93,8 +93,10 @@
                     ids.forEach((id) => {
                       activity.dismiss(id);
                     });
-                  }}>×</button
+                  }}
                 >
+                  ×
+                </button>
               {/if}
             </div>
             {#if task.status === 'running'}
@@ -128,8 +130,10 @@
                 type="button"
                 class="btn"
                 disabled={cancelling.has(jobId)}
-                onclick={() => void cancel(jobId)}>{t('web.activity.cancel')}</button
+                onclick={() => void cancel(jobId)}
               >
+                {t('web.activity.cancel')}
+              </button>
             {/if}
           </li>
         {/each}

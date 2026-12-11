@@ -469,8 +469,10 @@
                     <a
                       href={`https://www.themoviedb.org/tv/${entry.candidates[0].id.id}/season/${season}`}
                       target="_blank"
-                      rel="noopener noreferrer">{t('web.queue.season-link', { season })}</a
+                      rel="noopener noreferrer"
                     >
+                      {t('web.queue.season-link', { season })}
+                    </a>
                   {:else}
                     {t('web.queue.season-none')}
                   {/if}

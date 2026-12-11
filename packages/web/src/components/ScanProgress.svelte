@@ -26,9 +26,9 @@
         class:past={progress !== null && index < current}
         aria-current={progress !== null && index === current ? 'step' : undefined}
       >
-        <span class="marker" aria-hidden="true"
-          >{index < current && progress ? '✓' : index + 1}</span
-        >
+        <span class="marker" aria-hidden="true">
+          {index < current && progress ? '✓' : index + 1}
+        </span>
         {t(`web.library.progress.${step}`)}
       </li>
     {/each}
@@ -37,9 +37,9 @@
   {#if percent === undefined}
     <progress aria-label={t('web.library.progress.label')}></progress>
   {:else}
-    <progress max="100" value={percent} aria-label={t('web.library.progress.label')}
-      >{percent}%</progress
-    >
+    <progress max="100" value={percent} aria-label={t('web.library.progress.label')}>
+      {percent}%
+    </progress>
   {/if}
 
   <p class="muted detail">

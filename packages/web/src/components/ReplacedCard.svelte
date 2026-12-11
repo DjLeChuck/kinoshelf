@@ -45,13 +45,13 @@
   <p class="muted">{t('web.maintenance.replaced.text')}</p>
   <p class="state" aria-live="polite">
     {#if freed}
-      <b
-        >{t('web.maintenance.replaced.done', {
+      <b>
+        {t('web.maintenance.replaced.done', {
           files: freed.files,
           size: size(freed.bytes),
           failed: freed.failed,
-        })}</b
-      >
+        })}
+      </b>
     {:else if figures}
       {t('web.maintenance.replaced.state', {
         files: figures.files,
@@ -69,9 +69,9 @@
     {#if percent === null}
       <progress aria-label={t('web.maintenance.action.progress')}></progress>
     {:else}
-      <progress max="100" value={percent} aria-label={t('web.maintenance.action.progress')}
-        >{percent}%</progress
-      >
+      <progress max="100" value={percent} aria-label={t('web.maintenance.action.progress')}>
+        {percent}%
+      </progress>
     {/if}
   {/if}
   {#if failure}<p class="alert alert-danger" role="alert">{failure}</p>{/if}

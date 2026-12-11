@@ -205,9 +205,9 @@
   {#if folder.empty}
     <span class="muted">{t('web.maintenance.folder.empty')}</span>
   {:else if folder.twin}
-    <span class="muted twin" title={folder.twin}
-      >{t('web.maintenance.folder.twin', { twin: baseName(folder.twin) })}</span
-    >
+    <span class="muted twin" title={folder.twin}>
+      {t('web.maintenance.folder.twin', { twin: baseName(folder.twin) })}
+    </span>
   {/if}
   {#if folder.approximate}
     <span class="chip chip-warn">{t('web.maintenance.folder.approximate')}</span>
@@ -323,9 +323,9 @@
         {#if percent === undefined}
           <progress aria-label={t('web.maintenance.progress.label')}></progress>
         {:else}
-          <progress max="100" value={percent} aria-label={t('web.maintenance.progress.label')}
-            >{percent}%</progress
-          >
+          <progress max="100" value={percent} aria-label={t('web.maintenance.progress.label')}>
+            {percent}%
+          </progress>
         {/if}
         <p class="muted">
           {#if running.phase === 'reading'}
@@ -423,11 +423,11 @@
 
         {#if failedFolders.length + failedFiles.length + failedSubtitles.length > 0}
           <details open>
-            <summary
-              >{t('web.maintenance.failed', {
+            <summary>
+              {t('web.maintenance.failed', {
                 count: failedFolders.length + failedFiles.length + failedSubtitles.length,
-              })}</summary
-            >
+              })}
+            </summary>
             <ul class="rows">
               {#each [...failedFolders, ...failedFiles, ...failedSubtitles] as item (item.path)}
                 <li>

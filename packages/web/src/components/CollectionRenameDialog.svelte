@@ -92,9 +92,9 @@
         {messageOf(t, failure)}
       </p>{/if}
     <div class="actions">
-      <button type="button" class="btn" disabled={working} onclick={() => dialog?.close()}
-        >{t('web.images.cancel')}</button
-      >
+      <button type="button" class="btn" disabled={working} onclick={() => dialog?.close()}>
+        {t('web.images.cancel')}
+      </button>
       {#if planned !== undefined}
         <button
           type="button"
@@ -102,8 +102,10 @@
           disabled={working}
           onclick={() => {
             planned = undefined;
-          }}>{t('web.collections.rename.back')}</button
+          }}
         >
+          {t('web.collections.rename.back')}
+        </button>
       {/if}
       <button type="submit" class="btn btn-primary" disabled={!changed || working}>
         {#if working}{t('web.loading')}{:else if planned === undefined}{t(

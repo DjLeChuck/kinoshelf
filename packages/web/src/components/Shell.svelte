@@ -139,18 +139,18 @@
         aria-current={router.route?.id === route.id ? 'page' : undefined}
       >
         {t(route.label)}
-        {#if route.id === 'libraries' && (shell.arrivals ?? 0) > 0}<span class="chip chip-warn"
-            >{shell.arrivals}</span
-          >{/if}
+        {#if route.id === 'libraries' && (shell.arrivals ?? 0) > 0}<span class="chip chip-warn">
+            {shell.arrivals}
+          </span>{/if}
         {#if route.id === 'system' && (shell.healthErrors ?? 0) > 0}<Tip
             text={t('web.nav.systemErrors', { count: shell.healthErrors ?? 0 })}
           >
             {#snippet children(describedby)}
-              <span class="chip chip-danger" aria-describedby={describedby}
-                >{shell.healthErrors}<span class="sr-only"
-                  >{t('web.nav.systemErrors', { count: shell.healthErrors ?? 0 })}</span
-                ></span
-              >
+              <span class="chip chip-danger" aria-describedby={describedby}>
+                {shell.healthErrors}<span class="sr-only">
+                  {t('web.nav.systemErrors', { count: shell.healthErrors ?? 0 })}
+                </span>
+              </span>
             {/snippet}
           </Tip>{/if}
       </Link>

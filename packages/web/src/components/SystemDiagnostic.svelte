@@ -47,12 +47,14 @@
             stroke-width="2.2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg
+            aria-hidden="true"
           >
+            <path d="M5 12l5 5L20 7" />
+          </svg>
           <span>
-            <b>{t(`web.diagnostic.file.${id}.name`)}</b><span class="muted"
-              >{t(`web.diagnostic.file.${id}.what`, { count: data?.logLines ?? 2000 })}</span
-            >
+            <b>{t(`web.diagnostic.file.${id}.name`)}</b><span class="muted">
+              {t(`web.diagnostic.file.${id}.what`, { count: data?.logLines ?? 2000 })}
+            </span>
           </span>
         </li>
       {/each}
@@ -86,8 +88,10 @@
           stroke-width="2.2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg
+          aria-hidden="true"
         >
+          <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />
+        </svg>
         {t('web.diagnostic.download')}
       </a>
     </div>
@@ -114,8 +118,10 @@
           stroke-width="2.2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg
+          aria-hidden="true"
         >
+          <path d="M7 17L17 7M9 7h8v8" />
+        </svg>
         <span class="sr-only">{t('web.diagnostic.issue.newtab')}</span>
       </a>
       <p class="note muted">{t('web.diagnostic.issue.versions')}</p>
@@ -124,8 +130,9 @@
         <button type="button" class="btn" onclick={copyVersions}>
           {copied === 'done' ? t('web.diagnostic.copied') : t('web.diagnostic.copy')}
         </button>
-        {#if copied === 'failed'}<span class="muted" role="status">{t('web.logs.copy-failed')}</span
-          >{/if}
+        {#if copied === 'failed'}<span class="muted" role="status">
+            {t('web.logs.copy-failed')}
+          </span>{/if}
       </div>
     {:else if !diagnostic.failure}
       <p class="muted" role="status">{t('web.loading')}</p>

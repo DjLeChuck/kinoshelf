@@ -72,8 +72,10 @@
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"
-      aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg
+      aria-hidden="true"
     >
+      <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+    </svg>
     <input
       id="{panelId}-search"
       class="input"
@@ -108,8 +110,10 @@
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"
-      aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg
+      aria-hidden="true"
     >
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
     {t('web.library.filters')}
     {#if badge > 0}<span class="badge" aria-hidden="true">{badge}</span>{/if}
   </button>

@@ -99,8 +99,10 @@
         aria-describedby={describedby}
         onclick={() => {
           open = true;
-        }}>{t('web.library.rematch')}</button
+        }}
       >
+        {t('web.library.rematch')}
+      </button>
     {/snippet}
   </Tip>
   {#if open}

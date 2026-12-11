@@ -86,8 +86,10 @@
             class="btn"
             onclick={() => {
               editing = { group };
-            }}>{t('web.libraries.add')}</button
+            }}
           >
+            {t('web.libraries.add')}
+          </button>
         </div>
         {#if members.length === 0}
           <p class="muted hint">{t(`web.libraries.group.${group}.empty`)}</p>
@@ -105,12 +107,12 @@
                 >
                   <span class="top">
                     <strong>{library.name}</strong>
-                    {#if library.type}<span class="chip chip-neutral"
-                        >{t(`web.libraries.type.${library.type}`)}</span
-                      >{/if}
-                    {#if library.watch}<span class="chip chip-ok"
-                        >{t('web.libraries.chip.watched')}</span
-                      >{/if}
+                    {#if library.type}<span class="chip chip-neutral">
+                        {t(`web.libraries.type.${library.type}`)}
+                      </span>{/if}
+                    {#if library.watch}<span class="chip chip-ok">
+                        {t('web.libraries.chip.watched')}
+                      </span>{/if}
                   </span>
                   <span class="muted mono path">{library.source}</span>
                   <span class="muted hint">

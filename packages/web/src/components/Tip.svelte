@@ -191,9 +191,9 @@
   >
     {@render children(text ? id : undefined)}
     {#if text}
-      <span use:inBody bind:this={bubble} {id} class="tip" role="tooltip" popover="manual"
-        >{text}</span
-      >
+      <span use:inBody bind:this={bubble} {id} class="tip" role="tooltip" popover="manual">
+        {text}
+      </span>
     {/if}
   </span>
   {#if help && text}
@@ -208,8 +208,10 @@
       aria-label={t('web.tip.help')}
       aria-expanded={helpOpen}
       aria-controls={id}
-      onclick={toggleHelp}>?</button
+      onclick={toggleHelp}
     >
+      ?
+    </button>
   {/if}
 </span>
 

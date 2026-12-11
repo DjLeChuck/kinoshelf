@@ -14,14 +14,14 @@
 <span class="badges">
   {#each coverage as version (version.resolution ?? '')}
     {@const ratio = always || isIncomplete(version)}
-    <span class="chip {kind(version)}"
-      >{[
+    <span class="chip {kind(version)}">
+      {[
         version.resolution ?? t('web.library.version.unknown'),
         ratio ? `${version.covered}/${version.total}` : '',
       ]
         .filter(Boolean)
-        .join(' ')}</span
-    >
+        .join(' ')}
+    </span>
   {/each}
 </span>
 

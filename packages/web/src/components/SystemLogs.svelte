@@ -353,11 +353,11 @@
                     </span>
                   {/snippet}
                 </Tip>
-                <span class="level"
-                  ><span class="chip {LEVEL_CHIP[entry.level]}"
-                    >{t(`web.logs.chip.${entry.level}`)}</span
-                  ></span
-                >
+                <span class="level">
+                  <span class="chip {LEVEL_CHIP[entry.level]}">
+                    {t(`web.logs.chip.${entry.level}`)}
+                  </span>
+                </span>
                 <span class="component muted">{entry.component}</span>
                 <span class="message">{entry.message}</span>
                 <Chevron {open} />

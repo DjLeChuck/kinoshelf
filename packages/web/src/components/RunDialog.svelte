@@ -168,9 +168,9 @@
   {:else if file.operation.status === 'failed'}
     <Tip text={blocked(file.operation)}>
       {#snippet children(describedby)}
-        <span class="chip chip-danger" aria-describedby={describedby}
-          >{t('web.library.run.blocked')}</span
-        >
+        <span class="chip chip-danger" aria-describedby={describedby}>
+          {t('web.library.run.blocked')}
+        </span>
       {/snippet}
     </Tip>
   {/if}

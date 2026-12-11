@@ -53,8 +53,9 @@
             class="link"
             disabled={busy === season.season}
             onclick={() => void accept(season.season, false)}
-            >{t('web.library.coverage.accepted.undo')}</button
           >
+            {t('web.library.coverage.accepted.undo')}
+          </button>
         {:else if season.versions.some(isIncomplete)}
           <Tip text={t('web.library.coverage.accept.hint')}>
             {#snippet children(describedby)}
@@ -64,8 +65,9 @@
                 disabled={busy === season.season}
                 aria-describedby={describedby}
                 onclick={() => void accept(season.season, true)}
-                >{t('web.library.coverage.accept')}</button
               >
+                {t('web.library.coverage.accept')}
+              </button>
             {/snippet}
           </Tip>
         {/if}

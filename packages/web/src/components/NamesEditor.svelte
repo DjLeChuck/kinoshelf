@@ -147,9 +147,9 @@
     </dl>
   {/each}
   <span class="muted hint">{t('web.libraries.names.variables.hint')}</span>
-  <span class="muted hint"
-    >{t('web.libraries.names.variables.example', { example: '[HDR: {hdr}]' })}</span
-  >
+  <span class="muted hint">
+    {t('web.libraries.names.variables.example', { example: '[HDR: {hdr}]' })}
+  </span>
 </details>
 
 <div class="preview" aria-live="polite">

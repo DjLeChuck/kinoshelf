@@ -236,8 +236,10 @@
                 class="link show"
                 onclick={() => {
                   router.navigate(collectionsViewUrl(libraryId, effective.key));
-                }}>{t('web.collection.fact.show')}</button
+                }}
               >
+                {t('web.collection.fact.show')}
+              </button>
             {/if}
           </span>
           <button

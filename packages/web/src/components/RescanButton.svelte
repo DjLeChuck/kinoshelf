@@ -53,8 +53,10 @@
         class:compact
         disabled={starting}
         aria-describedby={describedby}
-        onclick={() => void start()}>{t('web.library.rescan')}</button
+        onclick={() => void start()}
       >
+        {t('web.library.rescan')}
+      </button>
     {/snippet}
   </Tip>
   {#if failure !== undefined}
