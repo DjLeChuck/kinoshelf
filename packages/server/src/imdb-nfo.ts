@@ -96,12 +96,11 @@ export class ImdbNfo {
   }
 
   /** The works of a library an NFO could be rewritten for: settled, identified, one per tmdb id. */
-  works(library: LibraryConfig): number[] {
+  works(library: LibraryConfig, rows = this.deps.items.all(library.id)): number[] {
     const kind = library.type === 'series' ? 'series' : 'movie';
     return [
       ...new Set(
-        this.deps.items
-          .all(library.id)
+        rows
           .filter((row) => row.kind === kind && row.tmdbId !== null && !isUnsettled(row))
           .map((row) => row.tmdbId as number),
       ),
@@ -205,14 +204,14 @@ export class ImdbNfo {
     } = {},
   ): Promise<ImdbNfoResult> {
     this.assertReady();
-    const ids = options.tmdbIds ?? this.works(library);
+    // One read of the library, not one per work: with thousands of movies that was thousands of full
+    // reads held on the event loop.
+    const rows = this.deps.items.all(library.id);
+    const ids = options.tmdbIds ?? this.works(library, rows);
     const batchId = options.batchId ?? randomUUID();
     const totals = options.totals ?? empty();
     const folders = new Set<string>();
-    // One read of the library, not one per work: with thousands of movies that was thousands of full
-    // reads held on the event loop.
-    const movies =
-      library.type === 'series' ? undefined : moviesOf(this.deps.items.all(library.id));
+    const movies = library.type === 'series' ? undefined : moviesOf(rows);
     let done = 0;
     for (const id of ids) {
       const counts = await this.work(library, id, batchId, folders, movies);
