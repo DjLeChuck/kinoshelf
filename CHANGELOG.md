@@ -6,6 +6,21 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Changing the collection of movies, or renaming a collection of your own, now runs in the background with a bar in the
+  activity panel, instead of holding the page until every movie has been read and its NFO written. It waits while an
+  undo, a tidy-up or a run of IMDb ratings is rewriting files.
+
+### Fixed
+
+- Linking another identity provider account from the settings now ends the sessions the previous one had opened.
+- The history no longer reads every analysis ever made to list a page.
+- Undoing a batch is refused while a tidy-up or a change of NFO is running, and a tidy-up is refused while an undo, a
+  scan or a transfer is running; an NFO moved away while it is rewritten counts as missing instead of failing the run.
+- Two programs (the CLI and the server) starting together on a database to migrate no longer try to apply the same
+  migration twice.
+
 ## [1.2.3] - 2026-12-11
 
 ### Added
