@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import type { Journal, JournalEntry } from '../types/journal.js';
 import { backupAndReplace } from './replace.js';
-import { exists } from './fs-ops.js';
 import { madeByUs } from './prune.js';
 
 /**
@@ -33,10 +32,18 @@ export interface RewriteNfoOptions {
  */
 export async function rewriteNfo(options: RewriteNfoOptions): Promise<RewriteNfoResult> {
   const { journal, batchId, destination, content, backupDir } = options;
-  if (!(await exists(destination))) {
-    return 'missing';
+  // One read, not `exists` then `readFile`: a file moved in between (a transfer, a tidy-up) is
+  // missing, not a failure of the whole run.
+  let current: string;
+  try {
+    current = await readFile(destination, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return 'missing';
+    }
+    throw error;
   }
-  if ((await readFile(destination, 'utf8')) === content) {
+  if (current === content) {
     return 'unchanged';
   }
   if (!(await madeByUs(journal, destination))) {
