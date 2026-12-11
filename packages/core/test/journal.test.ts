@@ -297,6 +297,37 @@ describe('SqliteJournal storage', () => {
     expect(new SqliteJournal(sqlite).lastBatchId()).toBe('b1');
   });
 
+  it('skips a migration another process applied between its first look and its turn', async () => {
+    const file = join(await makeDir(), 'shared.sqlite');
+    const other = new Database(file);
+    // This one read `schema_migrations` before the other applied anything: its first look is stale.
+    class Stale extends Database {
+      #stale = true;
+      override prepare<P extends unknown[] = unknown[], R = unknown>(sql: string) {
+        const statement = super.prepare<P, R>(sql);
+        if (this.#stale && sql.startsWith('SELECT name FROM schema_migrations')) {
+          this.#stale = false;
+          return new Proxy(statement, {
+            get: (target, key) => (key === 'all' ? () => [] : Reflect.get(target, key, target)),
+          });
+        }
+        return statement;
+      }
+    }
+    const late = new Stale(file);
+    late.exec(
+      'CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)',
+    );
+    new SqliteJournal(other);
+
+    expect(() => new SqliteJournal(late)).not.toThrow();
+    expect(late.prepare('SELECT name FROM schema_migrations').all()).toEqual([
+      { name: 'core:001-initial' },
+    ]);
+    other.close();
+    late.close();
+  });
+
   it('shares a database with other tables and other modules migrations', () => {
     const sqlite = new Database(':memory:');
     sqlite.exec('CREATE TABLE tmdb_http_cache (key TEXT)');

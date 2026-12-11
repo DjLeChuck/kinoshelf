@@ -39,22 +39,32 @@ export function applyMigrations(
   sqlite.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)',
   );
-  const applied = new Set(
-    sqlite
-      .prepare<[], { name: string }>('SELECT name FROM schema_migrations')
-      .all()
-      .map((row) => row.name),
-  );
+  const appliedNames = (): Set<string> =>
+    new Set(
+      sqlite
+        .prepare<[], { name: string }>('SELECT name FROM schema_migrations')
+        .all()
+        .map((row) => row.name),
+    );
+  // A first look, with no lock, so a database that is up to date is not written to at each start.
+  const applied = appliedNames();
   for (const migration of migrations) {
     if (applied.has(migration.name)) {
       continue;
     }
-    // One transaction per migration: a failure leaves no half-applied schema behind.
-    sqlite.transaction(() => {
-      sqlite.exec(migration.sql);
-      sqlite
-        .prepare('INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)')
-        .run(migration.name, new Date().toISOString());
-    })();
+    // One transaction per migration: a failure leaves no half-applied schema behind. It takes the
+    // write lock before looking again: the CLI and the server may start together on the same file,
+    // and the one that waited must find the other's migration done, not apply it a second time.
+    sqlite
+      .transaction(() => {
+        if (appliedNames().has(migration.name)) {
+          return;
+        }
+        sqlite.exec(migration.sql);
+        sqlite
+          .prepare('INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)')
+          .run(migration.name, new Date().toISOString());
+      })
+      .immediate();
   }
 }
