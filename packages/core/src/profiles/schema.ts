@@ -35,12 +35,12 @@ export const profileSchema = z.strictObject({
           size: z.enum(['preview', 'standard', 'original']).optional(),
         })
         .refine((image) => image.specialsName === undefined || image.kind === 'season-poster', {
-          message: '`specialsName` only applies to a season-poster',
+          error: '`specialsName` only applies to a season-poster',
           path: ['specialsName'],
         })
         // TMDB serves logos in a few widths of its own (no w780): only the original always exists.
         .refine((image) => image.kind !== 'logo' || (image.size ?? 'original') === 'original', {
-          message: 'a logo is only served at its original size',
+          error: 'a logo is only served at its original size',
           path: ['size'],
         }),
     )

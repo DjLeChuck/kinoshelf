@@ -114,7 +114,7 @@ describe('the end of a transfer in an organized library', () => {
         get: () => ({ id: 'job', libraryId: 'films', path: '/films', rescan: false }),
         settings: () => ({ profile }),
       } as unknown as JobStore,
-      entries: {} as EntryStore,
+      entries: {} as unknown as EntryStore,
       store,
       changed,
     });
@@ -229,7 +229,7 @@ describe('the server stays reachable while the library is written', () => {
         get: () => ({ id: 'job', libraryId: 'films', path: '/films', rescan: false }),
         settings: () => ({ profile }),
       } as unknown as JobStore,
-      entries: {} as EntryStore,
+      entries: {} as unknown as EntryStore,
       store,
     });
     store.replace(
