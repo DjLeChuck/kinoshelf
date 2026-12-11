@@ -1,6 +1,6 @@
 {
   "name": "@kinoshelf/server",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Kinoshelf REST API server.",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@kinoshelf/provider-tmdb",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "TMDB metadata provider for Kinoshelf.",
   "license": "MIT",
   "type": "module",

@@ -6,8 +6,22 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-11
+
+### Added
+
+- A button collapses every open show of a series library at once.
+
 ### Fixed
 
+- The page of a show, a movie or an episode no longer waits for the disk. What lies on it (images, NFO, subtitles,
+  ffprobe's details) is read apart and appears when ready, so the page opens at once even when the disk is busy or
+  asleep, and a show's images no longer hold up the other requests of the server.
+- Paging, searching, filtering or sorting a series list no longer reads every open show again, one request each.
+- Collections: only the images a server can take are sent. A collection is looked for once per server instead of once
+  per image, a collection the library holds fewer than two movies of is skipped (neither Plex nor Jellyfin creates it
+  from the NFO), and the button that sends pending images sends only the collections due now.
+- The image dialog of a collection no longer goes blank when the same image is listed twice.
 - Signing in through an identity provider: the link made from the settings was saved but never shown ("Not linked
   yet", no sign-in button) when the issuer was spelled differently from the one the provider announces, for
   instance when the address of its discovery document (`…/.well-known/openid-configuration`) was typed. The
@@ -365,7 +379,8 @@ First stable release.
   binaries for Linux (x64, arm64) and macOS (arm64), with ffprobe included and a `SHA256SUMS` file.
 - **Documentation** site built from `docs/`.
 
-[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.1.1...v1.2.0
