@@ -53,6 +53,8 @@ export interface RouteContext {
   readonly history: History;
   readonly progress: ProgressTracker;
   readonly undos: UndoTasks;
+  /** A task rewrites or moves files of the libraries (a tidy-up, a change of NFO): an undo would race it. */
+  readonly rewriting: () => boolean;
 }
 
 function presentPlan(item: PlanItem | null) {
@@ -869,7 +871,8 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           'file is checked as it is now: whatever a later batch moved on or took the place of is ' +
           'skipped and reported, never forced. `dryRun` only checks. 409 `batch.undo-in-progress` ' +
           'while a task of this batch runs, 409 `batch.another-undo-running` while one of another batch ' +
-          'does, 409 `batch.already-undone`, 409 `batch.execution-running` ' +
+          'does, 409 `batch.already-undone`, 409 `batch.maintenance-running` while a tidy-up or a rewrite ' +
+          'of NFO runs, 409 `batch.execution-running` ' +
           'while the batch is still being written.',
         params: idParams,
         body: dryRunBody,
@@ -888,6 +891,11 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
         throw new ApiError(409, 'batch.another-undo-running');
       }
       service.assertUndoable(id);
+      // A tidy-up or a rewrite of NFO journals its files as it goes, and may be moving the very ones
+      // an undo would read: it is refused, as a batch still being written is.
+      if (ctx.rewriting()) {
+        throw new ApiError(409, 'batch.maintenance-running');
+      }
       // The executor journals each file as it finishes: undoing now would mark the later ones
       // undone without reverting them, and race with the files still being written.
       const running = ctx.executions.ofBatch(id)?.status;

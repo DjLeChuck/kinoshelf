@@ -181,6 +181,34 @@ describe('POST /api/maintenance/tidy: a run', () => {
     await finished(h, 'films');
   });
 
+  it('refuses to undo a batch while a tidy-up runs, and a tidy-up while an undo runs', async () => {
+    const { h, source } = await setup();
+    const first = await tidy(h, { library: 'films', folders: true, files: false });
+    const batch = first.folders?.batch;
+    expect(batch).toBeTruthy();
+
+    // An undo reads the disk and moves files back; a tidy-up moving folders would trip it.
+    await h.request('POST', '/api/maintenance/tidy', { library: 'films', dryRun: false });
+    const undo = await h.request('POST', `/api/batches/${String(batch)}/undo`, { dryRun: true });
+    expect(undo.statusCode).toBe(409);
+    expect(undo.json()).toEqual({ error: { code: 'batch.maintenance-running' } });
+    await finished(h, 'films');
+
+    const started = await h.request('POST', `/api/batches/${String(batch)}/undo`, { dryRun: true });
+    expect(started.statusCode).toBe(202);
+    const refused = await h.request('POST', '/api/maintenance/tidy', { library: 'films' });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: { code: 'maintenance.tidy-busy' } });
+    // A report only reads: it is not held back.
+    const report = await h.request('POST', '/api/maintenance/tidy', {
+      library: 'films',
+      dryRun: true,
+    });
+    expect(report.statusCode).toBe(202);
+    await finished(h, 'films');
+    expect(await exists(join(source, 'Dune (2021) - 1080p'))).toBe(false);
+  });
+
   it('refuses while a scan of the library is queued', async () => {
     const { h, source } = await setup();
     expect((await h.request('POST', '/api/libraries/films/scan')).statusCode).toBe(202);

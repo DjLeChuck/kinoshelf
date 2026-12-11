@@ -43,6 +43,8 @@ export interface MaintenanceDeps {
   readonly progress: ProgressTracker;
   /** The tidy-ups, one per library (the latest), in memory: the activity panel reads them too. */
   readonly tidyTasks: Map<string, TidyTask>;
+  /** A scan, a transfer, an undo or a run that rewrites NFO is going on: a tidy-up must not move files under it. */
+  readonly tidyBlocked: () => boolean;
   /** Where what a tidy-up takes out is kept, so that undo can bring it back. */
   readonly configDir: string;
 }
@@ -719,6 +721,10 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
       }
       if (tasks.get(library.id)?.status === 'running') {
         throw new ApiError(409, 'maintenance.in-progress');
+      }
+      // A report only reads; moving folders under a transfer or an undo would trip them.
+      if (!dryRun && deps.tidyBlocked()) {
+        throw new ApiError(409, 'maintenance.tidy-busy');
       }
       const task: TidyTask = {
         library: library.id,

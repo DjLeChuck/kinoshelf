@@ -1075,6 +1075,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         undos.anyRunning() ||
         [...tidyTasks.values()].some(({ status }) => status === 'running'),
     });
+    /** Files of the libraries are being rewritten or moved by a maintenance task. */
+    const rewriting = (): boolean =>
+      imdbNfoTasks.task()?.status === 'running' ||
+      [...tidyTasks.values()].some(({ status }) => status === 'running');
+    const tidyBlocked = (): boolean =>
+      runner.busy || undos.anyRunning() || imdbNfoTasks.task()?.status === 'running';
     const replaced = new ReplacedFiles({
       log: noted('maintenance'),
       database: options.database,
@@ -1098,6 +1104,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       events,
       progress,
       tidyTasks,
+      tidyBlocked,
       configDir: options.configDir,
     });
     // Every background task in one list, for the panel the web shows on every page.
@@ -1152,6 +1159,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       history,
       progress,
       undos,
+      rewriting,
     });
     done();
   });

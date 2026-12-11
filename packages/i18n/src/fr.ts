@@ -309,6 +309,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.batch.already-undone': 'Ce lot a déjà été annulé.',
   'error.batch.execution-running':
     'Ce lot est encore en cours d’écriture : attendez la fin du transfert avant de l’annuler.',
+  'error.batch.maintenance-running':
+    'Des fichiers sont en cours de réécriture (un rangement ou un changement de NFO) : attendez la fin avant d’annuler un lot.',
   'error.batch.another-undo-running':
     'Un autre lot est en cours d’annulation : attendez la fin avant d’en annuler un second.',
   'error.batch.undo-in-progress': 'Ce lot est déjà en cours d’annulation.',
@@ -382,6 +384,8 @@ export const fr: Record<keyof typeof en, string> = {
     'Les notes IMDb ne sont pas encore téléchargées : réessayez quand le téléchargement sera terminé.',
   'error.maintenance.busy':
     'Un scan ou un transfert est en cours : la base ne peut pas être compactée maintenant. Réessayez quand il sera terminé.',
+  'error.maintenance.tidy-busy':
+    'Un scan, un transfert, une annulation ou un ajout de notes IMDb est en cours : le rangement déplacerait des fichiers sous ses pieds. Réessayez quand il sera terminé.',
   'error.maintenance.database-task-running':
     'Une sauvegarde ou un compactage de la base est déjà en cours.',
   'error.maintenance.vacuum-failed':

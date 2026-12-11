@@ -296,6 +296,8 @@ export const en = {
   'error.batch.already-undone': 'This batch was already undone.',
   'error.batch.execution-running':
     'This batch is still being written: wait for the transfer to end before undoing it.',
+  'error.batch.maintenance-running':
+    'Files are being rewritten (a tidy-up or a change of NFO): wait for it to end before undoing a batch.',
   'error.batch.another-undo-running':
     'Another batch is being undone: wait for it to end before undoing a second one.',
   'error.batch.undo-in-progress': 'This batch is already being undone.',
@@ -362,6 +364,8 @@ export const en = {
     'The IMDb ratings are not downloaded yet: try again once the download has ended.',
   'error.maintenance.busy':
     'A scan or a transfer is running: the database cannot be compacted now. Try again when it ends.',
+  'error.maintenance.tidy-busy':
+    'A scan, a transfer, an undo or an IMDb rating run is going on: the tidy-up would move files under it. Try again when it ends.',
   'error.maintenance.database-task-running':
     'A backup or a compaction of the database is already running.',
   'error.maintenance.vacuum-failed':
