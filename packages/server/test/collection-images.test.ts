@@ -680,7 +680,7 @@ describe('renaming a collection of one’s own', () => {
     const filed = (await h.request('GET', '/api/libraries/films/items')).json<{
       items: { id: string }[];
     }>().items;
-    await h.request('PUT', '/api/libraries/films/collection', {
+    await h.write('PUT', '/api/libraries/films/collection', {
       items: filed.map((i) => i.id),
       choice: 'custom',
       name: 'Univers Arrakis',
@@ -707,7 +707,7 @@ describe('renaming a collection of one’s own', () => {
     expect(dry.json()).toMatchObject({ key: 'custom:arrakis', rewritten: 2, batchId: null });
     expect(await readFile(nfo, 'utf8')).toContain('<name>Univers Arrakis</name>');
 
-    const done = await h.request('POST', url('/rename'), { name: 'Arrakis' });
+    const done = await h.write('POST', url('/rename'), { name: 'Arrakis' });
     expect(done.statusCode).toBe(200);
     expect(done.json()).toMatchObject({ key: 'custom:arrakis', movies: 2, rewritten: 2 });
     expect(await readFile(nfo, 'utf8')).toContain('<name>Arrakis</name>');
@@ -723,7 +723,7 @@ describe('renaming a collection of one’s own', () => {
   it('still reaches a collection whose name is as long as a name may be', async () => {
     const { h, list } = await custom();
     const name = 'é'.repeat(200);
-    const renamed = await h.request('POST', url('/rename'), { name });
+    const renamed = await h.write('POST', url('/rename'), { name });
     expect(renamed.statusCode).toBe(200);
     const longKey = (await list()).collections[0]?.key ?? '';
     // Percent-encoded, far beyond the router's default of 100 characters.

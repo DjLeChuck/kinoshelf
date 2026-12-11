@@ -2636,7 +2636,7 @@ export interface paths {
         put?: never;
         /**
          * Renames an owner’s own collection on all its movies
-         * @description Changes the name of the override of every movie of a `custom:` collection and writes their NFO again (one per version in a multi-version movie), keeping the image chosen. `dryRun` only counts the NFO. 409 `collection.not-custom` for a collection of TMDB’s.
+         * @description Changes the name of the override of every movie of a `custom:` collection and writes their NFO again (one per version in a multi-version movie), keeping the image chosen. `dryRun` only counts the NFO and answers 200; a real run answers 202 at once with the task, which `GET …/collection/write` follows (it reads each movie and writes its NFO again, which takes as long as the collection is long). 409 `collection.not-custom` for a collection of TMDB’s, 409 `collection.write-in-progress` and 409 `collection.write-busy` (an undo, a tidy-up or a run of IMDb ratings is rewriting files).
          */
         post: {
             parameters: {
@@ -2664,16 +2664,57 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description The collection’s key under its new name. */
-                            key: string;
+                            /** @description A rename: the collection’s key under its new name. */
+                            key?: string;
                             movies: number;
-                            /** @description NFO written (or to write, for a dry run). */
+                            /** @description NFO written again. */
                             rewritten: number;
+                            /** @description NFO that already said it. */
                             unchanged: number;
                             /** @description NFO edited since: left as they are. */
                             kept: number;
+                            /** @description NFO not on the disk yet. */
                             missing: number;
+                            /** @description To undo, when any was written. */
                             batchId: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            purpose: "set" | "rename";
+                            /** @enum {string} */
+                            status: "running" | "done" | "failed";
+                            done: number;
+                            total: number;
+                            current: string | null;
+                            result: {
+                                /** @description A rename: the collection’s key under its new name. */
+                                key?: string;
+                                movies: number;
+                                /** @description NFO written again. */
+                                rewritten: number;
+                                /** @description NFO that already said it. */
+                                unchanged: number;
+                                /** @description NFO edited since: left as they are. */
+                                kept: number;
+                                /** @description NFO not on the disk yet. */
+                                missing: number;
+                                /** @description To undo, when any was written. */
+                                batchId: string | null;
+                            } | null;
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            } | null;
                         };
                     };
                 };
@@ -2759,6 +2800,110 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/collection/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest change of collection of a library
+         * @description How far the change started by `PUT /api/libraries/{id}/collection` or by a rename got, and what it came to. Kept in memory: a restart forgets it. `write` is `null` when none ran.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            write: {
+                                /** @enum {string} */
+                                purpose: "set" | "rename";
+                                /** @enum {string} */
+                                status: "running" | "done" | "failed";
+                                done: number;
+                                total: number;
+                                current: string | null;
+                                result: {
+                                    /** @description A rename: the collection’s key under its new name. */
+                                    key?: string;
+                                    movies: number;
+                                    /** @description NFO written again. */
+                                    rewritten: number;
+                                    /** @description NFO that already said it. */
+                                    unchanged: number;
+                                    /** @description NFO edited since: left as they are. */
+                                    kept: number;
+                                    /** @description NFO not on the disk yet. */
+                                    missing: number;
+                                    /** @description To undo, when any was written. */
+                                    batchId: string | null;
+                                } | null;
+                                error: {
+                                    code: string;
+                                    params?: {
+                                        [key: string]: string | number;
+                                    };
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4392,7 +4537,7 @@ export interface paths {
         get?: never;
         /**
          * Change the collection of movies and write their NFO again
-         * @description The owner’s choice for each movie: `tmdb` (the one TMDB names, the default: it clears any override), `none`, or `custom` with a `name`. The choice is kept apart from TMDB’s record, so a refresh does not overwrite it. Only the `<set>` of the NFO changes, and nothing moves: the NFO is generated again as a whole, so one that was edited since is left as it is (`kept`). The batch can be undone from the history. 409 `library.no-collections` for a library that writes no NFO.
+         * @description The owner’s choice for each movie: `tmdb` (the one TMDB names, the default: it clears any override), `none`, or `custom` with a `name`. The choice is kept apart from TMDB’s record, so a refresh does not overwrite it. Only the `<set>` of the NFO changes, and nothing moves: the NFO is generated again as a whole, so one that was edited since is left as it is (`kept`). The batch can be undone from the history. Answers 202 at once: the change reads each movie and writes each NFO, so `GET /api/libraries/{id}/collection/write` follows it. 409 `library.no-collections` for a library that writes no NFO, 409 `collection.write-in-progress`, 409 `collection.write-busy` (an undo, a tidy-up or a run of IMDb ratings is rewriting files).
          */
         put: {
             parameters: {
@@ -4416,23 +4561,40 @@ export interface paths {
             };
             responses: {
                 /** @description Default Response */
-                200: {
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            movies: number;
-                            /** @description NFO written again. */
-                            rewritten: number;
-                            /** @description NFO that already said it. */
-                            unchanged: number;
-                            /** @description NFO edited since: left as they are. */
-                            kept: number;
-                            /** @description NFO not on the disk yet. */
-                            missing: number;
-                            /** @description To undo, when any was written. */
-                            batchId: string | null;
+                            /** @enum {string} */
+                            purpose: "set" | "rename";
+                            /** @enum {string} */
+                            status: "running" | "done" | "failed";
+                            done: number;
+                            total: number;
+                            current: string | null;
+                            result: {
+                                /** @description A rename: the collection’s key under its new name. */
+                                key?: string;
+                                movies: number;
+                                /** @description NFO written again. */
+                                rewritten: number;
+                                /** @description NFO that already said it. */
+                                unchanged: number;
+                                /** @description NFO edited since: left as they are. */
+                                kept: number;
+                                /** @description NFO not on the disk yet. */
+                                missing: number;
+                                /** @description To undo, when any was written. */
+                                batchId: string | null;
+                            } | null;
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            } | null;
                         };
                     };
                 };

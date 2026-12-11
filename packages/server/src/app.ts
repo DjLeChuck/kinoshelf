@@ -43,7 +43,7 @@ import { revertedFolders } from './notify/paths.js';
 import { CollectionImageStore } from './collection-images.js';
 import { CollectionScreen } from './collection-screen.js';
 import { registerCollectionRoutes } from './collection-routes.js';
-import { SendTasks } from './collection-tasks.js';
+import { SendTasks, WriteTasks } from './collection-tasks.js';
 import { CollectionEditor, CollectionStore, hasCollections } from './collections.js';
 import { DuplicateFinder } from './duplicates.js';
 import { OidcClient } from './oidc.js';
@@ -84,6 +84,7 @@ import { registerHealthRoutes } from './health-routes.js';
 import { Activity } from './activity.js';
 import {
   collectionSendSource,
+  collectionWriteSource,
   maintenanceSource,
   imdbSource,
   matchSource,
@@ -332,6 +333,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   );
   const collectionSends = new SendTasks(() => {
     progress.announce();
+  });
+  const collectionWrites = new WriteTasks((libraryId) => {
+    progress.announce({ libraryIds: [libraryId] });
   });
   // Set once the screen exists (it needs the artwork, built with the routes): a scan that ends
   // asks the media servers whether they created the collections they lacked.
@@ -964,6 +968,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       config: () => options.config,
       screen: collectionScreen,
       sends: collectionSends,
+      writes: collectionWrites,
+      writeBlocked: () => writeBlocked(),
       events,
     });
     const tidyTasks = new Map<string, TidyTask>();
@@ -973,6 +979,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       artwork,
       collections: collectionStore,
       collectionEditor,
+      collectionWrites,
+      writeBlocked: () => writeBlocked(),
       imdbNfo,
       jobs,
       entries,
@@ -1073,14 +1081,24 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       busy: () =>
         runner.busy ||
         undos.anyRunning() ||
+        collectionWrites.anyRunning() ||
         [...tidyTasks.values()].some(({ status }) => status === 'running'),
     });
     /** Files of the libraries are being rewritten or moved by a maintenance task. */
     const rewriting = (): boolean =>
       imdbNfoTasks.task()?.status === 'running' ||
+      collectionWrites.anyRunning() ||
+      [...tidyTasks.values()].some(({ status }) => status === 'running');
+    /** What would rewrite the very files a change of collection rewrites. */
+    const writeBlocked = (): boolean =>
+      undos.anyRunning() ||
+      imdbNfoTasks.task()?.status === 'running' ||
       [...tidyTasks.values()].some(({ status }) => status === 'running');
     const tidyBlocked = (): boolean =>
-      runner.busy || undos.anyRunning() || imdbNfoTasks.task()?.status === 'running';
+      runner.busy ||
+      undos.anyRunning() ||
+      imdbNfoTasks.task()?.status === 'running' ||
+      collectionWrites.anyRunning();
     const replaced = new ReplacedFiles({
       log: noted('maintenance'),
       database: options.database,
@@ -1118,6 +1136,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       maintenanceSource({ databaseTasks, replaced }),
       imdbSource(imdbRatings, imdbNfoTasks),
       collectionSendSource(collectionSends, () => configStore.config),
+      collectionWriteSource(collectionWrites, () => configStore.config),
     ]);
     // A task is only known to have run if someone looked while it did, and a short one is over
     // before a client asks: the feed looks itself whenever something moves, and sends the list.

@@ -364,6 +364,10 @@ export const en = {
     'The IMDb ratings are not downloaded yet: try again once the download has ended.',
   'error.maintenance.busy':
     'A scan or a transfer is running: the database cannot be compacted now. Try again when it ends.',
+  'error.collection.write-in-progress':
+    'The collections of this library are already being changed: wait for it to end.',
+  'error.collection.write-busy':
+    'An undo, a tidy-up or an IMDb rating run is going on: it would rewrite the same files. Try again when it ends.',
   'error.maintenance.tidy-busy':
     'A scan, a transfer, an undo or an IMDb rating run is going on: the tidy-up would move files under it. Try again when it ends.',
   'error.maintenance.database-task-running':
@@ -1180,6 +1184,7 @@ export const en = {
   'web.activity.task.empty-replaced': 'Emptying of replaced/',
   'web.activity.task.adopt-collections': 'Choosing the TMDB images of the collections of {name}',
   'web.activity.task.send-collections': 'Sending the collection images of {name}',
+  'web.activity.task.write-collections': 'Changing the collections of {name}',
   'web.activity.task.scan': 'Scan of {name}',
   'web.activity.task.transfer': 'Transfer of files',
   'web.activity.task.reevaluate': 'Comparing the arrivals with {name}',

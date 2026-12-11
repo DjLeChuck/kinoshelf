@@ -135,16 +135,6 @@ export function setPreview(draft: CollectionDraft, tmdb: CollectionDetail['tmdb'
   return `<set><name>${escapeXml(draft.name.trim() || '…')}</name></set>`;
 }
 
-export const collectionApi = {
-  /** Files the movies (the `id`s of the list) under the choice, and writes their NFO again. */
-  set: (libraryId: string, items: readonly string[], draft: CollectionDraft) =>
-    api.put<CollectionResult>(`/api/libraries/${libraryId}/collection`, {
-      items,
-      choice: draft.mode,
-      ...(draft.mode === 'custom' && { name: draft.name.trim() }),
-    }),
-};
-
 /** What changing a collection did, for the notice under the bar or the panel. */
 export function resultNotice(result: CollectionResult, t: Translate): string {
   return [
@@ -460,8 +450,9 @@ export const collectionsApi = {
     api.post<SendTask>(`/api/libraries/${libraryId}/collections/send`, keys ? { keys } : {}),
   sendState: (libraryId: string) =>
     api.get<{ send: SendTask | null }>(`/api/libraries/${libraryId}/collections/send`),
-  rename: (libraryId: string, key: string, name: string, dryRun: boolean) =>
-    api.post<RenameResult>(`${collectionBase(libraryId, key)}/rename`, { name, dryRun }),
+  /** The NFO a rename would rewrite, counted (the rename itself is `collectionWrites.rename`). */
+  countRename: (libraryId: string, key: string, name: string) =>
+    api.post<RenameResult>(`${collectionBase(libraryId, key)}/rename`, { name, dryRun: true }),
 };
 
 /** The Films | Collections choice of a movie library, read from `?vue=`. */

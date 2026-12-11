@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { collectionWrites } from '../lib/collection-write.js';
   import { messageOf } from '../lib/errors.js';
   import { t } from '../lib/i18n.svelte.js';
   import {
     canApply,
-    collectionApi,
     draftOf,
     resultNotice,
     setPreview,
@@ -116,7 +116,7 @@
     working = true;
     failure = undefined;
     try {
-      const message = resultNotice(await collectionApi.set(libraryId, items, draft), t);
+      const message = resultNotice(await collectionWrites.set(libraryId, items, draft), t);
       ondone(message);
       dialog?.close();
     } catch (error) {

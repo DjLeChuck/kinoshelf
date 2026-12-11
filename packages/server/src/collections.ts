@@ -227,15 +227,29 @@ export interface CollectionEditorDeps {
  * provider says, so a refresh keeps it) and writes the NFO again. Nothing moves: only the `<set>`
  * of the NFO changes, and as an NFO is regenerated whole, one that was edited since is left alone.
  */
+/** Told how far a change got: files handled out of those to handle, and the movie it is on. */
+export type WriteProgress = (done: number, total: number, current: string) => void;
+
+/**
+ * A change that has been checked and is ready to run: nothing has been read from the provider or
+ * written yet. The checks (a library that writes no NFO, a missing name, nothing to change) are made
+ * when it is prepared, so a request can refuse before a background task is started for it.
+ */
+export interface PreparedChange {
+  readonly movies: number;
+  /** The NFO a real run would write, counted before anything is read or changed. */
+  count(): CollectionResult;
+  run(onProgress?: WriteProgress): Promise<CollectionResult>;
+}
+
 export class CollectionEditor {
   constructor(private readonly deps: CollectionEditorDeps) {}
 
-  async apply(
+  prepare(
     library: LibraryConfig,
     itemIds: readonly string[],
     choice: CollectionChoice,
-    options: { readonly dryRun?: boolean } = {},
-  ): Promise<CollectionResult> {
+  ): PreparedChange {
     const { items, store } = this.deps;
     const config = this.deps.config();
     if (!hasCollections(library, config)) {
@@ -261,70 +275,104 @@ export class CollectionEditor {
     }
 
     const profile = buildProfile(libraryProfile(library, config));
-    if (options.dryRun) {
-      // The NFO a real run would write, counted before anything is read or changed.
-      let planned = 0;
-      for (const id of movieIds) {
-        for (const paths of movieNfoPlaces(this.deps.items, library, profile, rows, id).values()) {
-          planned += paths.length;
-        }
-      }
-      return {
-        movies: movieIds.length,
-        rewritten: planned,
-        unchanged: 0,
-        kept: 0,
-        missing: 0,
-        batchId: null,
-      };
-    }
-
-    // Everything the NFO needs is read before anything changes: a provider that does not answer
-    // leaves the choice as it was.
-    const loaded = new Map<number, MovieDetails>();
-    for (const id of movieIds) {
-      const movie = await this.deps.movie(id);
-      if (!movie) {
-        throw new ApiError(502, 'provider.movie-unknown');
-      }
-      store.record(id, movie.collection);
-      loaded.set(id, movie.details);
-    }
-    store.setOverride(library.id, movieIds, override);
-    items.refreshMovies(library.id, movieIds);
-
-    const batchId = randomUUID();
-    const totals = { rewritten: 0, unchanged: 0, kept: 0, missing: 0 };
-    const folders = new Set<string>();
-    for (const id of movieIds) {
-      const details = withCollection(loaded.get(id) as MovieDetails, override);
-      const content = renderMovieNfo(details, {
-        imageUrl: (path) => this.deps.imageUrl(path, 'preview'),
-      });
-      for (const [folder, paths] of movieNfoPlaces(this.deps.items, library, profile, rows, id)) {
-        for (const destination of paths) {
-          const result = await rewriteNfo({
-            journal: this.deps.journal,
-            batchId,
-            destination,
-            content,
-            backupDir: this.deps.backupDir,
-          });
-          totals[result] += 1;
-          if (result === 'rewritten') {
-            folders.add(folder);
-          }
-        }
-      }
-    }
-    for (const path of folders) {
-      this.deps.changed?.({ path, kind: 'movie' });
-    }
     return {
       movies: movieIds.length,
-      ...totals,
-      batchId: totals.rewritten > 0 ? batchId : null,
+      count: () => {
+        let planned = 0;
+        for (const id of movieIds) {
+          for (const paths of movieNfoPlaces(
+            this.deps.items,
+            library,
+            profile,
+            rows,
+            id,
+          ).values()) {
+            planned += paths.length;
+          }
+        }
+        return {
+          movies: movieIds.length,
+          rewritten: planned,
+          unchanged: 0,
+          kept: 0,
+          missing: 0,
+          batchId: null,
+        };
+      },
+      run: async (onProgress = () => undefined) => {
+        // Reading each movie, then writing each one's NFO: both are counted, so the bar moves from the start.
+        const total = movieIds.length * 2;
+        // Everything the NFO needs is read before anything changes: a provider that does not answer
+        // leaves the choice as it was.
+        const loaded = new Map<number, MovieDetails>();
+        for (const id of movieIds) {
+          onProgress(loaded.size, total, String(id));
+          const movie = await this.deps.movie(id);
+          if (!movie) {
+            throw new ApiError(502, 'provider.movie-unknown');
+          }
+          store.record(id, movie.collection);
+          loaded.set(id, movie.details);
+        }
+        store.setOverride(library.id, movieIds, override);
+        items.refreshMovies(library.id, movieIds);
+
+        const batchId = randomUUID();
+        const totals = { rewritten: 0, unchanged: 0, kept: 0, missing: 0 };
+        const folders = new Set<string>();
+        let written = 0;
+        for (const id of movieIds) {
+          const movie = loaded.get(id) as MovieDetails;
+          onProgress(movieIds.length + written, total, movie.title);
+          const details = withCollection(movie, override);
+          const content = renderMovieNfo(details, {
+            imageUrl: (path) => this.deps.imageUrl(path, 'preview'),
+          });
+          for (const [folder, paths] of movieNfoPlaces(
+            this.deps.items,
+            library,
+            profile,
+            rows,
+            id,
+          )) {
+            for (const destination of paths) {
+              const result = await rewriteNfo({
+                journal: this.deps.journal,
+                batchId,
+                destination,
+                content,
+                backupDir: this.deps.backupDir,
+              });
+              totals[result] += 1;
+              if (result === 'rewritten') {
+                folders.add(folder);
+              }
+            }
+          }
+          written += 1;
+        }
+        onProgress(total, total, '');
+        for (const path of folders) {
+          this.deps.changed?.({ path, kind: 'movie' });
+        }
+        return {
+          movies: movieIds.length,
+          ...totals,
+          batchId: totals.rewritten > 0 ? batchId : null,
+        };
+      },
     };
+  }
+
+  /** Checks, then runs at once (or only counts, for a `dryRun`). */
+  apply(
+    library: LibraryConfig,
+    itemIds: readonly string[],
+    choice: CollectionChoice,
+    options: { readonly dryRun?: boolean; readonly onProgress?: WriteProgress } = {},
+  ): Promise<CollectionResult> {
+    const change = this.prepare(library, itemIds, choice);
+    return options.dryRun ? Promise.resolve(change.count()) : change.run(options.onProgress);
   }
 }
 

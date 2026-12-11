@@ -384,6 +384,10 @@ export const fr: Record<keyof typeof en, string> = {
     'Les notes IMDb ne sont pas encore téléchargées : réessayez quand le téléchargement sera terminé.',
   'error.maintenance.busy':
     'Un scan ou un transfert est en cours : la base ne peut pas être compactée maintenant. Réessayez quand il sera terminé.',
+  'error.collection.write-in-progress':
+    'Les collections de cette bibliothèque sont déjà en cours de modification : attendez la fin.',
+  'error.collection.write-busy':
+    'Une annulation, un rangement ou un ajout de notes IMDb est en cours : il réécrirait les mêmes fichiers. Réessayez quand il sera terminé.',
   'error.maintenance.tidy-busy':
     'Un scan, un transfert, une annulation ou un ajout de notes IMDb est en cours : le rangement déplacerait des fichiers sous ses pieds. Réessayez quand il sera terminé.',
   'error.maintenance.database-task-running':
@@ -1222,6 +1226,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.activity.task.empty-replaced': 'Vidage de replaced/',
   'web.activity.task.adopt-collections': 'Choix des images TMDB des collections de {name}',
   'web.activity.task.send-collections': 'Envoi des images de collections de {name}',
+  'web.activity.task.write-collections': 'Modification des collections de {name}',
   'web.activity.task.scan': 'Analyse de {name}',
   'web.activity.task.reevaluate': 'Comparaison des arrivées avec {name}',
   'web.activity.task.reevaluated':

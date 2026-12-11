@@ -3,7 +3,7 @@ import type { ActivitySource, ActivityTask } from './activity.js';
 import type { ExecutionStore } from './executions.js';
 import type { JobStore } from './jobs.js';
 import type { ProgressTracker } from './progress.js';
-import type { SendTasks } from './collection-tasks.js';
+import type { SendTasks, WriteTasks } from './collection-tasks.js';
 import type { DatabaseTasks } from './database-tasks.js';
 import type { ImdbRatings } from './imdb-ratings.js';
 import type { ImdbNfoTasks } from './imdb-nfo.js';
@@ -264,6 +264,26 @@ export function collectionSendSource(sends: SendTasks, config: () => Config): Ac
           current: send.current,
           href: `/libraries/${libraryId}?vue=collections`,
           error: send.error,
+        }),
+      ),
+  };
+}
+
+/** Changing the collection of movies: reading each, writing its NFO again. */
+export function collectionWriteSource(writes: WriteTasks, config: () => Config): ActivitySource {
+  return {
+    list: () =>
+      writes.all().map(([libraryId, write]) =>
+        task({
+          id: `write-collections:${libraryId}`,
+          kind: 'collection-write',
+          code: 'write-collections',
+          params: { name: nameOf(config(), libraryId, libraryId) },
+          status: write.status,
+          ...counted(write.done, write.total),
+          current: write.current,
+          href: `/libraries/${libraryId}?vue=collections`,
+          error: write.error,
         }),
       ),
   };

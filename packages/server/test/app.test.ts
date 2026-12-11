@@ -59,6 +59,7 @@ describe('GET /api/openapi.json', () => {
       '/api/libraries',
       '/api/libraries/{id}',
       '/api/libraries/{id}/collection',
+      '/api/libraries/{id}/collection/write',
       '/api/libraries/{id}/collections',
       '/api/libraries/{id}/collections/adopt-tmdb',
       '/api/libraries/{id}/collections/send',

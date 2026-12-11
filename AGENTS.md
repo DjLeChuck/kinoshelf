@@ -730,6 +730,13 @@ section or bulk action (`hasCollections`, `library.collections` of `GET .../item
 - **The rows carry it** (`library_items.collection_key|name|total`, refreshed by `regroup`, so every write path
   keeps them right): `tmdb:<id>` or `custom:<normalized name>` (the name folded as `sort_key` does). What the library holds of a collection is counted when read
   (`HELD`, a movie once whatever its versions), so a film arriving updates the `2/3` with no TMDB call.
+- **A change is a background task** (`WriteTasks`, `collection-tasks.ts`; `collectionWrites` of `lib/collection-write.ts`): reading each
+  movie from TMDB and writing each NFO is long, so `PUT /api/libraries/{id}/collection` and a rename (`POST …/rename`, a `dryRun`
+  of it only counts and answers 200) check first (`CollectionEditor.prepare`: a refusal is the answer), then answer 202 and
+  `GET /api/libraries/{id}/collection/write` follows the latest one of the library (`done`/`total`, `result`, `error`; in
+  memory, announced by `progress`, one per library: 409 `collection.write-in-progress`). It waits while an undo, a tidy-up or
+  a run of IMDb ratings runs (409 `collection.write-busy`), and those wait for it (`rewriting`, `tidyBlocked` in `app.ts`); the
+  activity panel lists it (`write-collections`). The web waits for the task to end (`untilEnded`), so its dialogs keep their shape.
 - **Changing it rewrites NFO, which is the one exception to "never overwritten"** (`CollectionEditor`,
   `PUT /api/libraries/{id}/collection`, `rewriteNfo`): the NFO is generated whole again, and only if Kinoshelf
   wrote it and nobody touched it since (`madeByUs`), else it is `kept` and the answer says so. The old one goes

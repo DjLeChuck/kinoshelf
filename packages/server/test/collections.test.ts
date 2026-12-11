@@ -85,7 +85,7 @@ async function organized() {
   await ctx.h.app.jobs.idle();
   const nfo = join(ctx.root, 'Dune (2021)', 'movie.nfo');
   const choose = (choice: string, name?: string, items?: string[]) =>
-    ctx.h.request('PUT', '/api/libraries/films/collection', {
+    ctx.h.write('PUT', '/api/libraries/films/collection', {
       items: items ?? [itemId(join(ctx.root, 'Dune (2021)', 'Dune (2021).mkv'))],
       choice,
       ...(name !== undefined && { name }),
@@ -227,6 +227,63 @@ describe('PUT /api/libraries/:id/collection', () => {
   });
 });
 
+describe('a change of collection runs in the background', () => {
+  const body = (nfoOf: string) => ({ items: [nfoOf], choice: 'none' });
+
+  it('answers 202 with a task the page follows, one change per library at a time', async () => {
+    const { h, root, nfo } = await organized();
+    const item = itemId(join(root, 'Dune (2021)', 'Dune (2021).mkv'));
+
+    const started = await h.request('PUT', '/api/libraries/films/collection', body(item));
+    expect(started.statusCode).toBe(202);
+    expect(started.json()).toMatchObject({ purpose: 'set', status: 'running', result: null });
+    // Nothing is written until the task has read the movie: the request itself did not wait for it.
+    const second = await h.request('PUT', '/api/libraries/films/collection', body(item));
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toEqual({ error: { code: 'collection.write-in-progress' } });
+    const listed = (await h.request('GET', '/api/activity')).json<{
+      tasks: { code: string; status: string }[];
+    }>();
+    expect(listed.tasks).toContainEqual(
+      expect.objectContaining({ code: 'write-collections', status: 'running' }),
+    );
+
+    for (;;) {
+      const { write } = (await h.request('GET', '/api/libraries/films/collection/write')).json<{
+        write: { status: string; result: { rewritten: number } | null };
+      }>();
+      if (write.status !== 'running') {
+        expect(write).toMatchObject({ status: 'done', result: { rewritten: 1 } });
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(await readFile(nfo, 'utf8')).not.toContain('<set');
+  });
+
+  it('has no task to report before a change was started', async () => {
+    const { h } = await organized();
+    expect((await h.request('GET', '/api/libraries/films/collection/write')).json()).toEqual({
+      write: null,
+    });
+  });
+
+  it('waits while an undo rewrites files', async () => {
+    const { h, root } = await organized();
+    const item = itemId(join(root, 'Dune (2021)', 'Dune (2021).mkv'));
+    const batch = (await h.request('GET', '/api/history')).json<{ items: { id: string }[] }>()
+      .items[0]?.id;
+    expect(
+      (await h.request('POST', `/api/batches/${String(batch)}/undo`, { dryRun: true })).statusCode,
+    ).toBe(202);
+
+    const refused = await h.request('PUT', '/api/libraries/films/collection', body(item));
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: { code: 'collection.write-busy' } });
+  });
+});
+
 describe('several movies and several versions', () => {
   it('changes the collection of a whole selection, each NFO once', async () => {
     const root = await makeDir();
@@ -262,7 +319,7 @@ describe('several movies and several versions', () => {
     const nfo = join(root, 'Dune (2021)', 'movie.nfo');
     expect(await readFile(nfo, 'utf8')).toContain('<set tmdbcolid="726871">');
 
-    const answer = await h.request('PUT', '/api/libraries/films/collection', {
+    const answer = await h.write('PUT', '/api/libraries/films/collection', {
       items: body.items.map((i) => i.id),
       choice: 'custom',
       name: 'Films de sable',

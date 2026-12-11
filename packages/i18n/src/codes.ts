@@ -78,6 +78,8 @@ export const API_ERROR_CODES = [
   'collection.not-found',
   'collection.not-custom',
   'collection.send-in-progress',
+  'collection.write-in-progress',
+  'collection.write-busy',
   'provider.movie-unknown',
   'library.version-unavailable',
   'library.not-typed',

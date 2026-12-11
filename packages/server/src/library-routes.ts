@@ -25,6 +25,8 @@ import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import type { ImdbNfo } from './imdb-nfo.js';
 import { hasCollections, type CollectionEditor, type CollectionStore } from './collections.js';
+import { presentWrite, writeTaskSchema } from './collection-routes.js';
+import type { WriteTasks } from './collection-tasks.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
 import { isSystemFolder, resolvedPath, sharesFolder } from './system-paths.js';
 import { largestFirst } from './versions.js';
@@ -112,6 +114,10 @@ export interface LibraryContext {
   readonly collections: CollectionStore;
   /** Changes the collection of movies and writes their NFO again. */
   readonly collectionEditor: CollectionEditor;
+  /** The changes of collection in flight: one per library, followed by the page. */
+  readonly collectionWrites: WriteTasks;
+  /** An undo, a tidy-up or a run of IMDb ratings is rewriting files: a change of collection waits. */
+  readonly writeBlocked: () => boolean;
   readonly imdbNfo: ImdbNfo;
   /** Plans and queues the transfers of a scan's files (see `POST /api/plans/{id}/execute`). */
   readonly batch: {
@@ -1233,8 +1239,11 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           'any override), `none`, or `custom` with a `name`. The choice is kept apart from TMDB’s ' +
           'record, so a refresh does not overwrite it. Only the `<set>` of the NFO changes, and ' +
           'nothing moves: the NFO is generated again as a whole, so one that was edited since is ' +
-          'left as it is (`kept`). The batch can be undone from the history. 409 ' +
-          '`library.no-collections` for a library that writes no NFO.',
+          'left as it is (`kept`). The batch can be undone from the history. Answers 202 at once: the ' +
+          'change reads each movie and writes each NFO, so `GET /api/libraries/{id}/collection/write` ' +
+          'follows it. 409 `library.no-collections` for a library that writes no NFO, 409 ' +
+          '`collection.write-in-progress`, 409 `collection.write-busy` (an undo, a tidy-up or a run of ' +
+          'IMDb ratings is rewriting files).',
         params: idParams,
         body: {
           type: 'object',
@@ -1253,22 +1262,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           additionalProperties: false,
         },
         response: {
-          200: {
-            type: 'object',
-            required: ['movies', 'rewritten', 'unchanged', 'kept', 'missing', 'batchId'],
-            properties: {
-              movies: { type: 'integer' },
-              rewritten: { type: 'integer', description: 'NFO written again.' },
-              unchanged: { type: 'integer', description: 'NFO that already said it.' },
-              kept: { type: 'integer', description: 'NFO edited since: left as they are.' },
-              missing: { type: 'integer', description: 'NFO not on the disk yet.' },
-              batchId: {
-                type: 'string',
-                nullable: true,
-                description: 'To undo, when any was written.',
-              },
-            },
-          },
+          202: writeTaskSchema,
           401: errorSchema,
           404: errorSchema,
           409: errorSchema,
@@ -1277,20 +1271,34 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         },
       },
     },
-    async (request) => {
+    (request, reply) => {
       const library = find(store.config, request.params.id);
       const { items: ids, choice, name } = request.body;
-      const result = await ctx.collectionEditor.apply(
+      // Checked now, so a refusal is the answer; only the work that lasts runs in the background.
+      const change = ctx.collectionEditor.prepare(
         library,
         ids,
         choice === 'custom' ? { mode: 'custom', name: name ?? '' } : { mode: choice },
       );
-      const scope = { libraryIds: [library.id] };
-      if (result.batchId !== null) {
-        events.emitIn(scope, 'history');
+      if (ctx.collectionWrites.isRunning(library.id)) {
+        throw new ApiError(409, 'collection.write-in-progress');
       }
-      events.emitIn(scope, 'jobs');
-      return result;
+      if (ctx.writeBlocked()) {
+        throw new ApiError(409, 'collection.write-busy');
+      }
+      const scope = { libraryIds: [library.id] };
+      const task = ctx.collectionWrites.start(
+        library.id,
+        'set',
+        (onProgress) => change.run(onProgress),
+        (ended) => {
+          if (ended.result?.batchId) {
+            events.emitIn(scope, 'history');
+          }
+          events.emitIn(scope, 'jobs');
+        },
+      );
+      return reply.code(202).send(presentWrite(task));
     },
   );
 

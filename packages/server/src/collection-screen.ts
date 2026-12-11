@@ -16,7 +16,12 @@ import {
   type StoredImage,
   type SyncState,
 } from './collection-images.js';
-import { hasCollections, type CollectionEditor, type CollectionStore } from './collections.js';
+import {
+  hasCollections,
+  type CollectionEditor,
+  type CollectionStore,
+  type WriteProgress,
+} from './collections.js';
 import { fetchCustomImage } from './custom-image.js';
 import {
   customCollectionKey,
@@ -396,24 +401,28 @@ export class CollectionScreen {
 
   /**
    * Renames an owner's own collection on all its movies, rewriting their NFO, and keeps the image
-   * chosen. `dryRun` only counts the NFO a real run would write.
+   * chosen. Checked now; `count` only counts the NFO a real run would write, and `run` writes them.
    */
-  async rename(library: LibraryConfig, key: string, name: string, dryRun: boolean) {
+  prepareRename(library: LibraryConfig, key: string, name: string) {
     const collection = this.find(library, key);
     if (!collection.custom) {
       throw new ApiError(409, 'collection.not-custom');
     }
     const works = this.deps.items.collectionWorks(library.id).filter((work) => work.key === key);
-    const result = await this.deps.editor.apply(
+    const change = this.deps.editor.prepare(
       library,
       works.map((work) => itemId(work.leadPath)),
       { mode: 'custom', name },
-      { dryRun },
     );
-    if (!dryRun) {
-      this.deps.images.rename(library.id, key, customCollectionKey(name));
-    }
-    return { ...result, key: customCollectionKey(name) };
+    const renamed = customCollectionKey(name);
+    return {
+      count: () => ({ ...change.count(), key: renamed }),
+      run: async (onProgress?: WriteProgress) => {
+        const result = await change.run(onProgress);
+        this.deps.images.rename(library.id, key, renamed);
+        return { ...result, key: renamed };
+      },
+    };
   }
 
   /** What a server needs to find a collection. */

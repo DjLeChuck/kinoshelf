@@ -100,6 +100,12 @@ export interface Harness {
    * was synchronous: the report. A request refused up front keeps its status.
    */
   readonly undo: (batchId: string | null | undefined, body?: object) => Promise<MatchAnswer>;
+  /**
+   * A change of collection (`PUT …/collection`, a rename) and the wait for its task, answering as
+   * the routes did when they were synchronous: the result. A request refused up front, or a dry
+   * run, keeps its status.
+   */
+  readonly write: (method: 'PUT' | 'POST', url: string, payload?: object) => Promise<MatchAnswer>;
 }
 
 /** What `Harness.match` answers: the status and the body, read as a response's. */
@@ -162,6 +168,27 @@ export async function harness(
     apiKey,
     destination,
     request,
+    write: async (method, url, payload) => {
+      const started = await request(method, url, payload);
+      if (started.statusCode !== 202) {
+        return started;
+      }
+      const library = /^\/api\/libraries\/([^/]+)\//.exec(url)?.[1] ?? '';
+      for (;;) {
+        const { write } = (
+          await request('GET', `/api/libraries/${library}/collection/write`)
+        ).json<{
+          write: { status: string; result: object | null; error: object | null } | null;
+        }>();
+        if (write?.status === 'done') {
+          return { statusCode: 200, json: (() => write.result) as MatchAnswer['json'] };
+        }
+        if (write?.status === 'failed') {
+          return { statusCode: 500, json: (() => ({ error: write.error })) as MatchAnswer['json'] };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    },
     undo: async (batchId, body) => {
       const started = await request('POST', `/api/batches/${String(batchId)}/undo`, body);
       if (started.statusCode !== 202) {

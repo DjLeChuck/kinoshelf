@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import { COLLECTION_IMAGE_TYPES } from './collection-images.js';
 import type { CollectionScreen } from './collection-screen.js';
-import type { SendTask, SendTasks } from './collection-tasks.js';
+import type { SendTask, SendTasks, WriteTask, WriteTasks } from './collection-tasks.js';
 import type { EventBus } from './events.js';
 import { errorInfo, errorSchema } from './schemas.js';
 
@@ -11,6 +11,9 @@ export interface CollectionRoutesContext {
   readonly config: () => Config;
   readonly screen: CollectionScreen;
   readonly sends: SendTasks;
+  readonly writes: WriteTasks;
+  /** An undo, a tidy-up or a run of IMDb ratings is rewriting files: a change of collection waits. */
+  readonly writeBlocked: () => boolean;
   readonly events: EventBus;
 }
 
@@ -215,12 +218,43 @@ const typeParams = {
 
 const presentTask = (task: SendTask) => ({ ...task });
 
+export const writeResultSchema = {
+  type: 'object',
+  required: ['movies', 'rewritten', 'unchanged', 'kept', 'missing', 'batchId'],
+  properties: {
+    key: { type: 'string', description: 'A rename: the collection’s key under its new name.' },
+    movies: { type: 'integer' },
+    rewritten: { type: 'integer', description: 'NFO written again.' },
+    unchanged: { type: 'integer', description: 'NFO that already said it.' },
+    kept: { type: 'integer', description: 'NFO edited since: left as they are.' },
+    missing: { type: 'integer', description: 'NFO not on the disk yet.' },
+    batchId: { type: 'string', nullable: true, description: 'To undo, when any was written.' },
+  },
+} as const;
+
+/** The change of collection a library last started, as `GET …/collection/write` and the 202s say it. */
+export const writeTaskSchema = {
+  type: 'object',
+  required: ['purpose', 'status', 'done', 'total', 'current', 'result', 'error'],
+  properties: {
+    purpose: { type: 'string', enum: ['set', 'rename'] },
+    status: { type: 'string', enum: ['running', 'done', 'failed'] },
+    done: { type: 'integer' },
+    total: { type: 'integer' },
+    current: { type: 'string', nullable: true },
+    result: { ...writeResultSchema, nullable: true },
+    error: { ...errorInfo, nullable: true },
+  },
+} as const;
+
+export const presentWrite = (task: WriteTask) => ({ ...task });
+
 /**
  * The Collections screen of a movie library: the collections as they stand, the image chosen for
  * each, what the media servers hold, and the send to them (a background task, like an undo).
  */
 export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRoutesContext): void {
-  const { screen, sends, events } = ctx;
+  const { screen, sends, writes, events } = ctx;
 
   const library = (id: string): LibraryConfig => {
     const found = ctx.config().libraries?.find((candidate) => candidate.id === id);
@@ -462,7 +496,11 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
         description:
           'Changes the name of the override of every movie of a `custom:` collection and writes their ' +
           'NFO again (one per version in a multi-version movie), keeping the image chosen. `dryRun` ' +
-          'only counts the NFO. 409 `collection.not-custom` for a collection of TMDB’s.',
+          'only counts the NFO and answers 200; a real run answers 202 at once with the task, which ' +
+          '`GET …/collection/write` follows (it reads each movie and writes its NFO again, which takes ' +
+          'as long as the collection is long). 409 `collection.not-custom` for a collection of TMDB’s, ' +
+          '409 `collection.write-in-progress` and 409 `collection.write-busy` (an undo, a tidy-up or a run ' +
+          'of IMDb ratings is rewriting files).',
         params,
         body: {
           type: 'object',
@@ -474,22 +512,8 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
           },
         },
         response: {
-          200: {
-            type: 'object',
-            required: ['key', 'movies', 'rewritten', 'unchanged', 'kept', 'missing', 'batchId'],
-            properties: {
-              key: { type: 'string', description: 'The collection’s key under its new name.' },
-              movies: { type: 'integer' },
-              rewritten: {
-                type: 'integer',
-                description: 'NFO written (or to write, for a dry run).',
-              },
-              unchanged: { type: 'integer' },
-              kept: { type: 'integer', description: 'NFO edited since: left as they are.' },
-              missing: { type: 'integer' },
-              batchId: { type: 'string', nullable: true },
-            },
-          },
+          200: writeResultSchema,
+          202: writeTaskSchema,
           401: errorSchema,
           404: errorSchema,
           409: errorSchema,
@@ -498,19 +522,58 @@ export function registerCollectionRoutes(api: FastifyInstance, ctx: CollectionRo
         },
       },
     },
-    async (request) => {
-      const result = await screen.rename(
-        library(request.params.id),
-        request.params.key,
-        request.body.name,
-        request.body.dryRun ?? false,
-      );
-      const scope = { libraryIds: [request.params.id] };
-      if (result.batchId !== null) {
-        events.emitIn(scope, 'history');
+    (request, reply) => {
+      const lib = library(request.params.id);
+      const change = screen.prepareRename(lib, request.params.key, request.body.name);
+      if (request.body.dryRun ?? false) {
+        return change.count();
       }
-      events.emitIn(scope, 'jobs');
-      return result;
+      if (writes.isRunning(lib.id)) {
+        throw new ApiError(409, 'collection.write-in-progress');
+      }
+      if (ctx.writeBlocked()) {
+        throw new ApiError(409, 'collection.write-busy');
+      }
+      const scope = { libraryIds: [lib.id] };
+      const task = writes.start(
+        lib.id,
+        'rename',
+        (onProgress) => change.run(onProgress),
+        (ended) => {
+          if (ended.result?.batchId) {
+            events.emitIn(scope, 'history');
+          }
+          events.emitIn(scope, 'jobs');
+        },
+      );
+      return reply.code(202).send(presentWrite(task));
+    },
+  );
+
+  api.get<{ Params: { id: string } }>(
+    '/api/libraries/:id/collection/write',
+    {
+      schema: {
+        summary: 'The latest change of collection of a library',
+        description:
+          'How far the change started by `PUT /api/libraries/{id}/collection` or by a rename got, and ' +
+          'what it came to. Kept in memory: a restart forgets it. `write` is `null` when none ran.',
+        params: { type: 'object', properties: { id: { type: 'string' } } },
+        response: {
+          200: {
+            type: 'object',
+            required: ['write'],
+            properties: { write: { ...writeTaskSchema, nullable: true } },
+          },
+          401: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    (request) => {
+      const lib = library(request.params.id);
+      const task = writes.of(lib.id);
+      return { write: task ? presentWrite(task) : null };
     },
   );
 }
