@@ -56,7 +56,12 @@
   let choosing = $state<CollectionImageType | undefined>(undefined);
   // Below this width the panel sits under the list (the layout's own media query, below).
   const narrow = new MediaQuery('max-width: 960px');
-  let renaming = $state(false);
+  /**
+   * The collection being renamed, kept as it was when the dialog opened: the rename runs in the
+   * background and the list reloads meanwhile, under the new key, so `selected` is gone before it
+   * ends. The dialog must outlive that to tell the page where the collection went.
+   */
+  let renaming = $state<CollectionCard>();
   let chooseButton = $state<HTMLElement | undefined>(undefined);
 
   const cards = $derived(list.value?.collections ?? []);
@@ -547,7 +552,7 @@
                     aria-haspopup="dialog"
                     onclick={(event) => {
                       chooseButton = event.currentTarget;
-                      renaming = true;
+                      renaming = selected;
                     }}
                   >
                     {t('web.collections.rename')}
@@ -583,12 +588,12 @@
   />
 {/if}
 
-{#if renaming && selected}
+{#if renaming}
   <CollectionRenameDialog
     libraryId={library.id}
-    collection={selected}
+    collection={renaming}
     onclose={() => {
-      renaming = false;
+      renaming = undefined;
       chooseButton?.focus();
     }}
     ondone={(next: string, message: string) => {
