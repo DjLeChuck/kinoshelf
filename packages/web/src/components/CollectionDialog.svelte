@@ -153,8 +153,10 @@
       class="close"
       aria-label={t('web.collection.dialog.close')}
       disabled={working}
-      onclick={() => dialog?.close()}>×</button
+      onclick={() => dialog?.close()}
     >
+      ×
+    </button>
   </header>
 
   <div class="body">
@@ -203,8 +205,10 @@
                 class="btn name"
                 onclick={() => {
                   edited = { mode: 'custom', name };
-                }}>{name}</button
+                }}
               >
+                {name}
+              </button>
             {/each}
           </div>
         {/if}
@@ -220,14 +224,14 @@
           {#each detail.parts as part (part.id)}
             <li>
               <span class:ok={part.present} aria-hidden="true">{part.present ? '✓' : '○'}</span>
-              <span class:muted={!part.present}
-                >{part.title}{part.year ? ` (${part.year})` : ''}</span
-              >
-              <span class="sr-only"
-                >: {part.present
+              <span class:muted={!part.present}>
+                {part.title}{part.year ? ` (${part.year})` : ''}
+              </span>
+              <span class="sr-only">
+                : {part.present
                   ? t('web.collection.part.present')
-                  : t('web.collection.part.missing')}</span
-              >
+                  : t('web.collection.part.missing')}
+              </span>
               {#if !part.present}
                 <span class="chip chip-warn">{t('web.collection.part.missing')}</span>
                 <a
@@ -235,8 +239,9 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('web.collection.part.tmdb.label', { title: part.title })}
-                  >{t('web.collection.part.tmdb')}</a
                 >
+                  {t('web.collection.part.tmdb')}
+                </a>
               {/if}
             </li>
           {/each}

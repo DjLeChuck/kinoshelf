@@ -52,9 +52,9 @@
     {#if percent === null}
       <progress aria-label={t('web.maintenance.action.progress')}></progress>
     {:else}
-      <progress max="100" value={percent} aria-label={t('web.maintenance.action.progress')}
-        >{percent}%</progress
-      >
+      <progress max="100" value={percent} aria-label={t('web.maintenance.action.progress')}>
+        {percent}%
+      </progress>
     {/if}
   {/if}
   {#if failure}<p class="alert alert-danger" role="alert">{failure}</p>{/if}

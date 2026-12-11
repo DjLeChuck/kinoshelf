@@ -48,8 +48,10 @@
             href={`https://www.themoviedb.org/${candidate.kind === 'movie' ? 'movie' : 'tv'}/${candidate.id.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t('web.queue.tmdb-link')}>TMDB ↗</a
+            aria-label={t('web.queue.tmdb-link')}
           >
+            TMDB ↗
+          </a>
         </Tip>
         {#if candidate.score !== undefined}
           <span class="chip chip-neutral">{t('web.queue.score', { score: candidate.score })}</span>

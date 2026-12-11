@@ -110,8 +110,10 @@
         class="link"
         onclick={() => {
           choose('all');
-        }}>{t('web.changes.show-all')}</button
+        }}
       >
+        {t('web.changes.show-all')}
+      </button>
     </p>
   {/if}
 </div>

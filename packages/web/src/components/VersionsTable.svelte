@@ -107,9 +107,9 @@
                   <span class="chip chip-danger">{t('web.library.version.status.unreadable')}</span>
                   <span class="reason">{version.file.unreadable}</span>
                 {/if}
-                <span class="chip chip-{versionStatus(version) === 'complete' ? 'ok' : 'warn'}"
-                  >{row.read(version)}</span
-                >
+                <span class="chip chip-{versionStatus(version) === 'complete' ? 'ok' : 'warn'}">
+                  {row.read(version)}
+                </span>
               {:else if row.key === 'subtitles' || row.key === 'subtitleFiles'}
                 {@const tags =
                   row.key === 'subtitles'

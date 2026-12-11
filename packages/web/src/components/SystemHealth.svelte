@@ -125,8 +125,10 @@
               class:chip-ok={state === 'ok'}
               class:chip-warn={state === 'warn'}
               class:chip-danger={state === 'danger'}
-              class:off={state === 'off'}>{t(`web.health.state.${state}`)}</span
+              class:off={state === 'off'}
             >
+              {t(`web.health.state.${state}`)}
+            </span>
           </header>
 
           <ul class="lines">
@@ -319,9 +321,9 @@
               {/each}
             </ul>
             {#if SETTINGS_SECTION[id]}
-              <Link href="/settings#{SETTINGS_SECTION[id]}" class="fix"
-                >{t('web.health.fix')} →</Link
-              >
+              <Link href="/settings#{SETTINGS_SECTION[id]}" class="fix">
+                {t('web.health.fix')} →
+              </Link>
             {/if}
           {/if}
         </section>

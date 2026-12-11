@@ -15,9 +15,9 @@
 
 {#if shell.onboarding === undefined && shell.onboardingFailure !== undefined}
   <p class="alert alert-danger" role="alert">{messageOf(t, shell.onboardingFailure)}</p>
-  <button type="button" class="btn" onclick={() => void shell.loadOnboarding()}
-    >{t('web.retry')}</button
-  >
+  <button type="button" class="btn" onclick={() => void shell.loadOnboarding()}>
+    {t('web.retry')}
+  </button>
 {:else if shell.onboarding === undefined || shell.onboarding.completed}
   <p class="muted" role="status">{t('web.loading')}</p>
 {:else}

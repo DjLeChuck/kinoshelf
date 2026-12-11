@@ -32,8 +32,10 @@
           class="btn"
           onclick={() => {
             rows = rows.filter((_, i) => i !== index);
-          }}>{t('web.settings.remove')}</button
+          }}
         >
+          {t('web.settings.remove')}
+        </button>
       </div>
     </div>
   {/each}
@@ -42,8 +44,10 @@
     class="btn"
     onclick={() => {
       rows = [...rows, { from: '', to: '' }];
-    }}>{t('web.settings.server.add-path')}</button
+    }}
   >
+    {t('web.settings.server.add-path')}
+  </button>
 </fieldset>
 
 <style>

@@ -239,8 +239,9 @@
           <p class="muted">{t('web.history.origin.cli')}</p>
         {/if}
       </div>
-      <span class="chip {STATUS_CHIP[batch.status]}">{t(`web.history.status.${batch.status}`)}</span
-      >
+      <span class="chip {STATUS_CHIP[batch.status]}">
+        {t(`web.history.status.${batch.status}`)}
+      </span>
     </header>
 
     {#if batch.error}
@@ -305,9 +306,9 @@
           {#if percent === undefined}
             <progress aria-label={t('web.history.undo.progress.label')}></progress>
           {:else}
-            <progress max="100" value={percent} aria-label={t('web.history.undo.progress.label')}
-              >{percent}%</progress
-            >
+            <progress max="100" value={percent} aria-label={t('web.history.undo.progress.label')}>
+              {percent}%
+            </progress>
           {/if}
           <p class="muted">
             {#if running.total > 0 && running.done >= running.total}

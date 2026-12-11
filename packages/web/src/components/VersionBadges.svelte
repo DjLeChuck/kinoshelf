@@ -10,9 +10,9 @@
 <span class="badges">
   {#each versions as version (version.id)}
     {@const label = versionLabel(version.resolution, version.file)}
-    <span class="chip chip-neutral"
-      >{label.length > 0 ? label.join(' ') : t('web.library.version.unknown')}</span
-    >
+    <span class="chip chip-neutral">
+      {label.length > 0 ? label.join(' ') : t('web.library.version.unknown')}
+    </span>
   {/each}
 </span>
 

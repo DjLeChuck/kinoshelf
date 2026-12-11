@@ -138,8 +138,9 @@
       {#if library}
         <div class="fixed-type">
           <span class="label">{t('web.libraries.type')}</span>
-          <span class="chip chip-neutral">{t(`web.libraries.type.${library.type ?? 'movie'}`)}</span
-          >
+          <span class="chip chip-neutral">
+            {t(`web.libraries.type.${library.type ?? 'movie'}`)}
+          </span>
           <span class="muted hint">{t('web.libraries.type.fixed')}</span>
         </div>
       {:else}
@@ -221,13 +222,13 @@
         {/each}
       </div>
       <div class="segment-detail" aria-live="polite">
-        <span class="muted hint"
-          >{t(
+        <span class="muted hint">
+          {t(
             form.mode === ''
               ? 'web.settings.processing.mode.default.help'
               : `web.settings.processing.mode.${form.mode}.help`,
-          )}</span
-        >
+          )}
+        </span>
       </div>
       {#if form.mode === 'hardlink'}
         <p class="alert alert-warn" role="note">{t('web.libraries.mode.hardlink.warning')}</p>
@@ -262,9 +263,9 @@
           disabled={form.defaultThreshold}
           bind:value={form.threshold}
         />
-        <output class="mono" for="lib-threshold"
-          >{form.defaultThreshold ? '—' : form.threshold}</output
-        >
+        <output class="mono" for="lib-threshold">
+          {form.defaultThreshold ? '—' : form.threshold}
+        </output>
       </div>
       <span class="muted hint">{t('web.libraries.threshold.hint')}</span>
     </div>
@@ -295,8 +296,10 @@
             disabled={busy}
             onclick={() => {
               confirming = false;
-            }}>{t('web.libraries.delete.cancel')}</button
+            }}
           >
+            {t('web.libraries.delete.cancel')}
+          </button>
         </div>
       </div>
     {/if}
@@ -308,8 +311,10 @@
             class="btn danger"
             onclick={() => {
               confirming = true;
-            }}>{t('web.libraries.delete')}</button
+            }}
           >
+            {t('web.libraries.delete')}
+          </button>
         {/if}
       </div>
       <div class="right">

@@ -36,13 +36,14 @@
             aria-hidden="true"
             class:ok={!mark.unavailable && mark.value === true}
             class:ko={!mark.unavailable && mark.value === false}
-            >{mark.unavailable || mark.value === null ? '—' : mark.value ? '✓' : '✗'}</span
           >
-          {mark.label}<span class="sr-only"
-            >{mark.value === false && !mark.unavailable
+            {mark.unavailable || mark.value === null ? '—' : mark.value ? '✓' : '✗'}
+          </span>
+          {mark.label}<span class="sr-only">
+            {mark.value === false && !mark.unavailable
               ? ` (${stateOf(mark)})`
-              : `: ${stateOf(mark)}`}</span
-          >
+              : `: ${stateOf(mark)}`}
+          </span>
         </span>
       {/snippet}
     </Tip>

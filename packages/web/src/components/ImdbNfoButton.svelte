@@ -39,8 +39,10 @@
       class="btn"
       disabled={busy}
       aria-describedby={describedby}
-      onclick={() => void run()}>{t('web.imdb-nfo.button')}</button
+      onclick={() => void run()}
     >
+      {t('web.imdb-nfo.button')}
+    </button>
   {/snippet}
 </Tip>
 {#if failure !== undefined}
@@ -48,8 +50,8 @@
 {:else if outcome}
   <span class="muted" role="status">
     {imdbNfoMessage(outcome, t)}
-    {#if outcome.batchId}<Link href={`/history/${outcome.batchId}`}
-        >{t('web.imdb-nfo.history')}</Link
-      >{/if}
+    {#if outcome.batchId}<Link href={`/history/${outcome.batchId}`}>
+        {t('web.imdb-nfo.history')}
+      </Link>{/if}
   </span>
 {/if}

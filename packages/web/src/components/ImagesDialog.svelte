@@ -393,8 +393,10 @@
         type="button"
         class="close"
         aria-label={t('web.images.close')}
-        onclick={() => dialog?.close()}>×</button
+        onclick={() => dialog?.close()}
       >
+        ×
+      </button>
     </header>
 
     {#if kinds.length > 1}
@@ -510,8 +512,10 @@
                         disabled={source === 'tmdb' && tmdbOff}
                         onclick={() => {
                           origin = source;
-                        }}>{t(`web.collections.image.tab.${source}`)}</button
+                        }}
                       >
+                        {t(`web.collections.image.tab.${source}`)}
+                      </button>
                     {/each}
                   </div>
                 {/if}
@@ -523,8 +527,10 @@
                       aria-pressed={filter === 'all'}
                       onclick={() => {
                         filter = 'all';
-                      }}>{t('web.images.language.all')}</button
+                      }}
                     >
+                      {t('web.images.language.all')}
+                    </button>
                     {#each languages as code (code)}
                       <button
                         type="button"
@@ -532,8 +538,10 @@
                         aria-pressed={filter !== 'all' && filter.code === code}
                         onclick={() => {
                           filter = { code };
-                        }}>{languageLabel(code)}</button
+                        }}
                       >
+                        {languageLabel(code)}
+                      </button>
                     {/each}
                   </div>
                   <span class="muted sort">{t('web.images.sort')}</span>
@@ -657,8 +665,9 @@
                   class="btn"
                   disabled={loadingAddress}
                   onclick={() => void loadAddress()}
-                  >{loadingAddress ? t('web.loading') : t('web.images.url.use')}</button
                 >
+                  {loadingAddress ? t('web.loading') : t('web.images.url.use')}
+                </button>
               </div>
               {#if addressError}
                 <p class="alert alert-danger" role="alert">{t('web.images.url.invalid')}</p>
@@ -695,9 +704,9 @@
         <span class="muted">{summary}</span>
       {/if}
       <div class="actions">
-        <button type="button" class="btn" disabled={applying} onclick={() => dialog?.close()}
-          >{t('web.images.cancel')}</button
-        >
+        <button type="button" class="btn" disabled={applying} onclick={() => dialog?.close()}>
+          {t('web.images.cancel')}
+        </button>
         <button
           type="button"
           class="btn btn-primary"

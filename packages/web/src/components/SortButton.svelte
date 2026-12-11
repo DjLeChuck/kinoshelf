@@ -38,8 +38,9 @@
     stroke-linejoin="round"
     aria-hidden="true"
     style:transform={sorted && current.dir === 'asc' ? 'rotate(180deg)' : undefined}
-    ><path d="M6 9l6 6 6-6" /></svg
   >
+    <path d="M6 9l6 6 6-6" />
+  </svg>
 </button>
 
 <style>

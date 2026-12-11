@@ -58,8 +58,10 @@
           stroke-width="2.6"
           stroke-linecap="round"
           stroke-linejoin="round"
-          aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+          aria-hidden="true"
         >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
         {t('web.library.nothing')}
       </span>
     {/if}
@@ -87,8 +89,10 @@
             stroke="currentColor"
             stroke-width="2.4"
             stroke-linecap="round"
-            aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
+            aria-hidden="true"
           >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       {/each}
       <button type="button" class="btn clear" onclick={onreset}>

@@ -41,8 +41,10 @@
       type="button"
       class="close"
       aria-label={t('web.maintenance.action.confirm.close')}
-      onclick={() => dialog?.close()}>×</button
+      onclick={() => dialog?.close()}
     >
+      ×
+    </button>
   </header>
 
   <div class="body">

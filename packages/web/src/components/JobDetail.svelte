@@ -165,12 +165,12 @@
           {#each job.leftOut as video (video.file)}
             <li>
               <span class="mono">{video.file}</span>
-              <span class="muted"
-                >{t('web.history.job.left-out.size', {
+              <span class="muted">
+                {t('web.history.job.left-out.size', {
                   size: formatBytes(video.size, locale.value),
                   largest: formatBytes(video.largest, locale.value),
-                })}</span
-              >
+                })}
+              </span>
             </li>
           {/each}
         </ul>
@@ -217,8 +217,10 @@
               class="btn btn-primary"
               disabled={resending}
               aria-describedby={describedby}
-              onclick={() => void resend()}>{t('web.history.job.resend')}</button
+              onclick={() => void resend()}
             >
+              {t('web.history.job.resend')}
+            </button>
           {/snippet}
         </Tip>
       </footer>

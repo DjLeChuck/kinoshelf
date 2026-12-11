@@ -411,8 +411,9 @@
         <span class="mono path">{library.source}</span>
         {#if page?.scannedAt}
           <span aria-hidden="true">·</span>
-          <span>{t('web.library.scanned', { date: formatDate(page.scannedAt, locale.value) })}</span
-          >
+          <span>
+            {t('web.library.scanned', { date: formatDate(page.scannedAt, locale.value) })}
+          </span>
         {:else if page}
           <span aria-hidden="true">·</span>
           <span>{t('web.library.never')}</span>
@@ -434,18 +435,18 @@
       {/if}
     </button>
     {#if page?.scan}
-      <button type="button" class="btn" disabled={cancelling} onclick={() => void cancelScan()}
-        >{t('web.library.scan.cancel')}</button
-      >
+      <button type="button" class="btn" disabled={cancelling} onclick={() => void cancelScan()}>
+        {t('web.library.scan.cancel')}
+      </button>
     {/if}
   </div>
 
   {#if lastScanFailed(library)}
     <p class="alert alert-danger" role="alert">
       {t('web.library.failed', { name: library.name })}
-      <Link href={library.lastScan ? `/history/${library.lastScan.jobId}` : '/history'}
-        >{t('web.library.failed.link')}</Link
-      >
+      <Link href={library.lastScan ? `/history/${library.lastScan.jobId}` : '/history'}>
+        {t('web.library.failed.link')}
+      </Link>
     </p>
   {/if}
 
@@ -544,8 +545,9 @@
       <p class="card muted empty">
         {filtered ? t('web.library.empty.filtered') : t('web.library.empty')}
         {#if filtered}
-          <button type="button" class="btn" onclick={reset}>{t('web.library.filters.clear')}</button
-          >
+          <button type="button" class="btn" onclick={reset}>
+            {t('web.library.filters.clear')}
+          </button>
         {/if}
       </p>
     {:else}
@@ -671,40 +673,46 @@
                       {episodeLabel(item.season, item.episode, item.episodeEnd)}
                     </button>
                     {#if runs.running(item.id) || item.versions.some( (version) => runs.running(version.id) )}<span
-                        class="chip chip-neutral">{t('web.library.run.running')}</span
-                      >{:else if validations.running(item.entryId)}<span class="chip chip-neutral"
-                        >{t('web.queue.validating')}</span
-                      >{:else if validations.failure(item.entryId)}<span
+                        class="chip chip-neutral"
+                      >
+                        {t('web.library.run.running')}
+                      </span>{:else if validations.running(item.entryId)}<span
+                        class="chip chip-neutral"
+                      >
+                        {t('web.queue.validating')}
+                      </span>{:else if validations.failure(item.entryId)}<span
                         class="chip chip-danger"
-                        role="alert">{messageOf(t, validations.failure(item.entryId)?.error)}</span
-                      >{:else if item.state !== 'ok'}<span class="chip {STATE_CHIP[item.state]}"
-                        >{t(`web.library.state.${item.state}`)}</span
-                      >{/if}
+                        role="alert"
+                      >
+                        {messageOf(t, validations.failure(item.entryId)?.error)}
+                      </span>{:else if item.state !== 'ok'}<span
+                        class="chip {STATE_CHIP[item.state]}"
+                      >
+                        {t(`web.library.state.${item.state}`)}
+                      </span>{/if}
                   </td>
                   <td>{item.year ?? ''}</td>
                   <td><VersionBadges versions={item.versions} /></td>
-                  {#if page.library.writes.nfo}<td class="mark"><Presence value={item.nfo} /></td
-                    >{/if}
+                  {#if page.library.writes.nfo}<td class="mark">
+                      <Presence value={item.nfo} />
+                    </td>{/if}
                   {#if page.library.writes.artwork}
-                    <td class="mark"
-                      ><Presence
+                    <td class="mark">
+                      <Presence
                         value={item.poster}
                         unavailable={item.unavailable.includes('poster')}
-                      /></td
-                    >
-                    <td class="mark"
-                      ><Presence
+                      />
+                    </td>
+                    <td class="mark">
+                      <Presence
                         value={item.fanart}
                         unavailable={item.unavailable.includes('fanart')}
-                      /></td
-                    >
+                      />
+                    </td>
                   {/if}
-                  {#if page.library.writes.logo}<td class="mark"
-                      ><Presence
-                        value={item.logo}
-                        unavailable={item.unavailable.includes('logo')}
-                      /></td
-                    >{/if}
+                  {#if page.library.writes.logo}<td class="mark">
+                      <Presence value={item.logo} unavailable={item.unavailable.includes('logo')} />
+                    </td>{/if}
                 </tr>
               {/each}
             </tbody>
@@ -718,8 +726,10 @@
                 onclick={() => {
                   limit += PAGE_SIZE;
                   void load();
-                }}>{t('web.library.more', { shown: page.items.length, total: page.total })}</button
+                }}
               >
+                {t('web.library.more', { shown: page.items.length, total: page.total })}
+              </button>
             {/key}
           {/if}
         </div>

@@ -287,11 +287,11 @@
 {#snippet held(lead: Arrival)}
   {#if lead.duplicate && (lead.state === 'present' || (lead.state === 'review' && lead.duplicate.kind === 'other-version'))}
     <span class="meta">
-      <span class="muted"
-        >{t(lead.state === 'present' ? 'web.arrivals.in-library' : 'web.arrivals.other-version', {
+      <span class="muted">
+        {t(lead.state === 'present' ? 'web.arrivals.in-library' : 'web.arrivals.other-version', {
           library: lead.duplicate.libraryName,
-        })}</span
-      >
+        })}
+      </span>
       <span class="mono">{truncateMiddle(lead.duplicate.file)}</span>
     </span>
   {/if}
@@ -308,8 +308,10 @@
             class="btn"
             disabled={!watch?.scannable || checking}
             aria-describedby={describedby}
-            onclick={() => void checkNow()}>{t('web.arrivals.check')}</button
+            onclick={() => void checkNow()}
           >
+            {t('web.arrivals.check')}
+          </button>
         {/snippet}
       </Tip>
       <Tip help text={t('web.arrivals.recheck.hint')}>
@@ -319,8 +321,10 @@
             class="btn"
             disabled={!watch?.scannable || checking}
             aria-describedby={describedby}
-            onclick={() => void checkNow(true)}>{t('web.arrivals.recheck')}</button
+            onclick={() => void checkNow(true)}
           >
+            {t('web.arrivals.recheck')}
+          </button>
         {/snippet}
       </Tip>
       <Tip help text={t('web.arrivals.detect.hint')}>
@@ -330,8 +334,10 @@
             class="btn"
             disabled={detecting}
             aria-describedby={describedby}
-            onclick={() => void detect()}>{t('web.arrivals.detect')}</button
+            onclick={() => void detect()}
           >
+            {t('web.arrivals.detect')}
+          </button>
         {/snippet}
       </Tip>
     </div>
@@ -365,9 +371,10 @@
         onclick={() => {
           router.setQuery({ state: option === 'all' ? undefined : option });
         }}
-        >{t(`web.arrivals.filter.${option}`)}{#if option !== 'all' && page}
-          <span class="count">{page.counts[option]}</span>{/if}</button
       >
+        {t(`web.arrivals.filter.${option}`)}{#if option !== 'all' && page}
+          <span class="count">{page.counts[option]}</span>{/if}
+      </button>
     {/each}
   </div>
 
@@ -378,12 +385,13 @@
         class="btn btn-primary"
         disabled={starting}
         onclick={() => void transferAll()}
-        >{starting
+      >
+        {starting
           ? t('web.arrivals.transfer-all.running')
           : whole
             ? t('web.arrivals.transfer-all', { count: ready.length })
-            : t('web.arrivals.transfer-all.any')}</button
-      >
+            : t('web.arrivals.transfer-all.any')}
+      </button>
     </div>
   {/if}
 
@@ -395,8 +403,10 @@
         disabled={acting}
         onclick={() => {
           confirmingPresent = true;
-        }}>{t('web.arrivals.ignore-present', { count: presentCount })}</button
+        }}
       >
+        {t('web.arrivals.ignore-present', { count: presentCount })}
+      </button>
     </div>
   {/if}
 
@@ -457,23 +467,26 @@
                   <span class="mono release">{group.name}</span>
                   <span class="meta">
                     {#if validations.anyRunning(group.files.map((f) => f.id))}<span
-                        class="chip chip-neutral">{t('web.queue.validating')}</span
-                      >{:else if validations.firstFailure(group.files.map((f) => f.id))}<span
+                        class="chip chip-neutral"
+                      >
+                        {t('web.queue.validating')}
+                      </span>{:else if validations.firstFailure(group.files.map((f) => f.id))}<span
                         class="chip chip-danger"
                         role="alert"
-                        >{messageOf(
+                      >
+                        {messageOf(
                           t,
                           validations.firstFailure(group.files.map((f) => f.id))?.error,
-                        )}</span
-                      >{:else}<span class="chip {QUEUE_CHIP[status]}"
-                        >{t(STATUS_LABEL[status])}</span
-                      >{/if}
-                    {#if group.files.length > 1}<span class="muted"
-                        >{t('web.arrivals.files', { count: group.files.length })}</span
-                      >{/if}
-                    {#if sourceName(lead)}<span class="muted"
-                        >{t('web.arrivals.from', { source: sourceName(lead) ?? '' })}</span
-                      >{/if}
+                        )}
+                      </span>{:else}<span class="chip {QUEUE_CHIP[status]}">
+                        {t(STATUS_LABEL[status])}
+                      </span>{/if}
+                    {#if group.files.length > 1}<span class="muted">
+                        {t('web.arrivals.files', { count: group.files.length })}
+                      </span>{/if}
+                    {#if sourceName(lead)}<span class="muted">
+                        {t('web.arrivals.from', { source: sourceName(lead) ?? '' })}
+                      </span>{/if}
                   </span>
                   {@render held(lead)}
                 </button>
@@ -504,12 +517,12 @@
                           <span class="meta">
                             <span class="chip chip-neutral">{t('web.arrivals.detached')}</span>
                             <span class="chip {QUEUE_CHIP[status]}">{t(STATUS_LABEL[status])}</span>
-                            {#if other.files.length > 1}<span class="muted"
-                                >{t('web.arrivals.files', { count: other.files.length })}</span
-                              >{/if}
-                            <span class="muted"
-                              >{t('web.arrivals.detached.from', { release: group.name })}</span
-                            >
+                            {#if other.files.length > 1}<span class="muted">
+                                {t('web.arrivals.files', { count: other.files.length })}
+                              </span>{/if}
+                            <span class="muted">
+                              {t('web.arrivals.detached.from', { release: group.name })}
+                            </span>
                           </span>
                           {@render held(arrival)}
                         </button>
@@ -531,8 +544,10 @@
                 onclick={() => {
                   releases += PAGE;
                   void load();
-                }}>{t('web.library.more', { shown: page.items.length, total: page.total })}</button
+                }}
               >
+                {t('web.library.more', { shown: page.items.length, total: page.total })}
+              </button>
             {/key}
           </li>
         {/if}
