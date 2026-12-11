@@ -9,7 +9,7 @@ afterEach(cleanup);
 const FOLDER = 'Dune (2021) {tmdb-438631}';
 
 /** A movie library already holding one film in its folder, under the file name given. */
-async function organized(fileName: string) {
+async function organized(fileName: string, metadata: 'none' | 'nfo' = 'none') {
   const root = await makeDir();
   const file = await put(join(root, FOLDER, fileName), 'dune');
   const h = await harness({
@@ -21,7 +21,7 @@ async function organized(fileName: string) {
           source: root,
           type: 'movie',
           naming: 'with-id',
-          metadata: 'none',
+          metadata,
         },
       ],
     },
@@ -86,6 +86,27 @@ describe('POST /api/libraries/:id/execute with version', () => {
     const response = await execute(h, [itemId(file)], true);
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({ error: { code: 'library.nothing-to-do' } });
+  });
+});
+
+describe('naming the version of a film that still lacks its files', () => {
+  it('only renames it, then still offers what is left to write, with no new scan', async () => {
+    const { h, root, file } = await organized(`${FOLDER}.mkv`, 'nfo');
+
+    const run = await execute(h, [itemId(file)], false, '1080p');
+    expect(run.statusCode).toBe(202);
+    await h.app.jobs.idle();
+    expect(await folderOf(root)).toEqual([`${FOLDER} - 1080p.mkv`]);
+
+    const renamed = join(root, FOLDER, `${FOLDER} - 1080p.mkv`);
+    const refresh = await h.request('POST', '/api/libraries/films/execute', {
+      items: [itemId(renamed)],
+    });
+    expect(refresh.statusCode).toBe(202);
+    await h.app.jobs.idle();
+    expect(await folderOf(root)).toEqual(
+      expect.arrayContaining([`${FOLDER} - 1080p.mkv`, 'movie.nfo']),
+    );
   });
 });
 
