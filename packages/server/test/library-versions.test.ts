@@ -33,7 +33,7 @@ async function organized(fileName: string, metadata: 'none' | 'nfo' = 'none') {
 
 type Organized = Awaited<ReturnType<typeof organized>>;
 const execute = (h: Organized['h'], items: string[], dryRun = false, screenSize?: string) =>
-  h.request('POST', '/api/libraries/films/execute', {
+  h.select('films', {
     items,
     version: true,
     dryRun,
@@ -99,7 +99,7 @@ describe('naming the version of a film that still lacks its files', () => {
     expect(await folderOf(root)).toEqual([`${FOLDER} - 1080p.mkv`]);
 
     const renamed = join(root, FOLDER, `${FOLDER} - 1080p.mkv`);
-    const refresh = await h.request('POST', '/api/libraries/films/execute', {
+    const refresh = await h.select('films', {
       items: [itemId(renamed)],
     });
     expect(refresh.statusCode).toBe(202);

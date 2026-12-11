@@ -642,7 +642,7 @@ describe('refreshing some episodes of a show', () => {
     }>();
     const chosen = items.find(({ path }) => path === second)?.id ?? '';
 
-    const run = await h.request('POST', '/api/libraries/shows/execute', { items: [chosen] });
+    const run = await h.select('shows', { items: [chosen] });
     expect(run.statusCode).toBe(202);
     await h.app.jobs.idle();
     expect(await exists(join(show, 'tvshow.nfo'))).toBe(true);

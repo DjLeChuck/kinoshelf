@@ -44,7 +44,7 @@ async function organized(imdbRatings = true) {
   const list = (await h.request('GET', '/api/libraries/films/items')).json<{
     items: { id: string; title: string }[];
   }>();
-  await h.request('POST', '/api/libraries/films/execute', {
+  await h.select('films', {
     items: [list.items.find((item) => item.title === 'Dune')?.id],
   });
   await h.app.jobs.idle();
@@ -185,7 +185,7 @@ describe('POST /api/maintenance/imdb-nfo', () => {
     const { items } = (await h.request('GET', '/api/libraries/films/items')).json<{
       items: { id: string }[];
     }>();
-    await h.request('POST', '/api/libraries/films/execute', { items: items.map((i) => i.id) });
+    await h.select('films', { items: items.map((i) => i.id) });
     await h.app.jobs.idle();
     h.database.exec(`INSERT INTO imdb_ratings (id, rating, votes) VALUES ('${IMDB_ID}', 8, 1)`);
     h.database.exec(

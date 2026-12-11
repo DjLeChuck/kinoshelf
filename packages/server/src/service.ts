@@ -1186,11 +1186,14 @@ export class Service {
     jobId: string,
     entryIds: readonly string[],
     screenSize?: string,
+    onProgress?: (done: number, total: number, current: string) => void,
   ): Promise<{ ready: Map<string, PlanItem>; refused: Map<string, PlanItem> }> {
     this.requireDoneJob(jobId);
     const ready = new Map<string, PlanItem>();
     const refused = new Map<string, PlanItem>();
+    let done = 0;
     for (const id of entryIds) {
+      done += 1;
       const entry = this.deps.entries.get(id);
       const stored = entry?.candidates.find(({ id: c }) => c.id === entry.item?.externalId.id);
       if (!entry || entry.jobId !== jobId || entry.parsed.kind === 'unknown' || !stored) {
@@ -1206,6 +1209,7 @@ export class Service {
       const item = await this.planWith(named, toCandidate(stored), {
         applyVersion: true,
       });
+      onProgress?.(done, entryIds.length, entry.parsed.path);
       if (item.status === 'ready') {
         ready.set(id, item);
       } else if (item.status === 'conflict') {
@@ -1215,8 +1219,81 @@ export class Service {
     return { ready, refused };
   }
 
+  /**
+   * Plans again, against the disk and the provider as they are now, files of a library that the scan
+   * planned: what "Organize" and "Complete" run, so the preview says what the run will do and not what
+   * the scan saw. A work's files are planned together (the show's own files go with one episode, not
+   * with each). `path` is where the library's row says the video is, which a move since the scan
+   * (here or by another tool) may have changed.
+   *
+   * `ready` has something to do; `refused` is a conflict (the destination is taken…); `unchanged` is
+   * already as the profile wants; `gone` is a file that is no longer there, never planned.
+   */
+  async planLive(
+    jobId: string,
+    libraryId: string,
+    targets: readonly { entryId: string; path: string }[],
+    onProgress?: (done: number, total: number, current: string) => void,
+  ): Promise<{
+    ready: Map<string, PlanItem>;
+    refused: Map<string, PlanItem>;
+    unchanged: Set<string>;
+    gone: Set<string>;
+  }> {
+    this.requireDoneJob(jobId);
+    const ready = new Map<string, PlanItem>();
+    const refused = new Map<string, PlanItem>();
+    const unchanged = new Set<string>();
+    const gone = new Set<string>();
+    const groups = new Map<string, { candidate: Candidate; files: Entry[] }>();
+    for (const { entryId, path } of targets) {
+      const entry = this.deps.entries.get(entryId);
+      const stored = entry?.candidates.find(({ id }) => id.id === entry.item?.externalId.id);
+      if (!entry || entry.jobId !== jobId || entry.parsed.kind === 'unknown' || !stored) {
+        unchanged.add(entryId);
+        continue;
+      }
+      // Nothing is planned from a file that is not there: the executor would only fail on it.
+      if (
+        !(await lstat(path).then(
+          () => true,
+          () => false,
+        ))
+      ) {
+        gone.add(entryId);
+        continue;
+      }
+      const key = JSON.stringify(stored.id);
+      const group = groups.get(key) ?? { candidate: toCandidate(stored), files: [] };
+      group.files.push({ ...entry, parsed: { ...entry.parsed, path } });
+      groups.set(key, group);
+    }
+    const total = [...groups.values()].reduce((sum, { files }) => sum + files.length, 0);
+    let done = 0;
+    for (const { candidate, files } of groups.values()) {
+      const [main] = files;
+      if (!main) {
+        continue;
+      }
+      const planned = await this.planGroup(files, main, candidate, libraryId, (current) => {
+        done += 1;
+        onProgress?.(done, total, current);
+      });
+      for (const { file, item } of planned) {
+        if (item.status === 'conflict') {
+          refused.set(file.id, item);
+        } else if (item.status === 'ready' && item.operations.length > 0) {
+          ready.set(file.id, item);
+        } else {
+          unchanged.add(file.id);
+        }
+      }
+    }
+    return { ready, refused, unchanged, gone };
+  }
+
   /** Makes the planned version names what the files wait to do, so a transfer can run them. */
-  commitVersions(ready: ReadonlyMap<string, PlanItem>): void {
+  commitPlans(ready: ReadonlyMap<string, PlanItem>): void {
     for (const [id, item] of ready) {
       this.deps.entries.setMatch(id, 'to-rename', item);
     }

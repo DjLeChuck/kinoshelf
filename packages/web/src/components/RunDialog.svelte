@@ -5,7 +5,6 @@
   import { t } from '../lib/i18n.svelte.js';
   import { libraryKey, runs } from '../lib/validations.svelte.js';
   import {
-    libraryItems,
     PICTURE_SIZES,
     sizeOfItem,
     tally,
@@ -14,6 +13,7 @@
     type RunReport,
     type VersionRequest,
   } from '../lib/library-items.js';
+  import { libraryPlans, type PlanTask } from '../lib/library-plan.js';
   import { previewOf, type PreviewFile, type PreviewItem } from '../lib/run-preview.js';
   import type { ChangeRow } from '../lib/change-list.js';
   import ChangeList from './ChangeList.svelte';
@@ -38,6 +38,8 @@
   let report = $state<RunReport | undefined>(undefined);
   let failure = $state<unknown>(undefined);
   let running = $state(false);
+  /** How far the server has got planning again, while it does. */
+  let progress = $state<PlanTask | undefined>(undefined);
   let dialog: HTMLDialogElement | undefined;
 
   // The parent mounts this dialog for one selection, so what is read here once is right for its life.
@@ -62,8 +64,13 @@
     const ticket = ++latest;
     report = undefined;
     failure = undefined;
+    progress = undefined;
     try {
-      const answer = await libraryItems.preview(libraryId, ids, version);
+      const answer = await libraryPlans.preview(libraryId, ids, version, (task) => {
+        if (ticket === latest) {
+          progress = task;
+        }
+      });
       // An answer that comes after another choice of size is stale.
       if (ticket === latest) {
         report = answer;
@@ -84,7 +91,9 @@
       runs.start(key);
     }
     try {
-      await libraryItems.run(libraryId, ids, version);
+      await libraryPlans.run(libraryId, ids, version, (task) => {
+        progress = task;
+      });
       ondone(t('web.library.run.started'));
     } catch (error) {
       failure = error;
@@ -258,7 +267,11 @@
   {#if failure}
     <p class="alert alert-danger" role="alert">{messageOf(t, failure)}</p>
   {:else if report === undefined || totals === undefined}
-    <p class="muted" role="status">{t('web.loading')}</p>
+    <p class="muted" role="status">
+      {progress && progress.total > 0
+        ? t('web.library.run.planning', { done: progress.done, total: progress.total })
+        : t('web.loading')}
+    </p>
   {:else}
     <p class="muted">{t('web.library.run.summary', totals)}</p>
     {#if report.skipped.length > 0}

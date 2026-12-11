@@ -713,7 +713,7 @@ describe('renaming a collection of one’s own', () => {
     const items = (await h.request('GET', '/api/libraries/films/items')).json<{
       items: { id: string }[];
     }>().items;
-    await h.request('POST', '/api/libraries/films/execute', { items: items.map((i) => i.id) });
+    await h.select('films', { items: items.map((i) => i.id) });
     await h.app.jobs.idle();
     const filed = (await h.request('GET', '/api/libraries/films/items')).json<{
       items: { id: string }[];

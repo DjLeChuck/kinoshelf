@@ -85,6 +85,7 @@ export const API_ERROR_CODES = [
   'library.not-typed',
   'library.scan-in-progress',
   'library.transfer-in-progress',
+  'library.plan-in-progress',
   'maintenance.in-progress',
   'maintenance.busy',
   'maintenance.tidy-busy',

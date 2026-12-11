@@ -2,6 +2,7 @@
 // (`api-schema.d.ts`, generated from the server's schemas). A field that changes or goes missing
 // on the server side breaks `svelte-check` here instead of a page at run time. Nothing is
 // exported or run.
+import type { PlanTask } from './library-plan.js';
 import type { paths } from './api-schema.js';
 import type { Arrival, ArrivalPage, Preview } from './arrivals.js';
 import type { Activity, BatchDetail, JobDetail, UndoTask } from './history.js';
@@ -18,7 +19,6 @@ import type {
   ItemFiles,
   ItemPresence,
   ItemsPage,
-  RunReport,
   Show,
   ShowDetail,
 } from './library-items.js';
@@ -65,7 +65,8 @@ export type Contract = [
   Expect<Fits<Got<'/api/logs'>, LogPage>>,
   Expect<Fits<Got<'/api/batches/{id}'>, BatchDetail>>,
   Expect<Fits<Got<'/api/batches/{id}/undo'>['undo'], UndoTask | null>>,
-  Expect<Fits<Posted<'/api/libraries/{id}/execute', 200>, RunReport>>,
+  Expect<Fits<Posted<'/api/libraries/{id}/execute', 202>, PlanTask>>,
+  Expect<Fits<Got<'/api/libraries/{id}/execute'>['task'], PlanTask | null>>,
   Expect<Fits<Posted<'/api/entries/{id}/preview', 200>, Preview>>,
   Expect<Fits<Posted<'/api/batches/{id}/undo', 202>, UndoTask>>,
   Expect<Fits<Got<'/api/maintenance'>, MaintenanceFigures>>,

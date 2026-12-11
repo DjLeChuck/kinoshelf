@@ -5292,7 +5292,142 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Follow the latest Organize, Complete or version rename of a library
+         * @description The task `POST /api/libraries/{id}/execute` started: `status`, how far it got (`done` of `total` files planned again, `current` the last), then the `report` of a `dryRun` or the `executions` queued, with the `skipped` items, or the `error`. In memory: a restart forgets it; `null` when none ran since. Announced by the `progress` event.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            task: {
+                                /** @enum {string} */
+                                status: "running" | "done" | "failed";
+                                dryRun: boolean;
+                                done: number;
+                                total: number;
+                                current: string | null;
+                                report: {
+                                    batchId: string;
+                                    dryRun: boolean;
+                                    items: {
+                                        entryId: string;
+                                        /** @description Subtitles of the release’s `Subs` folder that stay where they are: `language-unknown` (the name names no language) or `language-taken` (another file already gives that language). Only a dry run of a file that has some lists them. */
+                                        leftBehind?: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            reason: "language-unknown" | "language-taken";
+                                        }[];
+                                        results: {
+                                            /** @enum {string} */
+                                            type: "transfer" | "write-file" | "download";
+                                            role: string | null;
+                                            mode: string | null;
+                                            source: string | null;
+                                            destination: string;
+                                            /** @enum {string} */
+                                            status: "done" | "failed" | "skipped";
+                                            error: {
+                                                code: string;
+                                                params?: {
+                                                    [key: string]: string | number;
+                                                };
+                                            } | null;
+                                        }[];
+                                    }[];
+                                } | null;
+                                executions: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    jobId: string;
+                                    /** @enum {string} */
+                                    status: "queued" | "running" | "done" | "failed";
+                                    progress?: {
+                                        /** @enum {string} */
+                                        phase: "files" | "library";
+                                        done: number;
+                                        total: number;
+                                        current: string | null;
+                                    } | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** Format: date-time */
+                                    startedAt: string | null;
+                                    /** Format: date-time */
+                                    finishedAt: string | null;
+                                    batchId: string | null;
+                                    summary: {
+                                        done: number;
+                                        failed: number;
+                                    } | null;
+                                    error: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    } | null;
+                                }[] | null;
+                                /** @description Items of the selection with nothing to do now (already done, a file that is gone, a conflict). */
+                                skipped: string[];
+                                error: {
+                                    code: string;
+                                    params?: {
+                                        [key: string]: string | number;
+                                    };
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
         /**
          * Rename or complete a selection of the items of a library
@@ -5319,51 +5454,47 @@ export interface paths {
             };
             responses: {
                 /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            batchId: string;
-                            dryRun: boolean;
-                            items: {
-                                entryId: string;
-                                /** @description Subtitles of the release’s `Subs` folder that stay where they are: `language-unknown` (the name names no language) or `language-taken` (another file already gives that language). Only a dry run of a file that has some lists them. */
-                                leftBehind?: {
-                                    path: string;
-                                    /** @enum {string} */
-                                    reason: "language-unknown" | "language-taken";
-                                }[];
-                                results: {
-                                    /** @enum {string} */
-                                    type: "transfer" | "write-file" | "download";
-                                    role: string | null;
-                                    mode: string | null;
-                                    source: string | null;
-                                    destination: string;
-                                    /** @enum {string} */
-                                    status: "done" | "failed" | "skipped";
-                                    error: {
-                                        code: string;
-                                        params?: {
-                                            [key: string]: string | number;
-                                        };
-                                    } | null;
-                                }[];
-                            }[];
-                            /** @description Items of the selection with nothing to do (already done, or not scanned). */
-                            skipped: string[];
-                        };
-                    };
-                };
-                /** @description Default Response */
                 202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
+                            /** @enum {string} */
+                            status: "running" | "done" | "failed";
+                            dryRun: boolean;
+                            done: number;
+                            total: number;
+                            current: string | null;
+                            report: {
+                                batchId: string;
+                                dryRun: boolean;
+                                items: {
+                                    entryId: string;
+                                    /** @description Subtitles of the release’s `Subs` folder that stay where they are: `language-unknown` (the name names no language) or `language-taken` (another file already gives that language). Only a dry run of a file that has some lists them. */
+                                    leftBehind?: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        reason: "language-unknown" | "language-taken";
+                                    }[];
+                                    results: {
+                                        /** @enum {string} */
+                                        type: "transfer" | "write-file" | "download";
+                                        role: string | null;
+                                        mode: string | null;
+                                        source: string | null;
+                                        destination: string;
+                                        /** @enum {string} */
+                                        status: "done" | "failed" | "skipped";
+                                        error: {
+                                            code: string;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        } | null;
+                                    }[];
+                                }[];
+                            } | null;
                             executions: {
                                 /** Format: uuid */
                                 id: string;
@@ -5395,9 +5526,15 @@ export interface paths {
                                         [key: string]: string | number;
                                     };
                                 } | null;
-                            }[];
-                            /** @description Items of the selection with nothing to do (already done, or not scanned). */
+                            }[] | null;
+                            /** @description Items of the selection with nothing to do now (already done, a file that is gone, a conflict). */
                             skipped: string[];
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            } | null;
                         };
                     };
                 };

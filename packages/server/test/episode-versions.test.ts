@@ -87,7 +87,7 @@ type Two = Awaited<ReturnType<typeof twoQualities>>;
 const videos = async (folder: string): Promise<string[]> =>
   (await readdir(folder)).filter((name) => name.endsWith('.mkv')).sort();
 const rename = async ({ h }: Two, items: string[], body: object = {}) => {
-  const run = await h.request('POST', '/api/libraries/shows/execute', { items, ...body });
+  const run = await h.select('shows', { items, ...body });
   await h.app.jobs.idle();
   return run;
 };
@@ -153,7 +153,7 @@ describe('naming the version of an episode by hand', () => {
     await h2(two);
 
     const bare = join(two.season, 'Foundation (2021) - s01e01.mkv');
-    const preview = await two.h.request('POST', '/api/libraries/shows/execute', {
+    const preview = await two.h.select('shows', {
       items: [itemId(bare)],
       version: true,
       screenSize: '2160p',
@@ -199,7 +199,7 @@ describe('naming the version of an episode that still lacks its files', () => {
     });
     await h.request('POST', '/api/libraries/shows/scan');
     await h.app.jobs.idle();
-    const run = await h.request('POST', '/api/libraries/shows/execute', {
+    const run = await h.select('shows', {
       items: [itemId(file)],
       version: true,
       screenSize: '1080p',
@@ -210,7 +210,7 @@ describe('naming the version of an episode that still lacks its files', () => {
 
     // What is left to write is still offered, with no new scan in between.
     const renamed = join(season, 'Foundation (2021) - s01e01 - 1080p.mkv');
-    const refresh = await h.request('POST', '/api/libraries/shows/execute', {
+    const refresh = await h.select('shows', {
       items: [itemId(renamed)],
     });
     expect(refresh.statusCode).toBe(202);

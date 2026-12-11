@@ -16,6 +16,8 @@ const LABELS: Readonly<Record<string, MessageKey>> = {
   'empty-replaced': 'web.activity.task.empty-replaced',
   'send-collections': 'web.activity.task.send-collections',
   'write-collections': 'web.activity.task.write-collections',
+  'plan-library': 'web.activity.task.plan-library',
+  'plan-library-check': 'web.activity.task.plan-library-check',
   'adopt-collections': 'web.activity.task.adopt-collections',
   transfer: 'web.activity.task.transfer',
   reevaluate: 'web.activity.task.reevaluate',

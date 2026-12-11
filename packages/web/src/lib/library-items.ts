@@ -448,7 +448,7 @@ export interface VersionRequest {
   readonly screenSize?: string;
 }
 
-const versionBody = (version: VersionRequest | undefined) =>
+export const versionBody = (version: VersionRequest | undefined) =>
   version === undefined
     ? {}
     : {
@@ -583,17 +583,6 @@ export async function inChunks<
 }
 
 export const libraryItems = {
-  preview: (libraryId: string, items: readonly string[], version?: VersionRequest) =>
-    api.post<RunReport>(`/api/libraries/${libraryId}/execute`, {
-      items,
-      dryRun: true,
-      ...versionBody(version),
-    }),
-  run: (libraryId: string, items: readonly string[], version?: VersionRequest) =>
-    api.post<{ skipped: readonly string[] }>(`/api/libraries/${libraryId}/execute`, {
-      items,
-      ...versionBody(version),
-    }),
   page: (libraryId: string, query: ItemsQuery) =>
     inChunks(query.limit, (limit, offset) =>
       api.get<ItemsPage>(itemsUrl(libraryId, { ...query, limit, offset })),

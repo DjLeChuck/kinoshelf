@@ -352,6 +352,7 @@ export const en = {
     'This folder is not inside the library (or is the library itself: scan the library instead).',
   'error.library.transfer-in-progress':
     'A transfer already holds some of these items. Wait for it to end before running them again.',
+  'error.library.plan-in-progress': 'This library is already being prepared. Wait for it to end.',
   'error.maintenance.replaced-busy':
     'A scan, a transfer, a tidy-up, an undo or another emptying is running: wait for it to end before emptying the files set aside.',
   'error.maintenance.imdb-busy':
@@ -1096,6 +1097,7 @@ export const en = {
   'web.library.run.skipped':
     '{count, plural, one {# item has} other {# items have}} nothing to do and {count, plural, one {is} other {are}} left out.',
   'web.library.run.confirm': 'Run',
+  'web.library.run.planning': 'Reading the files… {done} of {total}',
   'web.library.run.running': 'Running…',
   'web.library.run.cancel': 'Cancel',
   'web.library.run.started': 'Started: the batch is in the history.',
@@ -1185,6 +1187,8 @@ export const en = {
   'web.activity.task.adopt-collections': 'Choosing the TMDB images of the collections of {name}',
   'web.activity.task.send-collections': 'Sending the collection images of {name}',
   'web.activity.task.write-collections': 'Changing the collections of {name}',
+  'web.activity.task.plan-library': 'Preparing the files of {name}',
+  'web.activity.task.plan-library-check': 'Checking the files of {name}',
   'web.activity.task.scan': 'Scan of {name}',
   'web.activity.task.transfer': 'Transfer of files',
   'web.activity.task.reevaluate': 'Comparing the arrivals with {name}',

@@ -81,7 +81,7 @@ async function setup(metadata: 'none' | 'nfo' = 'nfo') {
 async function organized() {
   const ctx = await setup();
   const dune = (await ctx.list()).items.find((item) => item.title === 'Dune') as Item;
-  await ctx.h.request('POST', '/api/libraries/films/execute', { items: [dune.id] });
+  await ctx.h.select('films', { items: [dune.id] });
   await ctx.h.app.jobs.idle();
   const nfo = join(ctx.root, 'Dune (2021)', 'movie.nfo');
   const choose = (choice: string, name?: string, items?: string[]) =>
@@ -183,7 +183,7 @@ describe('PUT /api/libraries/:id/collection', () => {
     await rm(nfo);
     await scan();
     const dune = (await list()).items.find((item) => item.title === 'Dune') as Item;
-    await h.request('POST', '/api/libraries/films/execute', { items: [dune.id] });
+    await h.select('films', { items: [dune.id] });
     await h.app.jobs.idle();
     const xml = await readFile(nfo, 'utf8');
     expect(xml).toContain('<name>Univers Arrakis</name>');
@@ -314,7 +314,7 @@ describe('several movies and several versions', () => {
     expect(body.items).toHaveLength(2);
 
     // "Refresh" writes the missing NFO: one `movie.nfo` shared by the versions.
-    await h.request('POST', '/api/libraries/films/execute', { items: body.items.map((i) => i.id) });
+    await h.select('films', { items: body.items.map((i) => i.id) });
     await h.app.jobs.idle();
     const nfo = join(root, 'Dune (2021)', 'movie.nfo');
     expect(await readFile(nfo, 'utf8')).toContain('<set tmdbcolid="726871">');

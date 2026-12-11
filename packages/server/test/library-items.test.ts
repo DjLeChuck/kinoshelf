@@ -3,6 +3,7 @@ import { Database } from '@kinoshelf/core';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { migrated } from '../src/database.js';
+import { ExecutionStore } from '../src/executions.js';
 import type { JournalEntry, MovieDetails } from '@kinoshelf/core';
 import type { EntryStore } from '../src/entries.js';
 import type { JobStore } from '../src/jobs.js';
@@ -646,7 +647,7 @@ describe('probing after a scan', () => {
 
 describe('POST /api/libraries/:id/execute', () => {
   const dryRun = (h: Awaited<ReturnType<typeof scanned>>['h'], items: string[]) =>
-    h.request('POST', '/api/libraries/films/execute', { items, dryRun: true });
+    h.select('films', { items, dryRun: true });
 
   it('previews a selection, then renames and completes it under one batch', async () => {
     const { h, store, root, dune, alien } = await scanned();
@@ -668,7 +669,7 @@ describe('POST /api/libraries/:id/execute', () => {
     // Nothing was written.
     expect(store.get('films', dune)?.state).toBe('rename');
 
-    const run = await h.request('POST', '/api/libraries/films/execute', {
+    const run = await h.select('films', {
       items: [itemId(dune), itemId(alien)],
     });
     expect(run.statusCode).toBe(202);
@@ -685,7 +686,7 @@ describe('POST /api/libraries/:id/execute', () => {
 
   it('completes an item alone, and leaves the others as they were', async () => {
     const { h, store, dune, alien } = await scanned();
-    const run = await h.request('POST', '/api/libraries/films/execute', { items: [itemId(alien)] });
+    const run = await h.select('films', { items: [itemId(alien)] });
     expect(run.statusCode).toBe(202);
     await h.app.jobs.idle();
     expect(store.get('films', alien)).toMatchObject({ nfo: true });
@@ -704,37 +705,35 @@ describe('POST /api/libraries/:id/execute', () => {
     expect(none.json()).toEqual({ error: { code: 'library.nothing-to-do' } });
 
     // Run once: a second request finds nothing executable.
-    await h.request('POST', '/api/libraries/films/execute', { items: [itemId(dune)] });
+    await h.select('films', { items: [itemId(dune)] });
     await h.app.jobs.idle();
     expect((await dryRun(h, [itemId(dune)])).statusCode).toBe(409);
   });
 
   it('refuses to queue again an item a batch still holds', async () => {
-    const { h, dune, alien } = await scanned();
-    const first = await h.request('POST', '/api/libraries/films/execute', {
-      items: [itemId(dune)],
-    });
-    expect(first.statusCode).toBe(202);
-    // The first batch has not ended: the same item, alone or in a bigger selection, is held.
+    const { h, store, jobId, dune, alien } = await scanned();
+    // A batch queued and not yet picked up by the worker: it holds its entry.
+    const held = store.get('films', dune)?.entryId;
+    expect(held).toBeTruthy();
+    new ExecutionStore(h.database).create(jobId, [held as string]);
+    // The same item, alone or in a bigger selection, is held.
     for (const items of [[itemId(dune)], [itemId(dune), itemId(alien)]]) {
-      const again = await h.request('POST', '/api/libraries/films/execute', { items });
+      const again = await h.select('films', { items });
       expect(again.statusCode).toBe(409);
       expect(again.json()).toEqual({ error: { code: 'library.transfer-in-progress' } });
     }
-    // Another item is free, and a preview never writes: both stay allowed.
-    expect((await dryRun(h, [itemId(dune)])).statusCode).toBe(200);
-    expect(
-      (await h.request('POST', '/api/libraries/films/execute', { items: [itemId(alien)] }))
-        .statusCode,
-    ).toBe(202);
+    // Another item is free, and a preview is never held by a batch (it may find the file moved by
+    // then, since it reads the disk as it is: only the hold is what is checked here).
+    expect((await dryRun(h, [itemId(dune)])).json()).not.toEqual({
+      error: { code: 'library.transfer-in-progress' },
+    });
+    expect((await h.select('films', { items: [itemId(alien)] })).statusCode).toBe(202);
     await h.app.jobs.idle();
   });
 
   it('refuses an empty selection', async () => {
     const { h } = await scanned();
-    expect(
-      (await h.request('POST', '/api/libraries/films/execute', { items: [] })).statusCode,
-    ).toBe(400);
+    expect((await h.select('films', { items: [] })).statusCode).toBe(400);
   });
 });
 

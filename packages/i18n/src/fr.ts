@@ -372,6 +372,8 @@ export const fr: Record<keyof typeof en, string> = {
     'Ce dossier n’est pas dans la bibliothèque (ou c’est la bibliothèque elle-même : analysez plutôt la bibliothèque).',
   'error.library.transfer-in-progress':
     'Un transfert contient déjà certains de ces éléments. Attendez qu’il se termine avant de les relancer.',
+  'error.library.plan-in-progress':
+    'Une préparation de cette bibliothèque est déjà en cours. Attendez qu’elle se termine.',
   'error.maintenance.replaced-busy':
     'Un scan, un transfert, un nettoyage, une annulation ou un autre vidage est en cours : attendez qu’il se termine pour vider les fichiers mis de côté.',
   'error.maintenance.imdb-busy':
@@ -1137,6 +1139,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.library.run.skipped':
     '{count, plural, one {# élément n’a} other {# éléments n’ont}} rien à faire et {count, plural, one {est écarté} other {sont écartés}}.',
   'web.library.run.confirm': 'Lancer',
+  'web.library.run.planning': 'Lecture des fichiers… {done} sur {total}',
   'web.library.run.running': 'Lancement…',
   'web.library.run.cancel': 'Annuler',
   'web.library.run.started': 'Lancé : le lot est dans l’historique.',
@@ -1227,6 +1230,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.activity.task.adopt-collections': 'Choix des images TMDB des collections de {name}',
   'web.activity.task.send-collections': 'Envoi des images de collections de {name}',
   'web.activity.task.write-collections': 'Modification des collections de {name}',
+  'web.activity.task.plan-library': 'Préparation des fichiers de {name}',
+  'web.activity.task.plan-library-check': 'Vérification des fichiers de {name}',
   'web.activity.task.scan': 'Analyse de {name}',
   'web.activity.task.reevaluate': 'Comparaison des arrivées avec {name}',
   'web.activity.task.reevaluated':

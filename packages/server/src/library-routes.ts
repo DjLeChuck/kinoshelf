@@ -26,6 +26,7 @@ import { ApiError } from './api-error.js';
 import type { ImdbNfo } from './imdb-nfo.js';
 import { hasCollections, type CollectionEditor, type CollectionStore } from './collections.js';
 import { presentWrite, writeTaskSchema } from './collection-routes.js';
+import type { LibraryPlanTask, LibraryPlanTasks } from './library-plan-tasks.js';
 import type { WriteTasks } from './collection-tasks.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
 import { isSystemFolder, resolvedPath, sharesFolder } from './system-paths.js';
@@ -84,8 +85,7 @@ import {
   namingReportSchema,
   paging,
   pathString,
-  selectionReportSchema,
-  selectionRunSchema,
+  planTaskSchema,
   sizeSchema,
   progressSchema,
   transferProgressSchema,
@@ -132,9 +132,24 @@ export interface LibraryContext {
       jobId: string,
       entryIds: readonly string[],
       screenSize?: string,
+      onProgress?: (done: number, total: number, current: string) => void,
     ) => Promise<{ ready: Map<string, PlanItem>; refused: Map<string, PlanItem> }>;
-    readonly commitVersions: (ready: ReadonlyMap<string, PlanItem>) => void;
+    /** Plans again, against the disk as it is, what the scan planned (see `Service.planLive`). */
+    readonly planLive: (
+      jobId: string,
+      libraryId: string,
+      targets: readonly { entryId: string; path: string }[],
+      onProgress?: (done: number, total: number, current: string) => void,
+    ) => Promise<{
+      ready: Map<string, PlanItem>;
+      refused: Map<string, PlanItem>;
+      unchanged: Set<string>;
+      gone: Set<string>;
+    }>;
+    readonly commitPlans: (ready: ReadonlyMap<string, PlanItem>) => void;
   };
+  /** The Organize, Complete and version renames being planned: one per library, followed by the page. */
+  readonly planTasks: LibraryPlanTasks;
   /** The provider's details of a work, for the page of one item. */
   readonly details: (
     kind: 'movie' | 'series',
@@ -148,6 +163,8 @@ export interface LibraryContext {
   /** Shapes a job like `GET /api/jobs/{id}`. */
   readonly presentJob: (job: ReturnType<JobStore['create']>) => unknown;
 }
+
+const presentPlanTask = (task: LibraryPlanTask) => ({ ...task });
 
 type Kind = 'movie' | 'series';
 type Into = { movie?: string; series?: string };
@@ -1672,21 +1689,21 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           },
         },
         response: {
-          200: selectionReportSchema,
-          202: selectionRunSchema,
+          202: planTaskSchema,
           401: errorSchema,
           404: errorSchema,
           409: errorSchema,
         },
       },
     },
-    async (request, reply) => {
+    (request, reply) => {
       const library = find(store.config, request.params.id);
       if (library.type === undefined) {
         throw new ApiError(409, 'library.not-typed');
       }
+      const { dryRun = false, version = false, screenSize } = request.body;
       const rows = items.byItemIds(library.id, request.body.items);
-      if (!request.body.dryRun) {
+      if (!dryRun) {
         // A batch still waiting or running holds its entries: a second one would do the same work twice.
         const pending = ctx.executions.pendingEntries();
         const held = rows.some(({ scanJobId, entryId }) => {
@@ -1700,68 +1717,12 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           throw new ApiError(409, 'library.transfer-in-progress');
         }
       }
-      const skipped = new Set(request.body.items);
-      if (request.body.version) {
-        // The files that can take a version: movies and episodes nobody settled, whatever the scan made of them.
-        const eligible = new Map<string, Set<string>>();
-        const byJob = new Map<string, string[]>();
-        for (const row of rows) {
-          const { scanJobId, entryId } = row;
-          if (scanJobId === null || entryId === null) {
-            continue;
-          }
-          if (!eligible.has(scanJobId)) {
-            eligible.set(scanJobId, entries.versionableIds(scanJobId));
-          }
-          if (eligible.get(scanJobId)?.has(entryId)) {
-            byJob.set(scanJobId, [...(byJob.get(scanJobId) ?? []), entryId]);
-          }
-        }
-        const ready = new Map<string, Map<string, PlanItem>>();
-        let refused = 0;
-        const named = new Set<string>();
-        for (const [jobId, entryIds] of byJob) {
-          const planned = await ctx.batch.planVersions(jobId, entryIds, request.body.screenSize);
-          refused += planned.refused.size;
-          if (planned.ready.size > 0) {
-            ready.set(jobId, planned.ready);
-          }
-          for (const entryId of planned.ready.keys()) {
-            named.add(entryId);
-          }
-        }
-        if (ready.size === 0) {
-          throw new ApiError(
-            409,
-            refused > 0 ? 'library.version-unavailable' : 'library.nothing-to-do',
-          );
-        }
-        for (const row of rows) {
-          if (row.entryId !== null && named.has(row.entryId)) {
-            skipped.delete(itemId(row.path));
-          }
-        }
-        if (request.body.dryRun) {
-          const reports = await Promise.all(
-            [...ready].map(([jobId, plans]) => ctx.batch.dryRun(jobId, [...plans.keys()], plans)),
-          );
-          return {
-            batchId: reports[0]?.batchId ?? '',
-            dryRun: true,
-            items: reports.flatMap((report) => report.items),
-            skipped: [...skipped],
-          };
-        }
-        const executions = [...ready].map(([jobId, plans]) => {
-          ctx.batch.commitVersions(plans);
-          return ctx.batch.enqueue(jobId, [...plans.keys()]);
-        });
-        events.emitIn({ libraryIds: [library.id] }, 'jobs');
-        runner.kick();
-        return reply.code(202).send({ executions, skipped: [...skipped] });
+      if (ctx.planTasks.isRunning(library.id)) {
+        throw new ApiError(409, 'library.plan-in-progress');
       }
-      // What the scan planned, by the job that scanned it: its entries are what can still run.
-      const byJob = new Map<string, string[]>();
+      // What the scan said can still run, by the job that scanned it. Only this is read from the
+      // snapshot: what each file will do is planned again against the disk, in the background.
+      const targets = new Map<string, { entryId: string; path: string }[]>();
       const runnable = new Map<string, Set<string>>();
       for (const row of rows) {
         const { scanJobId, entryId } = row;
@@ -1769,33 +1730,105 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           continue;
         }
         if (!runnable.has(scanJobId)) {
-          runnable.set(scanJobId, entries.executableIds(scanJobId));
+          // The files that can take a version are movies and episodes nobody settled, whatever the scan made of them.
+          runnable.set(
+            scanJobId,
+            version ? entries.versionableIds(scanJobId) : entries.executableIds(scanJobId),
+          );
         }
         if (runnable.get(scanJobId)?.has(entryId)) {
-          const ids = byJob.get(scanJobId) ?? [];
-          ids.push(entryId);
-          byJob.set(scanJobId, ids);
-          skipped.delete(itemId(row.path));
+          targets.set(scanJobId, [...(targets.get(scanJobId) ?? []), { entryId, path: row.path }]);
         }
       }
-      if (byJob.size === 0) {
+      if (targets.size === 0) {
         throw new ApiError(409, 'library.nothing-to-do');
       }
-      if (request.body.dryRun) {
-        const reports = await Promise.all(
-          [...byJob].map(([jobId, entryIds]) => ctx.batch.dryRun(jobId, entryIds)),
-        );
-        return {
-          batchId: reports[0]?.batchId ?? '',
-          dryRun: true,
-          items: reports.flatMap((report) => report.items),
-          skipped: [...skipped],
-        };
-      }
-      const executions = [...byJob].map(([jobId, entryIds]) => ctx.batch.enqueue(jobId, entryIds));
-      events.emitIn({ libraryIds: [library.id] }, 'jobs');
-      runner.kick();
-      return reply.code(202).send({ executions, skipped: [...skipped] });
+      const scope = { libraryIds: [library.id] };
+      const task = ctx.planTasks.start(
+        library.id,
+        dryRun,
+        async (onProgress) => {
+          const skipped = new Set(request.body.items);
+          const plans = new Map<string, Map<string, PlanItem>>();
+          let refused = 0;
+          for (const [jobId, files] of targets) {
+            const ids = files.map(({ entryId }) => entryId);
+            const planned = version
+              ? await ctx.batch.planVersions(jobId, ids, screenSize, onProgress)
+              : await ctx.batch.planLive(jobId, library.id, files, onProgress);
+            refused += planned.refused.size;
+            if (planned.ready.size > 0) {
+              plans.set(jobId, planned.ready);
+            }
+          }
+          if (plans.size === 0) {
+            throw new ApiError(
+              409,
+              version && refused > 0 ? 'library.version-unavailable' : 'library.nothing-to-do',
+            );
+          }
+          const named = new Set([...plans.values()].flatMap((planned) => [...planned.keys()]));
+          for (const row of rows) {
+            if (row.entryId !== null && named.has(row.entryId)) {
+              skipped.delete(itemId(row.path));
+            }
+          }
+          if (dryRun) {
+            const reports = await Promise.all(
+              [...plans].map(([jobId, planned]) =>
+                ctx.batch.dryRun(jobId, [...planned.keys()], planned),
+              ),
+            );
+            return {
+              report: {
+                batchId: reports[0]?.batchId ?? '',
+                dryRun: true,
+                items: reports.flatMap((report) => report.items),
+              },
+              skipped: [...skipped],
+            };
+          }
+          const executions = [...plans].map(([jobId, planned]) => {
+            ctx.batch.commitPlans(planned);
+            return ctx.batch.enqueue(jobId, [...planned.keys()]);
+          });
+          runner.kick();
+          return { executions, skipped: [...skipped] };
+        },
+        () => {
+          events.emitIn(scope, 'jobs');
+        },
+      );
+      return reply.code(202).send(presentPlanTask(task));
+    },
+  );
+
+  api.get<{ Params: { id: string } }>(
+    '/api/libraries/:id/execute',
+    {
+      schema: {
+        summary: 'Follow the latest Organize, Complete or version rename of a library',
+        description:
+          'The task `POST /api/libraries/{id}/execute` started: `status`, how far it got (`done` of `total` ' +
+          'files planned again, `current` the last), then the `report` of a `dryRun` or the `executions` ' +
+          'queued, with the `skipped` items, or the `error`. In memory: a restart forgets it; `null` ' +
+          'when none ran since. Announced by the `progress` event.',
+        params: idParams,
+        response: {
+          200: {
+            type: 'object',
+            required: ['task'],
+            properties: { task: { ...planTaskSchema, nullable: true } },
+          },
+          401: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    (request) => {
+      const library = find(store.config, request.params.id);
+      const task = ctx.planTasks.of(library.id);
+      return { task: task ? presentPlanTask(task) : null };
     },
   );
 }

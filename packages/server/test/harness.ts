@@ -106,6 +106,13 @@ export interface Harness {
    * run, keeps its status.
    */
   readonly write: (method: 'PUT' | 'POST', url: string, payload?: object) => Promise<MatchAnswer>;
+  /**
+   * Organizes, completes or names the version of items of a library (`POST …/execute`) and waits for
+   * the task that plans them again, answering as the route did when it was synchronous: a check is a
+   * 200 with its report and `skipped`, a run a 202 with its `executions` and `skipped`, and what the
+   * task refused keeps its status and its `{ error }`. A request refused up front keeps its own.
+   */
+  readonly select: (libraryId: string, body: object) => Promise<MatchAnswer>;
 }
 
 /** What `Harness.match` answers: the status and the body, read as a response's. */
@@ -185,6 +192,39 @@ export async function harness(
         }
         if (write?.status === 'failed') {
           return { statusCode: 500, json: (() => ({ error: write.error })) as MatchAnswer['json'] };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    },
+    select: async (libraryId, body) => {
+      const url = `/api/libraries/${libraryId}/execute`;
+      const started = await request('POST', url, body);
+      if (started.statusCode !== 202) {
+        return started;
+      }
+      for (;;) {
+        const { task } = (await request('GET', url)).json<{
+          task: {
+            status: string;
+            dryRun: boolean;
+            report: object | null;
+            executions: object[] | null;
+            skipped: string[];
+            error: { code: string; params?: object } | null;
+          } | null;
+        }>();
+        if (task?.status === 'done') {
+          const { report, executions, skipped } = task;
+          return {
+            statusCode: task.dryRun ? 200 : 202,
+            json: (() =>
+              task.dryRun
+                ? { ...report, skipped }
+                : { executions, skipped }) as MatchAnswer['json'],
+          };
+        }
+        if (task?.status === 'failed') {
+          return { statusCode: 409, json: (() => ({ error: task.error })) as MatchAnswer['json'] };
         }
         await new Promise((resolve) => setTimeout(resolve, 5));
       }

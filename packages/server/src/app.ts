@@ -27,6 +27,7 @@ import { registerImageRoutes } from './images.js';
 import { JobStore, type Job } from './jobs.js';
 import { registerLogRoutes } from './log-routes.js';
 import { UndoTasks } from './undo-tasks.js';
+import { LibraryPlanTasks } from './library-plan-tasks.js';
 import { registerMaintenanceRoutes, type TidyTask } from './maintenance-routes.js';
 import { DatabaseTasks } from './database-tasks.js';
 import { imdbRatingsOf } from './imdb-ratings.js';
@@ -85,6 +86,7 @@ import { Activity } from './activity.js';
 import {
   collectionSendSource,
   collectionWriteSource,
+  libraryPlanSource,
   maintenanceSource,
   imdbSource,
   matchSource,
@@ -338,6 +340,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     options.database,
     join(options.configDir, 'collection-images'),
   );
+  const planTasks = new LibraryPlanTasks((libraryId) => {
+    progress.announce({ libraryIds: [libraryId] });
+  });
   const collectionWrites = new WriteTasks((libraryId) => {
     progress.announce({ libraryIds: [libraryId] });
   });
@@ -1001,11 +1006,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       probes,
       completeness,
       seriesFiles: seriesFilesStore,
+      planTasks,
       batch: {
-        planVersions: (jobId, entryIds, screenSize) =>
-          service.planVersions(jobId, entryIds, screenSize),
-        commitVersions: (ready) => {
-          service.commitVersions(ready);
+        planVersions: (jobId, entryIds, screenSize, onProgress) =>
+          service.planVersions(jobId, entryIds, screenSize, onProgress),
+        planLive: (jobId, libraryId, targets, onProgress) =>
+          service.planLive(jobId, libraryId, targets, onProgress),
+        commitPlans: (ready) => {
+          service.commitPlans(ready);
         },
         dryRun: (jobId, entryIds, overrides) => service.dryRun(jobId, entryIds, overrides),
         enqueue: (jobId, entryIds) => service.enqueue(jobId, entryIds),
@@ -1149,6 +1157,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       imdbSource(imdbRatings, imdbNfoTasks),
       collectionSendSource(collectionSends, () => configStore.config),
       collectionWriteSource(collectionWrites, () => configStore.config),
+      libraryPlanSource(planTasks, () => configStore.config),
     ]);
     // A task is only known to have run if someone looked while it did, and a short one is over
     // before a client asks: the feed looks itself whenever something moves, and sends the list.

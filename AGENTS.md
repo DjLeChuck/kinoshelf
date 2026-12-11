@@ -1022,28 +1022,33 @@ run test/loop-bench.test.ts` replays an onboarding of 4 400 files and prints the
   edited since, or one that was never ours, is skipped as taken; so is any without `backupDir`). Such a plan
   leaves the item `incomplete`, so it shows under "Refresh". "Send again" of a failed correction scans
   without the choice (the job's candidate is not in the API).
-- **Rename and refresh** (`POST /api/libraries/:id/execute`, body `{ items, dryRun? }`): the items are
-  the `id`s of the library's list. The server finds each one's entry and scan job (`entryId`,
-  `scan_job_id` of its row), keeps what is still executable, and runs one plan per job under one batch
-  (the same machinery as `POST /api/plans/:id/execute`; nothing new is planned). "Rename" is the
-  items in state `rename`, "Refresh" those in state `incomplete`: the scan already planned only the
-  missing `write-file`/`download` operations for a video that is in place, so refreshing never
-  overwrites anything and never re-reads TMDB for what is there. A video in place with any write
-  still planned is `incomplete` (`describe`, `library-items.ts`), not only one whose own flags (NFO,
-  poster, fanart, logo) are false: the files of a show and its seasons' posters go with its first
-  episode and have no flag, and a show lacking only those would otherwise have no box to refresh it.
-  A dry run answers 200 with the
-  report (entries are the items' `entryId`) and `skipped` (nothing to do: done, never scanned,
-  unknown); otherwise 202 with the executions, and the batch shows in the history and can be undone.
-  409 `library.nothing-to-do` when nothing is left. The web's "Rename preview" dialog (`RunDialog`)
-  is the dry run, then the run. Rows added by an arrival carry no entry: they have nothing to run.
-  With `version: true` the chosen movies and episodes are planned again with `applyVersion`,
-  named with their label though already in place (a `move` in the same folder, undoable); the size
-  is the request's `screenSize` when given, else the one in the stored `parsed` of the scan, so
-  without either (an older scan, a name with no size) the file is read with ffprobe when the
-  setting is on, else refused
-  (409 `library.version-unavailable` when all are, else `skipped`). A dry run changes nothing; the run
-  stores the new plans (`commitVersions`) then queues the execution as any other.
+- **Organize, Complete and the version rename plan again at the click** (`POST /api/libraries/:id/execute`, body
+  `{ items, dryRun?, version?, screenSize? }`; `library-plan-tasks.ts`, `Service.planLive`; `lib/library-plan.ts`, `RunDialog`): the
+  items are the `id`s of the library's list. The scan's plan is **not** replayed: a subtitle added, a file moved or
+  gone since the scan would make the preview lie. The request checks what is cheap (`library.not-typed`, `library.transfer-in-progress`,
+  `library.plan-in-progress`, `library.nothing-to-do` when no item can still run) and answers **202 with a task**
+  (`GET /api/libraries/{id}/execute` follows the latest of the library: `done`/`total`/`current`, then the `report` of a
+  `dryRun` or the `executions` queued, `skipped`, or the `error`; in memory, announced by `progress`, an activity
+  `plan-library`/`plan-library-check`), since reading the disk and asking TMDB for each work lasts. The task asks the
+  server which items it may run (`executableIds`: "Organize" is the items to rename, "Complete" those `incomplete`; `versionableIds`
+  for a version), reads each one's path from the library's row (not from the scan's entry), leaves out a file the disk no longer
+  has, and plans a work's files **together** (`planGroup`, so a show's own files go with one episode, not each). What has
+  something to do is stored (`commitPlans`, `to-rename`) then queued as any execution (the History shows the batch, undoable);
+  a check runs `Service.dryRun` over those plans. A conflict, a file already as the profile wants it and a file that is gone
+  go to `skipped`. A run plans again after the preview, so it does what the disk says then. The Arrivals' "Transfer" still
+  replays the stored plan (what the owner validated is what runs). `skipped` also lists items with nothing to do, and 409
+  `library.nothing-to-do` ends the task when none is left. The executor still re-checks every destination before writing.
+  "Complete" is the items in state `incomplete`: the scan planned only the missing `write-file`/`download` operations for a video in place, so completing
+  never overwrites anything. A video in place with any write still planned is `incomplete` (`describe`, `library-items.ts`), not only one
+  whose own flags (NFO, poster, fanart, logo) are false: the files of a show and its seasons' posters go with its first
+  episode and have no flag, and a show lacking only those would otherwise have no box to complete. The web's "Organize
+  preview" dialog (`RunDialog`) is the check, then the run. Rows added by an arrival carry no entry: they have nothing to run.
+  With `version: true` the chosen movies and episodes are planned with `applyVersion`, named with their label though already
+  in place (a `move` in the same folder, undoable); the size is the request's `screenSize` when given, else the one in the stored
+  `parsed` of the scan, so without either (an older scan, a name with no size) the file is read with ffprobe when the
+  setting is on, else refused (409 `library.version-unavailable` when all are, else `skipped`). A check changes nothing; a run stores the new
+  plans then queues the execution as any other. Tests use `h.select` (the harness waits for the task and answers as the
+  route did when synchronous).
 - **A stored plan is as old as its analysis.** Two releases of one movie are two jobs planned before
   either moves, so `Service.prepare` plans a movie or an episode again, against the disk as it is,
   when its main destination exists by the time it runs, or when it says no size and another version of

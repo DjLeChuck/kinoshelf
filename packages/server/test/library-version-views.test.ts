@@ -490,7 +490,7 @@ describe('a release with a Subs folder, in the preview of a rename', () => {
     await h.request('POST', '/api/libraries/films/scan');
     await h.app.jobs.idle();
 
-    const preview = await h.request('POST', '/api/libraries/films/execute', {
+    const preview = await h.select('films', {
       items: [itemId(video)],
       dryRun: true,
     });

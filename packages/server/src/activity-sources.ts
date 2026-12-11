@@ -2,6 +2,7 @@ import type { Config } from '@kinoshelf/core';
 import type { ActivitySource, ActivityTask } from './activity.js';
 import type { ExecutionStore } from './executions.js';
 import type { JobStore } from './jobs.js';
+import type { LibraryPlanTasks } from './library-plan-tasks.js';
 import type { ProgressTracker } from './progress.js';
 import type { SendTasks, WriteTasks } from './collection-tasks.js';
 import type { DatabaseTasks } from './database-tasks.js';
@@ -284,6 +285,26 @@ export function collectionWriteSource(writes: WriteTasks, config: () => Config):
           current: write.current,
           href: `/libraries/${libraryId}?vue=collections`,
           error: write.error,
+        }),
+      ),
+  };
+}
+
+/** Organize, Complete and the version rename: planned again against the disk before they are shown or queued. */
+export function libraryPlanSource(plans: LibraryPlanTasks, config: () => Config): ActivitySource {
+  return {
+    list: () =>
+      plans.all().map(([libraryId, plan]) =>
+        task({
+          id: `plan-library:${libraryId}`,
+          kind: 'library-plan',
+          code: plan.dryRun ? 'plan-library-check' : 'plan-library',
+          params: { name: nameOf(config(), libraryId, libraryId) },
+          status: plan.status,
+          ...counted(plan.done, plan.total),
+          current: plan.current,
+          href: `/libraries/${libraryId}`,
+          error: plan.error,
         }),
       ),
   };

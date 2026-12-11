@@ -1680,26 +1680,38 @@ export const libraryPatchSchema = {
   },
 } as const;
 
-/** A dry run of a selection: the report of `executionReportSchema`, and what could not be planned. */
-export const selectionReportSchema = {
-  ...executionReportSchema,
-  required: [...executionReportSchema.required, 'skipped'],
+/**
+ * The latest Organize, Complete or version rename of a library (`LibraryPlanTask`): planned again
+ * against the disk in the background, then a report (`dryRun`) or the executions queued.
+ */
+export const planTaskSchema = {
+  type: 'object',
+  required: [
+    'status',
+    'dryRun',
+    'done',
+    'total',
+    'current',
+    'report',
+    'executions',
+    'skipped',
+    'error',
+  ],
   properties: {
-    ...executionReportSchema.properties,
+    status: { type: 'string', enum: ['running', 'done', 'failed'] },
+    dryRun: { type: 'boolean' },
+    done: { type: 'integer' },
+    total: { type: 'integer' },
+    current: { type: 'string', nullable: true },
+    report: { ...executionReportSchema, nullable: true },
+    executions: { type: 'array', items: executionSchema, nullable: true },
     skipped: {
       type: 'array',
       items: { type: 'string' },
-      description: 'Items of the selection with nothing to do (already done, or not scanned).',
+      description:
+        'Items of the selection with nothing to do now (already done, a file that is gone, a conflict).',
     },
-  },
-} as const;
-
-export const selectionRunSchema = {
-  type: 'object',
-  required: ['executions', 'skipped'],
-  properties: {
-    executions: { type: 'array', items: executionSchema },
-    skipped: selectionReportSchema.properties.skipped,
+    error: { ...errorInfo, nullable: true },
   },
 } as const;
 
