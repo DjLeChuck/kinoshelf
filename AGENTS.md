@@ -987,7 +987,9 @@ run test/loop-bench.test.ts` replays an onboarding of 4 400 files and prints the
   counts shows, not files, and is not a filter of `GET .../items`: it narrows `.../shows?missing=true`.
   The NFO column of an episode is its own `<file>.nfo`. The show's files (`tvshow.nfo`, poster, fanart, logo) and
   a season's poster are looked for **on the disk** by `SeriesFiles` (`series-files.ts`, `series_files`, disposable) once a series library's rows change (scan, transfer, undo, startup), in
-  one go for the burst, then emit `history`: `GET .../shows` gives `nfo`/`poster`/`fanart`/`logo` per show and
+  one go for the burst (16 shows at once; **a share that stops answering holds libuv's 4 threads**, and with them every other
+  asynchronous file call of the server, since the 60 s timeout frees the pass and not the `access`: a known limit of the platform,
+  `UV_THREADPOOL_SIZE` is the knob), then emit `history`: `GET .../shows` gives `nfo`/`poster`/`fanart`/`logo` per show and
   `GET .../shows/:tmdbId` a `poster` per season, `null` when the profile writes no such file, when no video
   of the show is in place yet (its folder is unknown) or before it was looked at. The planner cannot say it:
   it leaves out what exists, and keeps a show-level file on one episode only (`shareCompanions`). `missing-show-files` is a tree filter (it counts shows, like `missing-episodes`): `GET .../shows?incomplete=true`

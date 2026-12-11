@@ -18,6 +18,11 @@ All notable changes to Kinoshelf are written here. The format follows
 - The history no longer reads every analysis ever made to list a page.
 - Undoing a batch is refused while a tidy-up or a change of NFO is running, and a tidy-up is refused while an undo, a
   scan or a transfer is running; an NFO moved away while it is rewritten counts as missing instead of failing the run.
+- Adding IMDb ratings to the NFO of a large library no longer reads the whole library again for each movie, and an
+  NFO over 1 MiB is left alone instead of being read whole. A file of ratings with a line that never ends is refused.
+- Choosing TMDB's images for every collection no longer rebuilds the whole collections list for each image.
+- Collection images that nothing refers to any more (a rename that replaced another collection's, a choice that failed
+  halfway) are removed, daily, once an hour old.
 - Two programs (the CLI and the server) starting together on a database to migrate no longer try to apply the same
   migration twice.
 
