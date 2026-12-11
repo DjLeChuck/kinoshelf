@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   addImdbRating,
@@ -14,7 +14,7 @@ import {
 } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
 import { movieNfoPlaces } from './collections.js';
-import { isUnsettled, type LibraryItemStore } from './library-items.js';
+import { isUnsettled, type LibraryItem, type LibraryItemStore } from './library-items.js';
 import type { ImdbRatings } from './imdb-ratings.js';
 import { failureOf, type MatchFailure } from './matches.js';
 import type { ProgressTracker } from './progress.js';
@@ -60,6 +60,20 @@ const empty = (): ImdbNfoCounts => ({ rewritten: 0, already: 0, noRating: 0, kep
 export const writesNfo = (library: LibraryConfig, config: Config): boolean =>
   library.type !== undefined && buildProfile(libraryProfile(library, config)).nfo !== null;
 
+/** The settled movies of a library's rows, by TMDB id. */
+function moviesOf(rows: readonly LibraryItem[]): Map<number, LibraryItem[]> {
+  const byId = new Map<number, LibraryItem[]>();
+  for (const row of rows) {
+    if (row.kind === 'movie' && row.tmdbId !== null && !isUnsettled(row)) {
+      byId.set(row.tmdbId, [...(byId.get(row.tmdbId) ?? []), row]);
+    }
+  }
+  return byId;
+}
+
+/** The largest NFO read to add a rating to: more is left as it is, counted `kept`. */
+const MAX_NFO_BYTES = 1_048_576;
+
 /**
  * Adds IMDb's rating to the NFO Kinoshelf wrote before the setting was on. **The one place an NFO
  * is rewritten for a reason other than the owner changing a collection**, on the same terms
@@ -103,6 +117,8 @@ export class ImdbNfo {
     tmdbId: number,
     batchId: string,
     folders: Set<string>,
+    /** The movies of the library by TMDB id, read once by a bulk run; read here when `undefined`. */
+    movies?: ReadonlyMap<number, readonly LibraryItem[]>,
   ): Promise<ImdbNfoCounts> {
     const counts = empty();
     const config = this.deps.config();
@@ -116,9 +132,7 @@ export class ImdbNfo {
         targets.push({ folder, path: join(folder, name) });
       }
     } else {
-      const rows = this.deps.items
-        .all(library.id)
-        .filter((row) => row.kind === 'movie' && row.tmdbId === tmdbId && !isUnsettled(row));
+      const rows = (movies ?? moviesOf(this.deps.items.all(library.id))).get(tmdbId) ?? [];
       for (const [folder, paths] of movieNfoPlaces(
         this.deps.items,
         library,
@@ -130,6 +144,19 @@ export class ImdbNfo {
       }
     }
     for (const target of targets) {
+      const size = await stat(target.path).then(
+        (info) => info.size,
+        () => undefined,
+      );
+      if (size === undefined) {
+        counts.missing += 1;
+        continue;
+      }
+      // An NFO is a few KB: a file this big is not one Kinoshelf wrote, and is not read whole to find out.
+      if (size > MAX_NFO_BYTES) {
+        counts.kept += 1;
+        continue;
+      }
       const text = await readFile(target.path, 'utf8').catch(() => undefined);
       if (text === undefined) {
         counts.missing += 1;
@@ -182,9 +209,13 @@ export class ImdbNfo {
     const batchId = options.batchId ?? randomUUID();
     const totals = options.totals ?? empty();
     const folders = new Set<string>();
+    // One read of the library, not one per work: with thousands of movies that was thousands of full
+    // reads held on the event loop.
+    const movies =
+      library.type === 'series' ? undefined : moviesOf(this.deps.items.all(library.id));
     let done = 0;
     for (const id of ids) {
-      const counts = await this.work(library, id, batchId, folders);
+      const counts = await this.work(library, id, batchId, folders, movies);
       for (const key of Object.keys(totals) as (keyof ImdbNfoCounts)[]) {
         totals[key] += counts[key];
       }

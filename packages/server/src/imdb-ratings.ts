@@ -31,6 +31,31 @@ const capped = (limit: number, what: string): Transform => {
   });
 };
 
+/** A row is an id and two numbers: no line of the file comes near this. */
+const MAX_LINE = 1024;
+
+/**
+ * Refuses a stream that goes on past `MAX_LINE` bytes without a line break: `readline` would keep
+ * the whole "line" in memory, which the cap on the expanded size alone bounds only at 256 MB.
+ */
+const lineCapped = (limit: number): Transform => {
+  // Bytes of the line in progress that earlier chunks already held.
+  let run = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      const firstBreak = chunk.indexOf(10);
+      const lastBreak = chunk.lastIndexOf(10);
+      // A line inside one chunk is bounded by the chunk; only one that spans chunks can grow.
+      const reached = run + (firstBreak === -1 ? chunk.length : firstBreak);
+      run = lastBreak === -1 ? reached : chunk.length - lastBreak - 1;
+      done(
+        reached > limit ? new Error('The IMDb ratings file has a line that is too long') : null,
+        chunk,
+      );
+    },
+  });
+};
+
 export interface ImdbTask {
   status: 'running' | 'done' | 'failed';
   /** Rows written so far; the file does not say how many there are, so there is no total. */
@@ -248,6 +273,7 @@ export class ImdbRatings {
       capped(this.options.maxCompressed ?? MAX_COMPRESSED, 'download'),
       createGunzip(),
       capped(this.options.maxExpanded ?? MAX_EXPANDED, 'expanded'),
+      lineCapped(MAX_LINE),
       () => undefined,
     );
     const lines = createInterface({ input, crlfDelay: Infinity });

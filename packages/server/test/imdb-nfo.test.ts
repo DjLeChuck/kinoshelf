@@ -95,6 +95,14 @@ describe('POST /api/libraries/:id/imdb-nfo', () => {
     expect(await readFile(nfo, 'utf8')).toContain('by hand');
   });
 
+  it('does not read an NFO far bigger than any Kinoshelf wrote, and counts it as left', async () => {
+    const { nfo, download, add } = await organized();
+    download();
+    await writeFile(nfo, `${await readFile(nfo, 'utf8')}${'x'.repeat(1_100_000)}`);
+
+    expect((await add()).json()).toMatchObject({ rewritten: 0, kept: 1, batchId: null });
+  });
+
   it('says nothing is written for a work the file does not know', async () => {
     const { h, nfo, add } = await organized();
     h.database.exec(`INSERT INTO imdb_ratings (id, rating, votes) VALUES ('tt0', 1, 1)`);

@@ -104,6 +104,21 @@ describe('ImdbRatings', () => {
     expect(bomb.task()).toMatchObject({ status: 'failed' });
   });
 
+  it('refuses a file with a line longer than a row can be, before holding it whole', async () => {
+    const header = 'tconst\taverageRating\tnumVotes\n';
+    const fine = new ImdbRatings(new Database(':memory:'), {
+      fetch: served(gzipSync(`${header}tt1\t5\t1\ntt2\t6\t2\n`)),
+    });
+    await fine.refresh();
+    expect(fine.task()).toMatchObject({ status: 'done', done: 2 });
+
+    // Rows after it are good: only its length is wrong, and it spans more than one chunk.
+    const long = `${header}${'x'.repeat(200_000)}\ntt1\t5\t1\n`;
+    const tooLong = new ImdbRatings(new Database(':memory:'), { fetch: served(gzipSync(long)) });
+    await tooLong.refresh();
+    expect(tooLong.task()).toMatchObject({ status: 'failed' });
+  });
+
   it('never follows a redirection, and skips an id no dataset would hold', async () => {
     let redirect: RequestInit['redirect'];
     const spy: typeof fetch = (_url, init) => {
