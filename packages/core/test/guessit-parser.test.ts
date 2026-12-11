@@ -354,6 +354,14 @@ describe('GuessitParser', () => {
       });
     });
 
+    it("keeps a folder named `Title - Subtitle` over the file name's own title", () => {
+      expect(
+        parser.parse(
+          'Ça - Bienvenue à Derry (2025)/Saison 01/IT.Welcome.to.Derry.S01E05.MULTi.1080p.mkv',
+        ),
+      ).toMatchObject({ kind: 'episode', title: 'Ça', subtitle: 'Bienvenue à Derry', year: 2025 });
+    });
+
     it('keeps the year of the folder when only the title comes from the file', () => {
       expect(
         parser.parse('Fondation (2021)/Saison 01/Foundation.S01E01.MULTi.VFF.1080p.mkv'),
