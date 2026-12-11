@@ -13,7 +13,14 @@ import {
 } from './oidc-config.js';
 import { errorSchema } from './schemas.js';
 import { accountOf, sessionToken } from './session-routes.js';
-import { createSession, readCookie, SESSION_TTL_MS, sessionCookie, sessionOf } from './sessions.js';
+import {
+  createSession,
+  hash,
+  readCookie,
+  SESSION_TTL_MS,
+  sessionCookie,
+  sessionOf,
+} from './sessions.js';
 import type { Config } from '@kinoshelf/core';
 
 /** Holds the transaction's binding between the redirect to the provider and its callback. */
@@ -151,6 +158,7 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
           throw new OidcError('auth.oidc-not-configured');
         }
         let accountId: number | undefined;
+        let sessionHash: string | undefined;
         if (purpose === 'link') {
           // The session cookie comes here (same origin), not to the callback: it is read now.
           const token = sessionToken(request);
@@ -159,6 +167,7 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
             return { url: failureUrl(purpose, { code: 'auth.unauthorized' }), status: 303 };
           }
           accountId = session.accountId;
+          sessionHash = hash(token ?? '');
         } else {
           const wait = ctx.attempts.waitFor(request.ip);
           if (wait > 0) {
@@ -190,6 +199,7 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
         const { url, binding } = await ctx.oidc.begin({
           purpose,
           ...(accountId === undefined ? {} : { accountId }),
+          ...(sessionHash === undefined ? {} : { sessionHash }),
           returnTo,
           redirectUri: redirectUriOf(publicOrigin(request, ctx.env)),
           address: addressKey(request.ip),
@@ -251,7 +261,13 @@ export function registerOidcPublicRoutes(app: FastifyInstance, ctx: OidcRoutesCo
             throw new OidcError('auth.oidc-expired');
           }
           try {
-            linkIdentity(ctx.database, transaction.accountId, identity);
+            linkIdentity(
+              ctx.database,
+              transaction.accountId,
+              identity,
+              new Date(),
+              transaction.sessionHash,
+            );
           } catch (error) {
             // Held by another account: refused, never moved from one to the other.
             throw new OidcError('auth.oidc-failed', undefined, String(error));

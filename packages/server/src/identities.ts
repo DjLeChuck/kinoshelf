@@ -83,10 +83,12 @@ export function linkIdentity(
   accountId: number,
   identity: Identity,
   now = new Date(),
+  keepSession?: string,
 ): void {
   // One transaction: an identity held by another account makes the insert fail, and the link the
   // owner had must not have been deleted on the way.
   database.transaction(() => {
+    const before = identityOf(database, accountId);
     database.prepare('DELETE FROM account_identities WHERE account_id = ?').run(accountId);
     database
       .prepare(
@@ -100,6 +102,18 @@ export function linkIdentity(
         identity.subject,
         now.toISOString(),
       );
+    // The sessions the provider opened vouch for the identity that was linked, not for this one. The
+    // session that asked for the link is spared (its hash comes from `start`: the callback's own
+    // request carries no session cookie), and so is every session when nothing changed.
+    if (
+      before !== undefined &&
+      (before.issuer !== identity.issuer ||
+        before.claim !== identity.claim ||
+        before.value !== identity.value ||
+        before.subject !== identity.subject)
+    ) {
+      endOidcSessions(database, accountId, keepSession);
+    }
   })();
 }
 

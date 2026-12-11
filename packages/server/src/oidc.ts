@@ -32,6 +32,8 @@ export interface OidcTransaction {
   purpose: OidcPurpose;
   /** `link` only: whose session asked, read at `start` (the callback carries no session cookie). */
   accountId?: number;
+  /** `link` only: the hash of that session, spared when the link changes who the provider's sessions vouch for. */
+  sessionHash?: string;
   /** A path of this server, already checked. */
   returnTo: string;
   /** Frozen at `start`, and reused as is when the code is exchanged: the provider compares them. */
@@ -352,6 +354,7 @@ export class OidcClient {
   async begin(input: {
     purpose: OidcPurpose;
     accountId?: number;
+    sessionHash?: string;
     returnTo: string;
     redirectUri: string;
     address?: string;
@@ -381,6 +384,7 @@ export class OidcClient {
       verifier,
       purpose: input.purpose,
       ...(input.accountId === undefined ? {} : { accountId: input.accountId }),
+      ...(input.sessionHash === undefined ? {} : { sessionHash: input.sessionHash }),
       returnTo: input.returnTo,
       redirectUri: input.redirectUri,
       binding,

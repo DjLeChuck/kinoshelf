@@ -9,7 +9,7 @@ import {
   unlinkAll,
   unlinkIdentity,
 } from '../src/identities.js';
-import { createSession, sessionOf } from '../src/sessions.js';
+import { createSession, hash, sessionOf } from '../src/sessions.js';
 
 const ME = {
   issuer: 'https://id.example',
@@ -115,6 +115,35 @@ describe('identities', () => {
       dropStaleIdentities(database, { issuer: ME.issuer, claim: 'email' });
       expect(alive(database, oidc)).toBe(false);
       expect(alive(database, key)).toBe(true);
+    });
+
+    it('ends them when another identity is linked, sparing the session that linked it', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc, key } = sessions(database);
+      const asker = createSession(database, { accountId: 1, method: 'oidc' });
+
+      linkIdentity(database, 1, { ...ME, value: 'someone-else' }, new Date(), hash(asker));
+
+      expect(alive(database, oidc)).toBe(false);
+      expect(alive(database, asker)).toBe(true);
+      expect(alive(database, key)).toBe(true);
+    });
+
+    it('ends them when the same name is now another identity at the provider', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc } = sessions(database);
+      linkIdentity(database, 1, { ...ME, subject: 'sub-2' });
+      expect(alive(database, oidc)).toBe(false);
+    });
+
+    it('keeps them when the same identity is linked again', () => {
+      const database = fresh();
+      linkIdentity(database, 1, ME);
+      const { oidc } = sessions(database);
+      linkIdentity(database, 1, ME);
+      expect(alive(database, oidc)).toBe(true);
     });
   });
 });
