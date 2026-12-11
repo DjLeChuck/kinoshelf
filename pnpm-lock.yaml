@@ -71,8 +71,8 @@ importers:
   packages/core:
     dependencies:
       guessit-js:
-        specifier: ^4.8.0
-        version: 4.8.0
+        specifier: ^5.5.1
+        version: 5.5.1
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -97,8 +97,8 @@ importers:
         version: 4.6.7
     devDependencies:
       guessit-js:
-        specifier: ^4.8.0
-        version: 4.8.0
+        specifier: ^5.5.1
+        version: 5.5.1
       prettier:
         specifier: ^3.10.2
         version: 3.10.2
@@ -1662,8 +1662,8 @@ packages:
     resolution: {integrity: sha512-c/c15i26VrJ4IRt5Z89DnIzCGDn9EcebibhAOjw5ibqEHsE1wLUgkPn9RDmNcUKyU87GeaL633nyJ+pplFR2ZQ==}
     engines: {node: '>=18'}
 
-  guessit-js@4.8.0:
-    resolution: {integrity: sha512-yXOXpb5aXXcFlAvkTjYSHU0ZVm7Xz0WTdEWKjBnbzoV31iI7RqN8TtwGNTS+BmHFUUQit3/d2Cntca1WZFMZyQ==}
+  guessit-js@5.5.1:
+    resolution: {integrity: sha512-N6aJwiWYhDQ3YlTRyeGlubDE8IT7/namJ7WobXNe111haiiI+LV8zn/12X1LyYWQKqhecbI77JbT89/AH+qixQ==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -3906,7 +3906,7 @@ snapshots:
 
   globals@16.5.0: {}
 
-  guessit-js@4.8.0: {}
+  guessit-js@5.5.1: {}
 
   hashery@1.5.1:
     dependencies:
