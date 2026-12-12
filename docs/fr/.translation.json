@@ -8,20 +8,20 @@
     "commit": "8fd0a883c3de14f09fefd32a98d4951126b2c17d"
   },
   "2-libraries.md": {
-    "sha256": "c6fcdf854bca42f2e8d0bdd653d1fcf3b85a6ac0d4b4bcfea4fd9d92096b6aac",
-    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
+    "sha256": "cb02d5db265e5795760b0da2a9cde81137085ba5a0363df32e36a54c5334b5a4",
+    "commit": "830efb3c122b2ad6c1ec7fcb0c5a88b44b2d0845"
   },
   "3-system.md": {
-    "sha256": "a108e5880384f28319fda5b9d12e482517e9dd0e1ecf13b21e72264485072873",
-    "commit": "f04c7edd75196c183b5452383565f8e3759aa928"
+    "sha256": "88bdb6211df24522f558878b9a30b396a18ea799aa1cb44eb3dd6a0fa7d1eac9",
+    "commit": "ab1c407b4b59716ff554205ff142706db6ed1844"
   },
   "4-getting-downloads-in.md": {
     "sha256": "c9b42583b7bdb0127ef9d1debc3d7f116e7b0becc2a7277b223136949916546e",
     "commit": "e621f6e33ee6fd5019f73b123968940d734841c5"
   },
   "5-output-options.md": {
-    "sha256": "87b45705991823f636f0e8b8fc1ec034f92d92abf63c378d512ef96b1e82e227",
-    "commit": "970b55120e07addbba820093803a13e0d120536e"
+    "sha256": "bb2dca08305fa4016eeffd22b6dce3e75f568525da38fd7b75fe192692ec4189",
+    "commit": "ab1c407b4b59716ff554205ff142706db6ed1844"
   },
   "6-configuration.md": {
     "sha256": "7e00f76fad8ac408088636a22e91f1c90e80b4b2016fa32e10a70fb4dc424852",

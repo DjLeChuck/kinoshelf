@@ -88,9 +88,16 @@ travailleraient sur les mêmes fichiers.
   passée par les règles d’arrivée, donc son dossier `Subs` reste. Les fichiers sont nommés par langue
   (`<video>.fr.srt`, `.forced` et `.sdh` conservés). Un fichier sans langue dans son nom, ou un second pour une
   langue déjà prise, reste où il est, et le rapport le liste avec la raison. Annulable depuis l’Historique.
+- **Mettre aussi de côté les NFO et images écrits par Kinoshelf** (désactivé par défaut, seulement pour une
+  bibliothèque dont les métadonnées sont `none`) : après un passage d’une bibliothèque de `nfo` à `none`, ce que
+  Kinoshelf a écrit reste, et un lecteur comme Jellyfin ou Kodi continue de lire des NFO qui ne sont plus mis à
+  jour. Seuls les fichiers faits par Kinoshelf et que personne n’a modifiés depuis sont pris, dans
+  `<config>/replaced/` ; un fichier que vous avez changé, un fichier disparu ou un fichier écrit par un autre
+  outil reste où il est, et le rapport compte ceux modifiés depuis. Annulable depuis l’Historique. Une
+  bibliothèque qui écrit encore des métadonnées est refusée.
 - La tâche s’exécute en arrière-plan avec une barre, et la page la retrouve si vous partez et revenez.
 
-Le même nettoyage est disponible en ligne de commande (`kinoshelf tidy`, voir [Ligne de commande](7-cli.md)).
+Le nettoyage des dossiers et des fichiers est disponible en ligne de commande (`kinoshelf tidy`, voir [Ligne de commande](7-cli.md)) ; la mise de côté des métadonnées n’existe que dans l’onglet Maintenance.
 
 ### Base de données et fichiers
 

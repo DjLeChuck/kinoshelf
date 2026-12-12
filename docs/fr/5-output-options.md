@@ -12,6 +12,8 @@ de dossiers et de fichiers : voir [Masques personnalisés](#masques-personnalis�
 | `metadata` | `none`    | Aucun fichier de métadonnées : le lecteur va chercher les siennes                                                                |
 |            | `nfo`     | NFO au format Kodi et illustrations : `poster.jpg`, `fanart.jpg`, `clearlogo.png`, ceux des saisons et des épisodes (par défaut) |
 
+- Passer une bibliothèque de `nfo` à `none` arrête l’écriture et laisse ce qui a été écrit : l’onglet Maintenance
+  peut mettre ces NFO et images de côté (voir [Maintenance](3-system.md#maintenance)).
 - Avec `no-id`, deux œuvres de même titre et de même année sont ambiguës pour le lecteur. Avec `nfo`,
   le NFO dit déjà de quelle œuvre il s’agit (`<uniqueid type="tmdb">`) : l’id dans le nom est donc
   facultatif.
