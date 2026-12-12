@@ -11,6 +11,7 @@ import {
   type LoadedMetadata,
   executePlan,
   madeByUs,
+  mapLimited,
   undoBatch,
   selectItems,
   type Candidate,
@@ -1283,10 +1284,12 @@ export class Service {
     }
     const total = [...groups.values()].reduce((sum, { files }) => sum + files.length, 0);
     let done = 0;
-    for (const { candidate, files } of groups.values()) {
+    // The works are told apart a few at a time: on a cold cache each is a request to the provider,
+    // and a library of a thousand films one after another waits a thousand round trips.
+    await mapLimited([...groups.values()], WORKS_AT_ONCE, async ({ candidate, files }) => {
       const [main] = files;
       if (!main) {
-        continue;
+        return;
       }
       let planned: { file: Entry; item: PlanItem }[];
       try {
@@ -1300,7 +1303,7 @@ export class Service {
         for (const file of files) {
           failed.set(file.id, asError(error));
         }
-        continue;
+        return;
       }
       for (const { file, item } of planned) {
         if (item.status === 'conflict') {
@@ -1311,7 +1314,7 @@ export class Service {
           unchanged.add(file.id);
         }
       }
-    }
+    });
     return { ready, refused, unchanged, gone, failed };
   }
 
@@ -1763,6 +1766,9 @@ function toCandidate(stored: StoredCandidate): Candidate {
     ...(stored.posterPath !== undefined && { posterPath: stored.posterPath }),
   };
 }
+
+/** Works planned at once (as many as the analysis of a scan reads details for). */
+const WORKS_AT_ONCE = 4;
 
 /** What was thrown, as an error (a provider may throw anything). */
 const asError = (thrown: unknown): Error =>

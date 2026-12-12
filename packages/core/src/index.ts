@@ -101,6 +101,7 @@ export {
 export {
   analyze,
   classifyItem,
+  mapLimited,
   type Analysis,
   type AnalysisEntry,
   type AnalyzeOptions,

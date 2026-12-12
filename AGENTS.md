@@ -1035,7 +1035,7 @@ run test/loop-bench.test.ts` replays an onboarding of 4 400 files and prints the
   has, and plans a work's files **together** (`planGroup`, so a show's own files go with one episode, not each). What has
   something to do is stored (`commitPlans`, `to-rename`) then queued as any execution (the History shows the batch, undoable);
   a check runs `Service.dryRun` over those plans. A conflict, a file already as the profile wants it and a file that is gone
-  go to `skipped`. A run plans again after the preview, so it does what the disk says then. The Arrivals' "Transfer" still
+  go to `skipped`; so does a work the provider cannot give (the others are planned, the cause is a `scan` log line), and only when none can be planned is that cause the task's error. The version rename reads the row's path too. The works are planned four at a time (`WORKS_AT_ONCE`, as many as a scan reads details for): measured with `KINOSHELF_BENCH=1 [KINOSHELF_BENCH_TMDB_MS=30] pnpm vitest run test/live-plan-bench.test.ts --silent=false` (1500 films: 4 s with a warm cache, 15 s when each work costs 30 ms, 51 s one after another; the loop stays free). A run plans again after the preview, so it does what the disk says then. The Arrivals' "Transfer" still
   replays the stored plan (what the owner validated is what runs). `skipped` also lists items with nothing to do, and 409
   `library.nothing-to-do` ends the task when none is left. The executor still re-checks every destination before writing.
   "Complete" is the items in state `incomplete`: the scan planned only the missing `write-file`/`download` operations for a video in place, so completing
