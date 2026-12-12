@@ -303,6 +303,7 @@ describe('the purge of a running server', () => {
     const cache = new SqliteHttpCache(database);
     cache.set('old', { status: 200, body: '{}' }, Date.now() - 1000);
     cache.set('fresh', { status: 200, body: '{}' }, Date.now() + 60_000);
+    cache.flush();
     track(await buildApp(options(database)));
     expect(
       database

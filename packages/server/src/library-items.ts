@@ -509,6 +509,18 @@ export class LibraryItemStore {
     return found;
   }
 
+  /**
+   * Many probes in one transaction: ffprobe is slow, but each commit is an `fsync` that holds the
+   * server until the disk answers, so the background pass stores its results in lots.
+   */
+  setProbes(probes: readonly { libraryId: string; path: string; probe: Probe }[]): void {
+    this.database.transaction(() => {
+      for (const { libraryId, path, probe } of probes) {
+        this.setProbe(libraryId, path, probe);
+      }
+    })();
+  }
+
   setProbe(libraryId: string, path: string, probe: Probe): void {
     // The picture size is what tells a show's versions apart.
     this.changed(libraryId, this.showsAt(libraryId, ' AND path = ?', [path]));

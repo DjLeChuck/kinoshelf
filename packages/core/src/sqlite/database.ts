@@ -28,9 +28,11 @@ export interface RunResult {
 
 export class Statement<Params extends unknown[] = unknown[], Result = unknown> {
   readonly #statement: StatementSync;
+  readonly #onWrite: () => void;
 
-  constructor(statement: StatementSync) {
+  constructor(statement: StatementSync, onWrite: () => void = () => undefined) {
     this.#statement = statement;
+    this.#onWrite = onWrite;
   }
 
   /** Rows as arrays of values instead of objects, until called again with `false`. */
@@ -40,6 +42,7 @@ export class Statement<Params extends unknown[] = unknown[], Result = unknown> {
   }
 
   run(...params: Params): RunResult {
+    this.#onWrite();
     const result = this.#statement.run(...(params as unknown[] as never[]));
     return { changes: Number(result.changes), lastInsertRowid: result.lastInsertRowid };
   }
@@ -74,6 +77,8 @@ export class Database {
   readonly #database: DatabaseSync;
   /** How many transactions are open: a nested one is a savepoint. */
   #depth = 0;
+  #autocommits = 0;
+  readonly #autocommitSql = new Map<string, number>();
   readonly name: string;
   readonly memory: boolean;
 
@@ -88,6 +93,20 @@ export class Database {
     return this.#database.isOpen;
   }
 
+  /**
+   * How many writes were committed on their own, outside any transaction: each is an `fsync`, and
+   * the driver being synchronous, each holds the whole server until the disk answers. A test that
+   * runs the same work over 1x and 4x the files holds that this number does not follow them.
+   */
+  get autocommits(): number {
+    return this.#autocommits;
+  }
+
+  /** The statements behind `autocommits`, most frequent first: where a loop of writes hides. */
+  get autocommitStatements(): [string, number][] {
+    return [...this.#autocommitSql].sort((a, b) => b[1] - a[1]);
+  }
+
   get inTransaction(): boolean {
     return this.#database.isTransaction;
   }
@@ -95,7 +114,12 @@ export class Database {
   prepare<Params extends unknown[] = unknown[], Result = unknown>(
     sql: string,
   ): Statement<Params, Result> {
-    return new Statement<Params, Result>(this.#database.prepare(sql));
+    return new Statement<Params, Result>(this.#database.prepare(sql), () => {
+      if (!this.#database.isTransaction) {
+        this.#autocommits += 1;
+        this.#autocommitSql.set(sql, (this.#autocommitSql.get(sql) ?? 0) + 1);
+      }
+    });
   }
 
   exec(sql: string): this {

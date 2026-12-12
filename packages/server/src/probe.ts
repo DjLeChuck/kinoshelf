@@ -352,6 +352,9 @@ export interface ProbeQueueDeps {
  * stops at the next file when one arrives. A probe from a page jumps the line. It lives in memory:
  * on start it is rebuilt from the rows never probed.
  */
+/** Probes stored together by the background pass. */
+const PROBE_LOT = 25;
+
 export class ProbeQueue {
   private readonly waiting = new Map<string, Wanted>();
   private loop: Promise<void> | undefined;
@@ -429,6 +432,23 @@ export class ProbeQueue {
   }
 
   private async drain(): Promise<void> {
+    try {
+      await this.drainWaiting();
+    } finally {
+      this.flush();
+    }
+  }
+
+  /** What the pass has read and not stored yet, written as one transaction. */
+  private readonly unsaved: { libraryId: string; path: string; probe: Probe }[] = [];
+
+  private flush(): void {
+    if (this.unsaved.length > 0) {
+      this.deps.store.setProbes(this.unsaved.splice(0));
+    }
+  }
+
+  private async drainWaiting(): Promise<void> {
     while (!this.stopped && !this.deps.busy()) {
       const next = this.waiting.entries().next();
       if (next.done) {
@@ -442,11 +462,11 @@ export class ProbeQueue {
       if (!this.deps.store.probeOf(wanted.libraryId, wanted.path)) {
         continue;
       }
-      await this.probe(wanted);
+      await this.probe(wanted, true);
     }
   }
 
-  private async probe({ libraryId, path }: Wanted): Promise<Probe | undefined> {
+  private async probe({ libraryId, path }: Wanted, inLots = false): Promise<Probe | undefined> {
     const { store, prober } = this.deps;
     try {
       const info = await stat(path);
@@ -455,7 +475,14 @@ export class ProbeQueue {
         return known;
       }
       const probe = await prober(path, info);
-      store.setProbe(libraryId, path, probe);
+      if (inLots) {
+        this.unsaved.push({ libraryId, path, probe });
+        if (this.unsaved.length >= PROBE_LOT) {
+          this.flush();
+        }
+      } else {
+        store.setProbe(libraryId, path, probe);
+      }
       return probe;
     } catch (error) {
       // A missing file left the library since the scan; without ffprobe nothing was learned.
@@ -474,7 +501,11 @@ export class ProbeQueue {
             mtime: Math.floor(info.mtimeMs),
             unreadable: probeFailure(error, path),
           };
-          store.setProbe(libraryId, path, empty);
+          if (inLots) {
+            this.unsaved.push({ libraryId, path, probe: empty });
+          } else {
+            store.setProbe(libraryId, path, empty);
+          }
           this.deps.onError?.(error, path);
           // The same answer as the next call, which finds it stored: a page must not say less the
           // first time it asks than the second.

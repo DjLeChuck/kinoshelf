@@ -485,7 +485,13 @@ compaction, emptying `replaced/`, sending collection images. A pill says how man
   Likewise `EntryStore.setMatches` / `setDuplicates` for a release, and `DuplicateScope` so its files share what they read of
   the library. Each such phase says so: `TransferProgress.phase` (`files`, then `library` with its own count),
   `MatchState.phase` (`metadata`, `files`, `saving`), shown by the activity panel, the library page, the job and the arrival
-  button. `test/library-writes.test.ts` counts the regroupings (250 films with six files each: two; a release of 40 episodes:
+  button. **A guard counts the commits themselves** (`Database.autocommits`, `autocommitStatements`: each write outside a transaction;
+  `test/commit-guard.test.ts` runs the same onboarding over 1x and 4x the files and fails, naming the statements, when the count
+  follows the files). A path that must stay one write per file (the journal, `job_entries` resolution: a crash mid-transfer must
+  leave what moved undoable and not transferred twice) is listed there with its reason, nothing else. Disposable or derived data
+  is written in lots: the TMDB cache (`SqliteHttpCache`: kept in memory, one transaction a second or per 200 answers, a
+  thousand a scan otherwise) and the probes (`ProbeQueue`: 25 a transaction, `LibraryItemStore.setProbes`).
+  `test/library-writes.test.ts` counts the regroupings (250 films with six files each: two; a release of 40 episodes:
   one `setMatches`, one `setDuplicates`, one regrouping): a new per-file path adds its case there.
 - A page keeps its own detailed bar where it has more to say (the phases of a scan in a library); the panel does not replace it.
 

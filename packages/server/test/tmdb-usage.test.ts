@@ -83,7 +83,10 @@ describe('GET /api/tmdb/usage and DELETE /api/tmdb/cache', () => {
   it('reports the counts and the cache, then forgets the cache', async () => {
     const h = await harness();
     tmdbUsageOf(h.database).record(event({}));
-    new SqliteHttpCache(h.database).set('/3/x?', { status: 200, body: 'abcd' }, Date.now() + 1e6);
+    const seeded = new SqliteHttpCache(h.database);
+    seeded.set('/3/x?', { status: 200, body: 'abcd' }, Date.now() + 1e6);
+    // Written a moment later by the cache itself; another instance reads the table.
+    seeded.flush();
 
     const read = await h.request('GET', '/api/tmdb/usage?period=7d');
     expect(read.statusCode).toBe(200);
