@@ -8640,7 +8640,7 @@ export interface paths {
                                  * @description `reading` while the library is being read: no total is known yet.
                                  * @enum {unknown}
                                  */
-                                phase: "reading" | "folders" | "files" | "subtitles";
+                                phase: "reading" | "folders" | "files" | "subtitles" | "metadata";
                                 done: number;
                                 total: number;
                                 current: string | null;
@@ -8721,6 +8721,26 @@ export interface paths {
                                         reason: "language-unknown" | "language-taken";
                                     }[];
                                 } | null;
+                                metadata: {
+                                    /** @description The batch of the History to undo, `null` when nothing was moved. */
+                                    batch: string | null;
+                                    items: {
+                                        path: string;
+                                        /** @enum {unknown} */
+                                        status: "would-remove" | "removed" | "skipped" | "failed";
+                                        /**
+                                         * @description `changed`: edited since Kinoshelf wrote it, so it stays.
+                                         * @enum {unknown}
+                                         */
+                                        reason?: "changed" | "gone";
+                                        error?: {
+                                            code: string;
+                                            params?: {
+                                                [key: string]: string | number;
+                                            };
+                                        };
+                                    }[];
+                                } | null;
                                 error: {
                                     code: string;
                                     params?: {
@@ -8752,7 +8772,7 @@ export interface paths {
         put?: never;
         /**
          * Start tidying a library
-         * @description Starts a task and answers 202 at once, `GET /api/maintenance/tidy` tells how it goes. `dryRun` only reports what it would do (the folders holding no video, taken out once a sibling with a video is the same work; in a movie library the metadata named after the video, renamed to Kinoshelf’s names or set aside when those exist). Otherwise `folders` takes the folders out, `files` handles the metadata, `nfo` adding the `<video>.nfo` files, `subtitles` (off by default) brings the subtitles of a `Subs` folder next to their video, named by language (what stays, and why, is in `subtitles.left`). Nothing is deleted: every file is kept in the config folder, and each action is a batch of the History that `POST /api/batches/{id}/undo` reverts. 409 `library.scan-in-progress` while a scan of the library is queued or running, 409 `maintenance.in-progress` while a tidy-up of it runs.
+         * @description Starts a task and answers 202 at once, `GET /api/maintenance/tidy` tells how it goes. `dryRun` only reports what it would do (the folders holding no video, taken out once a sibling with a video is the same work; in a movie library the metadata named after the video, renamed to Kinoshelf’s names or set aside when those exist). Otherwise `folders` takes the folders out, `files` handles the metadata, `nfo` adding the `<video>.nfo` files, `subtitles` (off by default) brings the subtitles of a `Subs` folder next to their video, named by language (what stays, and why, is in `subtitles.left`), and `metadata` (off by default, for a library that writes none) takes aside the NFO and images Kinoshelf wrote and nobody edited since (what stays is in `metadata.items`). Nothing is deleted: every file is kept in the config folder, and each action is a batch of the History that `POST /api/batches/{id}/undo` reverts. 409 `library.scan-in-progress` while a scan of the library is queued or running, 409 `maintenance.in-progress` while a tidy-up of it runs, 409 `maintenance.metadata-still-written` for `metadata` when the library still writes them.
          */
         post: {
             parameters: {
@@ -8771,6 +8791,8 @@ export interface paths {
                         files?: boolean;
                         /** @default false */
                         subtitles?: boolean;
+                        /** @default false */
+                        metadata?: boolean;
                         /** @default false */
                         nfo?: boolean;
                         /** @default false */
@@ -8794,7 +8816,7 @@ export interface paths {
                              * @description `reading` while the library is being read: no total is known yet.
                              * @enum {unknown}
                              */
-                            phase: "reading" | "folders" | "files" | "subtitles";
+                            phase: "reading" | "folders" | "files" | "subtitles" | "metadata";
                             done: number;
                             total: number;
                             current: string | null;
@@ -8873,6 +8895,26 @@ export interface paths {
                                     path: string;
                                     /** @enum {unknown} */
                                     reason: "language-unknown" | "language-taken";
+                                }[];
+                            } | null;
+                            metadata: {
+                                /** @description The batch of the History to undo, `null` when nothing was moved. */
+                                batch: string | null;
+                                items: {
+                                    path: string;
+                                    /** @enum {unknown} */
+                                    status: "would-remove" | "removed" | "skipped" | "failed";
+                                    /**
+                                     * @description `changed`: edited since Kinoshelf wrote it, so it stays.
+                                     * @enum {unknown}
+                                     */
+                                    reason?: "changed" | "gone";
+                                    error?: {
+                                        code: string;
+                                        params?: {
+                                            [key: string]: string | number;
+                                        };
+                                    };
                                 }[];
                             } | null;
                             error: {

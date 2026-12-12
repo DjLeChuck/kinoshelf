@@ -89,6 +89,7 @@ export const API_ERROR_CODES = [
   'maintenance.in-progress',
   'maintenance.busy',
   'maintenance.tidy-busy',
+  'maintenance.metadata-still-written',
   'maintenance.replaced-busy',
   'maintenance.imdb-busy',
   'maintenance.imdb-nfo-busy',

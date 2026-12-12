@@ -103,6 +103,12 @@ export interface BatchFilter {
   readonly until?: string;
 }
 
+/** A file Kinoshelf wrote, as journaled. */
+export interface MadeFile {
+  readonly path: string;
+  readonly identity: FileIdentity;
+}
+
 /** What a list of batches shows; `entriesOf` gives the operations. */
 export interface JournalBatch {
   readonly batchId: string;
@@ -147,6 +153,12 @@ export interface Journal {
    * journaled), if it was not undone; `undefined` for any other file.
    */
   madeFileSource(path: string): string | undefined;
+  /**
+   * The files Kinoshelf made (NFO, artwork) under `root`, with the identity each had when written:
+   * the latest entry per destination, those undone left out. A file an entry of that kind names
+   * with no identity (journaled before identities existed) is not listed, as it is not trusted.
+   */
+  madeFilesUnder(root: string): readonly MadeFile[];
   /** Whether anything was ever journaled, without summing up the batches. */
   hasBatches(): boolean;
   /** The most recent batches (all of them without a `limit`), by the time they started. */

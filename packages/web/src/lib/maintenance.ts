@@ -128,6 +128,15 @@ export interface TidySubtitle {
   readonly error?: ErrorBody;
 }
 
+/** One NFO or image Kinoshelf wrote (`metadata.items` of a task). */
+export interface TidyMetadataFile {
+  readonly path: string;
+  readonly status: 'would-remove' | 'removed' | 'skipped' | 'failed';
+  /** `changed`: edited since Kinoshelf wrote it, so it stays. */
+  readonly reason?: 'changed' | 'gone';
+  readonly error?: ErrorBody;
+}
+
 export interface TidyPart<T> {
   /** The batch of the History that undoes it, `null` when nothing was moved. */
   readonly batch: string | null;
@@ -139,7 +148,7 @@ export interface TidyTask {
   readonly library: string;
   readonly dryRun: boolean;
   readonly status: 'running' | 'done' | 'failed';
-  readonly phase: 'reading' | 'folders' | 'files' | 'subtitles';
+  readonly phase: 'reading' | 'folders' | 'files' | 'subtitles' | 'metadata';
   readonly done: number;
   readonly total: number;
   readonly current: string | null;
@@ -149,6 +158,8 @@ export interface TidyTask {
   readonly files: TidyPart<TidyFile> | null;
   /** What stays in its `Subs` folder is in `left`, with the reason. */
   readonly subtitles: (TidyPart<TidySubtitle> & { readonly left: readonly LeftBehind[] }) | null;
+  /** The NFO and images Kinoshelf wrote, taken aside from a library that no longer writes them. */
+  readonly metadata: TidyPart<TidyMetadataFile> | null;
   readonly error: ErrorBody | null;
 }
 
@@ -158,6 +169,7 @@ export interface TidyRequest {
   readonly dryRun: boolean;
   readonly nfo: boolean;
   readonly subtitles: boolean;
+  readonly metadata: boolean;
 }
 
 /** What a task found or did, counted for the summary lines and the confirmation. */
@@ -176,6 +188,10 @@ export interface TidyTally {
   readonly subtitles: number;
   /** Subtitles that stay in their `Subs` folder: no language in the name, or that language is taken. */
   readonly subtitlesLeft: number;
+  /** NFO and images Kinoshelf wrote that go (or went) aside. */
+  readonly metadata: number;
+  /** Those that stay because they were edited since. */
+  readonly metadataKept: number;
   readonly failed: number;
 }
 
@@ -223,6 +239,17 @@ export function tallyOf(task: TidyTask): TidyTally {
     }
   }
   const subtitlesLeft = task.subtitles?.left.length ?? 0;
+  let metadata = 0;
+  let metadataKept = 0;
+  for (const file of task.metadata?.items ?? []) {
+    if (TO_DO.has(file.status)) {
+      metadata++;
+    } else if (file.status === 'failed') {
+      failed++;
+    } else if (file.reason === 'changed') {
+      metadataKept++;
+    }
+  }
   return {
     folders,
     left,
@@ -232,13 +259,15 @@ export function tallyOf(task: TidyTask): TidyTally {
     nfoLeft,
     subtitles,
     subtitlesLeft,
+    metadata,
+    metadataKept,
     failed,
   };
 }
 
 /** Something would be moved: only then is there anything to confirm. */
 export const hasWork = (tally: TidyTally): boolean =>
-  tally.folders + tally.renames + tally.removals + tally.subtitles > 0;
+  tally.folders + tally.renames + tally.removals + tally.subtitles + tally.metadata > 0;
 
 /** Folders that share a parent: a show's seasons, or the folders loose in the library (`parent` empty). */
 export interface FolderGroup {

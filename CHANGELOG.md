@@ -11,6 +11,10 @@ All notable changes to Kinoshelf are written here. The format follows
 - **Accept as is** in the warning that TMDB does not know the season and episode of some files of a series (a numbering
   of its own, or a season TMDB lacks). The choice is kept for the series, and a season TMDB lacks entirely is accepted
   whole: the next scans match those episodes instead of sending them back to review.
+- **Set aside the metadata files** of a library that no longer writes any (#25): in the Maintenance tab, a library whose
+  metadata is `none` offers to take aside the NFO and images Kinoshelf wrote and nobody edited since. A report comes
+  first, a file you changed or that another tool wrote stays where it is, and the batch is in the History, where it can
+  be undone. The same is available as `metadata` in `POST /api/maintenance/tidy`.
 
 ### Changed
 

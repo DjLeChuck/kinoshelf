@@ -152,6 +152,13 @@ export {
   type TidyForeignResult,
 } from './maintenance/tidy-foreign.js';
 export {
+  tidyMetadataFiles,
+  type MetadataSkipReason,
+  type TidiedMetadataFile,
+  type TidyMetadataOptions,
+  type TidyMetadataResult,
+} from './maintenance/tidy-metadata.js';
+export {
   tidySubtitles,
   type SubtitleSkipReason,
   type TidiedSubtitle,

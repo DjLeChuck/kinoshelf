@@ -6,6 +6,7 @@ import type {
   Journal,
   JournalBatch,
   JournalEntry,
+  MadeFile,
 } from '../types/journal.js';
 import type { TransferMode } from '../types/operation.js';
 import { applyMigrations, CORE_MIGRATIONS } from './migrations.js';
@@ -190,6 +191,29 @@ export class SqliteJournal implements Journal {
       )
       .get(path);
     return row?.identity ? (JSON.parse(row.identity) as FileIdentity) : undefined;
+  }
+
+  madeFilesUnder(root: string): readonly MadeFile[] {
+    const prefix = root.endsWith('/') ? root : `${root}/`;
+    const rows = this.db
+      .prepare<[string, string], { destination: string; identity: string | null }>(
+        `SELECT destination, identity FROM journal_entries
+         WHERE substr(destination, 1, length(?)) = ?
+           AND kind IN ('generated', 'downloaded', 'replaced') AND undone_at IS NULL
+         ORDER BY seq`,
+      )
+      .all(prefix, prefix);
+    const latest = new Map<string, string | null>();
+    for (const row of rows) {
+      latest.set(row.destination, row.identity);
+    }
+    const files: MadeFile[] = [];
+    for (const [path, identity] of latest) {
+      if (identity) {
+        files.push({ path, identity: JSON.parse(identity) as FileIdentity });
+      }
+    }
+    return files;
   }
 
   madeFileSource(path: string): string | undefined {

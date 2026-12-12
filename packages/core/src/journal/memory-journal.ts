@@ -5,6 +5,7 @@ import type {
   Journal,
   JournalBatch,
   JournalEntry,
+  MadeFile,
 } from '../types/journal.js';
 
 /** Journal kept in memory: for tests and throw-away runs. */
@@ -50,6 +51,27 @@ export class MemoryJournal implements Journal {
         e.entry.kind !== 'removed' &&
         e.entry.destination === path,
     )?.entry.identity;
+  }
+
+  madeFilesUnder(root: string): readonly MadeFile[] {
+    const prefix = root.endsWith('/') ? root : `${root}/`;
+    const latest = new Map<string, FileIdentity | undefined>();
+    for (const { entry, undone } of this.entries) {
+      if (
+        !undone &&
+        (entry.kind === 'generated' || entry.kind === 'downloaded' || entry.kind === 'replaced') &&
+        entry.destination.startsWith(prefix)
+      ) {
+        latest.set(entry.destination, entry.identity);
+      }
+    }
+    const files: MadeFile[] = [];
+    for (const [path, identity] of latest) {
+      if (identity) {
+        files.push({ path, identity });
+      }
+    }
+    return files;
   }
 
   madeFileSource(path: string): string | undefined {

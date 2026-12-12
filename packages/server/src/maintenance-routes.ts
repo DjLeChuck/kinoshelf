@@ -1,7 +1,9 @@
 import { dirname, join } from 'node:path';
 import {
+  libraryProfile,
   removeOrphanFolders,
   tidyForeignFiles,
+  tidyMetadataFiles,
   tidySubtitles,
   type Config,
   type Database,
@@ -10,6 +12,7 @@ import {
   type LibraryConfig,
   type TidiedFolder,
   type TidiedForeignFile,
+  type TidiedMetadataFile,
   type TidiedSubtitle,
 } from '@kinoshelf/core';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
@@ -207,6 +210,20 @@ const fileSchema = {
   },
 } as const;
 
+const metadataFileSchema = {
+  type: 'object',
+  required: ['path', 'status'],
+  properties: {
+    path: { type: 'string' },
+    status: { enum: ['would-remove', 'removed', 'skipped', 'failed'] },
+    reason: {
+      enum: ['changed', 'gone'],
+      description: '`changed`: edited since Kinoshelf wrote it, so it stays.',
+    },
+    error: errorInfo,
+  },
+} as const;
+
 const subtitleSchema = {
   type: 'object',
   required: ['path', 'destination', 'status'],
@@ -259,6 +276,7 @@ const taskSchema = {
     'folders',
     'files',
     'subtitles',
+    'metadata',
     'error',
   ],
   properties: {
@@ -266,7 +284,7 @@ const taskSchema = {
     dryRun: { type: 'boolean' },
     status: { enum: ['running', 'done', 'failed'] },
     phase: {
-      enum: ['reading', 'folders', 'files', 'subtitles'],
+      enum: ['reading', 'folders', 'files', 'subtitles', 'metadata'],
       description: '`reading` while the library is being read: no total is known yet.',
     },
     done: { type: 'integer' },
@@ -292,6 +310,7 @@ const taskSchema = {
         },
       },
     },
+    metadata: partSchema(metadataFileSchema),
     error: { anyOf: [errorInfo, { type: 'null' }] },
   },
 } as const;
@@ -300,7 +319,7 @@ export interface TidyTask {
   library: string;
   dryRun: boolean;
   status: 'running' | 'done' | 'failed';
-  phase: 'reading' | 'folders' | 'files' | 'subtitles';
+  phase: 'reading' | 'folders' | 'files' | 'subtitles' | 'metadata';
   done: number;
   total: number;
   current: string | null;
@@ -313,6 +332,7 @@ export interface TidyTask {
     items: readonly TidiedSubtitle[];
     left: readonly LeftBehind[];
   } | null;
+  metadata: { batch: string | null; items: readonly TidiedMetadataFile[] } | null;
   error: MatchFailure | null;
 }
 
@@ -347,12 +367,12 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
   const run = async (
     task: TidyTask,
     library: Typed,
-    what: { folders: boolean; files: boolean; subtitles: boolean; nfo: boolean },
+    what: { folders: boolean; files: boolean; subtitles: boolean; metadata: boolean; nfo: boolean },
   ): Promise<void> => {
     const source = { id: library.id, type: library.type, source: library.source };
     const options = { journal: deps.journal, backupDir, dryRun: task.dryRun };
     const progress =
-      (phase: 'folders' | 'files' | 'subtitles') =>
+      (phase: 'folders' | 'files' | 'subtitles' | 'metadata') =>
       (done: number, total: number, current: string) => {
         Object.assign(task, { phase, done, total, current: current || null });
         deps.progress.announce();
@@ -378,6 +398,14 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
         onProgress: progress('subtitles'),
       });
       task.subtitles = { batch: result.batchId, items: result.files, left: result.left };
+    }
+    if (what.metadata) {
+      reading();
+      const result = await tidyMetadataFiles(library.source, {
+        ...options,
+        onProgress: progress('metadata'),
+      });
+      task.metadata = { batch: result.batchId, items: result.files };
     }
     if (what.files && library.type === 'movie') {
       reading();
@@ -662,6 +690,7 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
       folders?: boolean;
       files?: boolean;
       subtitles?: boolean;
+      metadata?: boolean;
       nfo?: boolean;
       dryRun?: boolean;
     };
@@ -677,10 +706,13 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
           'renamed to Kinoshelf’s names or set aside when those exist). Otherwise `folders` takes the ' +
           'folders out, `files` handles the metadata, `nfo` adding the `<video>.nfo` files, `subtitles` ' +
           '(off by default) brings the subtitles of a `Subs` folder next to their video, named by ' +
-          'language (what stays, and why, is in `subtitles.left`). Nothing is ' +
+          'language (what stays, and why, is in `subtitles.left`), and `metadata` (off by default, for a ' +
+          'library that writes none) takes aside the NFO and images Kinoshelf wrote and nobody edited ' +
+          'since (what stays is in `metadata.items`). Nothing is ' +
           'deleted: every file is kept in the config folder, and each action is a batch of the History ' +
           'that `POST /api/batches/{id}/undo` reverts. 409 `library.scan-in-progress` while a scan of ' +
-          'the library is queued or running, 409 `maintenance.in-progress` while a tidy-up of it runs.',
+          'the library is queued or running, 409 `maintenance.in-progress` while a tidy-up of it runs, ' +
+          '409 `maintenance.metadata-still-written` for `metadata` when the library still writes them.',
         body: {
           type: 'object',
           required: ['library'],
@@ -689,6 +721,7 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
             folders: { type: 'boolean', default: true },
             files: { type: 'boolean', default: true },
             subtitles: { type: 'boolean', default: false },
+            metadata: { type: 'boolean', default: false },
             nfo: { type: 'boolean', default: false },
             dryRun: { type: 'boolean', default: false },
           },
@@ -709,13 +742,17 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
         folders = true,
         files = true,
         subtitles = false,
+        metadata = false,
         nfo = false,
         dryRun = false,
       } = request.body;
-      if (!folders && !files && !subtitles) {
+      if (!folders && !files && !subtitles && !metadata) {
         throw new ApiError(400, 'request.invalid');
       }
       const library = typedLibrary(id);
+      if (metadata && libraryProfile(library, deps.config()).metadata !== 'none') {
+        throw new ApiError(409, 'maintenance.metadata-still-written');
+      }
       if (deps.jobs.scanPending(library.id, library.source)) {
         throw new ApiError(409, 'library.scan-in-progress');
       }
@@ -739,11 +776,12 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
         folders: null,
         files: null,
         subtitles: null,
+        metadata: null,
         error: null,
       };
       tasks.set(library.id, task);
       deps.progress.announce();
-      void run(task, library, { folders, files, subtitles, nfo })
+      void run(task, library, { folders, files, subtitles, metadata, nfo })
         .then(() => {
           task.status = 'done';
         })
@@ -762,6 +800,7 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
                 folders: task.folders?.batch ?? null,
                 files: task.files?.batch ?? null,
                 subtitles: task.subtitles?.batch ?? null,
+                metadata: task.metadata?.batch ?? null,
               },
               'Tidied a library',
             );
@@ -771,7 +810,8 @@ export function registerMaintenanceRoutes(api: FastifyInstance, deps: Maintenanc
           if (
             task.folders?.batch != null ||
             task.files?.batch != null ||
-            task.subtitles?.batch != null
+            task.subtitles?.batch != null ||
+            task.metadata?.batch != null
           ) {
             deps.events.emitIn({ libraryIds: [library.id] }, 'history');
           }

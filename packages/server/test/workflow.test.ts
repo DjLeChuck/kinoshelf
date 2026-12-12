@@ -436,6 +436,7 @@ describe('a transfer in progress', () => {
           },
           undoneEntryIds: (batchId) => real.undoneEntryIds(batchId),
           madeFileIdentity: (path) => real.madeFileIdentity(path),
+          madeFilesUnder: (root) => real.madeFilesUnder(root),
           madeFileSource: (path) => real.madeFileSource(path),
           hasBatches: () => real.hasBatches(),
           batches: (limit) => real.batches(limit),

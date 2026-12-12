@@ -4,8 +4,9 @@
   import { messageOf } from '../lib/errors.js';
   import { onTopicsGated } from '../lib/events.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
-  import { libraryApi } from '../lib/libraries.js';
+  import { libraryApi, type Library } from '../lib/libraries.js';
   import type { TidyRequest, TidyTask } from '../lib/maintenance.js';
+  import type { Settings } from '../lib/settings.js';
   import { resource } from '../lib/resource.svelte.js';
   import MaintenanceActions from './MaintenanceActions.svelte';
   import MaintenanceLibrary from './MaintenanceLibrary.svelte';
@@ -13,6 +14,11 @@
   // Only the libraries organized in place: an arrival folder is never tidied.
   const loaded = resource(() => libraryApi.list(), ['settings', 'ready']);
   const libraries = $derived((loaded.value ?? []).filter(({ type }) => type != null));
+
+  // A library writes metadata by its own choice, else the global one, else NFO and artwork.
+  const settings = resource(() => api.get<Settings>('/api/settings'), ['settings', 'ready']);
+  const writesMetadata = (library: Library): boolean =>
+    (library.metadata ?? settings.value?.processing.metadata ?? 'nfo') !== 'none';
 
   // One task per library, in the server's memory: a page opened after the click (or in another tab)
   // finds the bar of a task still running, and the report of one that ended.
@@ -66,7 +72,12 @@
       <p class="muted">{t('web.maintenance.none')}</p>
     {:else}
       {#each libraries as library (library.id)}
-        <MaintenanceLibrary {library} task={taskOf(library.id)} onstart={start} />
+        <MaintenanceLibrary
+          {library}
+          writesMetadata={writesMetadata(library)}
+          task={taskOf(library.id)}
+          onstart={start}
+        />
       {/each}
     {/if}
   </section>

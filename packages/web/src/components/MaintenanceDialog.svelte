@@ -29,6 +29,7 @@
       tally.renames > 0 && t('web.maintenance.confirm.renames', { count: tally.renames }),
       tally.removals > 0 && t('web.maintenance.confirm.removals', { count: tally.removals }),
       tally.subtitles > 0 && t('web.maintenance.confirm.subtitles', { count: tally.subtitles }),
+      tally.metadata > 0 && t('web.maintenance.confirm.metadata', { count: tally.metadata }),
     ].filter((line): line is string => line !== false),
   );
 </script>

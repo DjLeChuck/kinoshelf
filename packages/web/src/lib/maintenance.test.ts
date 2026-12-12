@@ -14,6 +14,7 @@ const task = (over: Partial<TidyTask> = {}): TidyTask => ({
   folders: null,
   files: null,
   subtitles: null,
+  metadata: null,
   error: null,
   ...over,
 });
@@ -55,5 +56,25 @@ describe('tallyOf, subtitles', () => {
       },
     });
     expect(hasWork(tallyOf(toMove))).toBe(true);
+  });
+});
+
+describe('tallyOf, metadata', () => {
+  it('counts the files set aside, those kept because they were edited, and what failed', () => {
+    const tally = tallyOf(
+      task({
+        metadata: {
+          batch: null,
+          items: [
+            { path: '/a/movie.nfo', status: 'would-remove' },
+            { path: '/a/poster.jpg', status: 'skipped', reason: 'changed' },
+            { path: '/a/fanart.jpg', status: 'skipped', reason: 'gone' },
+            { path: '/a/clearlogo.png', status: 'failed' },
+          ],
+        },
+      }),
+    );
+    expect(tally).toMatchObject({ metadata: 1, metadataKept: 1, failed: 1 });
+    expect(hasWork(tally)).toBe(true);
   });
 });

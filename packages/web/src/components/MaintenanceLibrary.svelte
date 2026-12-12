@@ -11,6 +11,7 @@
     tallyOf,
     type TidyFile,
     type TidyFolder,
+    type TidyMetadataFile,
     type TidyRequest,
     type TidySubtitle,
     type TidyTask,
@@ -21,10 +22,13 @@
 
   let {
     library,
+    writesMetadata,
     task,
     onstart,
   }: {
     library: Library;
+    /** The library writes NFO and artwork (its own choice, else the global one): nothing to take aside. */
+    writesMetadata: boolean;
     /** The latest tidy-up of this library, in the server's memory. */
     task: TidyTask | undefined;
     /** Starts a task; rejects with what the server answered (a scan in progress, a task already running). */
@@ -39,6 +43,7 @@
   // after a reload still says whether it counted the `<video>.nfo` files).
   let chosenNfo = $state<boolean | undefined>(undefined);
   let chosenSubtitles = $state<boolean | undefined>(undefined);
+  let chosenMetadata = $state<boolean | undefined>(undefined);
 
   const isMovies = $derived(library.type === 'movie');
   const running = $derived(task?.status === 'running' ? task : undefined);
@@ -56,6 +61,8 @@
   );
   // Subtitles are off until asked for: the report on show says whether it read them.
   const subtitles = $derived(chosenSubtitles ?? shown?.subtitles != null);
+  // Off until asked for, and only for a library that writes none: the server refuses it otherwise.
+  const metadata = $derived(!writesMetadata && (chosenMetadata ?? shown?.metadata != null));
   // Open while there is something to read or follow (a report, a result, a task, a failure), folded
   // otherwise so a list of libraries stays short; the reader's own choice wins once made.
   let toggled = $state<boolean | undefined>(undefined);
@@ -92,6 +99,10 @@
         t(result ? 'web.maintenance.subtitles.done' : 'web.maintenance.subtitles.todo', {
           count: tally.subtitles,
         }),
+      tally.metadata > 0 &&
+        t(result ? 'web.maintenance.metadata.done' : 'web.maintenance.metadata.todo', {
+          count: tally.metadata,
+        }),
       tally.failed > 0 && t('web.maintenance.failed', { count: tally.failed }),
     ]
       .filter(Boolean)
@@ -125,7 +136,8 @@
       ? {
           kind: 'warn',
           label: t('web.maintenance.state.todo', {
-            count: tally.folders + tally.renames + tally.removals + tally.subtitles,
+            count:
+              tally.folders + tally.renames + tally.removals + tally.subtitles + tally.metadata,
           }),
         }
       : { kind: 'ok', label: t('web.maintenance.state.clean') };
@@ -134,11 +146,22 @@
     running && running.total > 0 ? Math.round((running.done / running.total) * 100) : undefined,
   );
 
-  async function start(dryRun: boolean, withNfo = nfo, withSubtitles = subtitles): Promise<void> {
+  async function start(
+    dryRun: boolean,
+    withNfo = nfo,
+    withSubtitles = subtitles,
+    withMetadata = metadata,
+  ): Promise<void> {
     starting = true;
     failure = undefined;
     try {
-      await onstart({ library: library.id, dryRun, nfo: withNfo, subtitles: withSubtitles });
+      await onstart({
+        library: library.id,
+        dryRun,
+        nfo: withNfo,
+        subtitles: withSubtitles,
+        metadata: withMetadata,
+      });
     } catch (error) {
       failure = error;
     } finally {
@@ -161,6 +184,13 @@
     }
   }
 
+  function toggleMetadata(checked: boolean): void {
+    chosenMetadata = checked;
+    if (report && !locked) {
+      void start(true, nfo, subtitles, checked);
+    }
+  }
+
   const todoFolders = $derived((shown?.folders?.items ?? []).filter(isDone));
   const leftFolders = $derived(
     (shown?.folders?.items ?? []).filter(({ status }) => status === 'skipped'),
@@ -173,6 +203,18 @@
   );
   const failedFiles = $derived(
     (shown?.files?.items ?? []).filter(({ status }) => status === 'failed'),
+  );
+
+  const doneMetadata = $derived(
+    (shown?.metadata?.items ?? []).filter(
+      ({ status }) => status === 'would-remove' || status === 'removed',
+    ),
+  );
+  const failedMetadata = $derived(
+    (shown?.metadata?.items ?? []).filter(({ status }) => status === 'failed'),
+  );
+  const keptMetadata = $derived(
+    (shown?.metadata?.items ?? []).filter(({ reason }) => reason === 'changed'),
   );
 
   const doneSubtitles = $derived(
@@ -192,6 +234,12 @@
   function isDone({ status }: TidyFolder): boolean {
     return status === 'would-remove' || status === 'removed';
   }
+
+  // The folder says which work it is (`Dune (2021)/poster.jpg`): a bare `poster.jpg` would say nothing.
+  const metadataName = (file: TidyMetadataFile): string => {
+    const parts = file.path.split('/');
+    return parts.slice(-2).join('/');
+  };
 
   const fileLine = (file: TidyFile): string =>
     t(`web.maintenance.file.${file.action === 'rename' ? 'rename' : 'remove'}`, {
@@ -307,6 +355,23 @@
     </span>
   </label>
 
+  {#if !writesMetadata}
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={metadata}
+        disabled={locked}
+        onchange={(event) => {
+          toggleMetadata(event.currentTarget.checked);
+        }}
+      />
+      <span>
+        {t('web.maintenance.metadata')}
+        <span class="muted hint">{t('web.maintenance.metadata.hint')}</span>
+      </span>
+    </label>
+  {/if}
+
   <div class="body" id={`maintenance-body-${library.id}`} hidden={!open}>
     {#if library.scanning}
       <p class="muted" role="status">{t('web.maintenance.scanning')}</p>
@@ -401,6 +466,32 @@
           </details>
         {/if}
 
+        {#if doneMetadata.length > 0}
+          <details open={doneMetadata.length <= 12}>
+            <summary>
+              {t(result ? 'web.maintenance.metadata.done' : 'web.maintenance.metadata.todo', {
+                count: doneMetadata.length,
+              })}
+            </summary>
+            <ul class="rows">
+              {#each doneMetadata as file (file.path)}
+                <li><span class="name" title={file.path}>{metadataName(file)}</span></li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+
+        {#if keptMetadata.length > 0}
+          <details>
+            <summary>{t('web.maintenance.metadata.kept', { count: keptMetadata.length })}</summary>
+            <ul class="rows">
+              {#each keptMetadata as file (file.path)}
+                <li><span class="name" title={file.path}>{metadataName(file)}</span></li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+
         {#if (shown.subtitles?.left.length ?? 0) > 0}
           <details>
             <summary>
@@ -421,15 +512,19 @@
           <p class="muted hint">{t('web.maintenance.nfo.left', { count: tally.nfoLeft })}</p>
         {/if}
 
-        {#if failedFolders.length + failedFiles.length + failedSubtitles.length > 0}
+        {#if failedFolders.length + failedFiles.length + failedSubtitles.length + failedMetadata.length > 0}
           <details open>
             <summary>
               {t('web.maintenance.failed', {
-                count: failedFolders.length + failedFiles.length + failedSubtitles.length,
+                count:
+                  failedFolders.length +
+                  failedFiles.length +
+                  failedSubtitles.length +
+                  failedMetadata.length,
               })}
             </summary>
             <ul class="rows">
-              {#each [...failedFolders, ...failedFiles, ...failedSubtitles] as item (item.path)}
+              {#each [...failedFolders, ...failedFiles, ...failedSubtitles, ...failedMetadata] as item (item.path)}
                 <li>
                   <span class="name" title={item.path}>{baseName(item.path)}</span>
                   {#if item.error}
@@ -443,7 +538,7 @@
 
         {#if result}
           <p class="batches">
-            {#each [result.folders?.batch, result.files?.batch, result.subtitles?.batch].filter((id): id is string => id != null) as batch (batch)}
+            {#each [result.folders?.batch, result.files?.batch, result.subtitles?.batch, result.metadata?.batch].filter((id): id is string => id != null) as batch (batch)}
               <Link href={`/history/${batch}`}>{t('web.maintenance.batch.link')}</Link>
             {/each}
           </p>
