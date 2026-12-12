@@ -59,7 +59,7 @@ carte.
 ## À savoir
 
 - **Rien de ce qui peut durer ne s’exécute dans une requête.** Une analyse, une annulation, une validation, un
-  rangement, une sauvegarde, l’envoi d’images de collection : le `POST` répond **202** et la progression se lit
+  rangement, une sauvegarde, l’envoi d’images de collection, l’aperçu et l’exécution de `.../libraries/{id}/execute` : le `POST` répond **202** et la progression se lit
   avec un `GET` (ou est annoncée sur le flux d’évènements). La simulation d’une longue tâche est une tâche
   aussi.
 - **Évènements** : `GET /api/events` est un flux d’évènements envoyés par le serveur. `ready` l’ouvre, puis

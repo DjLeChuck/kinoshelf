@@ -88,7 +88,13 @@ Une bibliothèque de films liste des films ; une bibliothèque de séries se lit
   dans une liste, des séries dans l’arbre) : une simulation liste ce qui serait déplacé et ce qui serait écrit,
   puis vous confirmez. **Organiser** renomme et déplace les fichiers à organiser, **Compléter** écrit les NFO et
   images manquants, et **Ajouter la version au nom** ajoute la taille d’image à un fichier déjà dans son
-  dossier. Un bouton reste grisé quand rien dans la sélection ne peut l’utiliser. Survolez un bouton, ou
+  dossier.
+  L’aperçu est calculé à son ouverture, d’après les fichiers tels qu’ils sont sur le disque à ce moment-là (un
+  sous-titre ajouté depuis le dernier scan est listé, un fichier déplacé par un autre outil est écarté) : il peut
+  donc prendre un moment sur une longue sélection, la boîte de dialogue indique combien de fichiers sont lus,
+  et le même travail est refait quand vous confirmez. Une œuvre que TMDB ne peut pas fournir pour l’instant est
+  écartée, les autres continuent.
+  Un bouton reste grisé quand rien dans la sélection ne peut l’utiliser. Survolez un bouton, ou
   placez-y le focus au clavier, pour lire ce qu’il fait ; Échap ferme l’infobulle. Sur téléphone ou tablette, un
   petit **?** se trouve au coin des boutons principaux : touchez-le pour lire l’infobulle, touchez-le encore ou
   touchez ailleurs pour la fermer (un appui long sur le bouton fonctionne aussi).

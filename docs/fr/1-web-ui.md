@@ -209,7 +209,7 @@ La ligne sélectionnée est dans l’adresse (`/history/<id>`), vous pouvez donc
 
 En bas à droite de chaque page, une pastille indique combien de tâches s’exécutent en arrière-plan. Elle se déplie en une
 ligne par tâche : titre, phase, barre de progression, fichier en cours et un lien vers l’endroit où la suivre ; une analyse en cours a un bouton **Annuler**. Elle liste
-les analyses, les transferts, les annulations, les validations d’arrivées, les nettoyages, la sauvegarde et le compactage de la base de données, le vidage de
+les analyses, les transferts, les annulations, les validations d’arrivées, l’aperçu d’Organiser, de Compléter et d’Ajouter la version, les nettoyages, la sauvegarde et le compactage de la base de données, le vidage de
 `replaced/`, l’envoi des images de collections, le téléchargement des notes d’IMDb et leur ajout aux NFO. Une tâche terminée reste quelques secondes (dix minutes en cas
 d’échec) et peut être fermée à la main. Un dossier surveillé met en file une analyse par release, si bien que les analyses d’un même dossier qui se sont bien passées se replient en une
 seule ligne (celle en cours, sinon la dernière) qui les compte ; une analyse échouée reste à part, avec sa propre cause.

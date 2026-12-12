@@ -4,12 +4,12 @@
     "commit": "dc072af47dd5c6534fa7601d85fdd814e8defdd1"
   },
   "1-web-ui.md": {
-    "sha256": "dbfa458954c7736c2d0d7cc3b5e12b1b580c43d609023bb81f68a90f354172a9",
-    "commit": "970b55120e07addbba820093803a13e0d120536e"
+    "sha256": "40c8c1cc646c4d0aa855563d3911c1bdead4a4bce20ee16602f4fe2a277cd7bb",
+    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
   },
   "2-libraries.md": {
-    "sha256": "e841bbca2aaef60234b82c04e8fbd0e66fdb0e51b28c873f8739ad498c02567c",
-    "commit": "f04c7edd75196c183b5452383565f8e3759aa928"
+    "sha256": "c6fcdf854bca42f2e8d0bdd653d1fcf3b85a6ac0d4b4bcfea4fd9d92096b6aac",
+    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
   },
   "3-system.md": {
     "sha256": "a108e5880384f28319fda5b9d12e482517e9dd0e1ecf13b21e72264485072873",
@@ -32,8 +32,8 @@
     "commit": "dc072af47dd5c6534fa7601d85fdd814e8defdd1"
   },
   "8-api.md": {
-    "sha256": "65335e222609d2680e0a97526a9eee8f391fd9dcd6ae6e50c18f9cc849b83fe2",
-    "commit": "de45b8cdefd8ffba3dad4b898ce7a3bc7ebefa7b"
+    "sha256": "d441596bd534189ecfd82ea89b42a3039c48d3a894563f84ab9b0c5d79ee5db1",
+    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
   },
   "9-development.md": {
     "sha256": "d73aec3cf801952a3042fe7852ca986504f1574381899dd7a1054c869e5d7a5c",
