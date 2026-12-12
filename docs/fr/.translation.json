@@ -4,8 +4,8 @@
     "commit": "dc072af47dd5c6534fa7601d85fdd814e8defdd1"
   },
   "1-web-ui.md": {
-    "sha256": "40c8c1cc646c4d0aa855563d3911c1bdead4a4bce20ee16602f4fe2a277cd7bb",
-    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
+    "sha256": "5c2b455221897d7791397c69ec6eb4a596c54caec3f50919fb9be0a8a468af8b",
+    "commit": "8fd0a883c3de14f09fefd32a98d4951126b2c17d"
   },
   "2-libraries.md": {
     "sha256": "c6fcdf854bca42f2e8d0bdd653d1fcf3b85a6ac0d4b4bcfea4fd9d92096b6aac",

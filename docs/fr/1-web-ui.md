@@ -144,7 +144,11 @@ choix donnerait. Quand le meilleur candidat est sous 100 %, le panneau dit **pou
 type diffère, le pays ou le numéro de volet (`Part 2`) ne correspond pas, un autre candidat est presque aussi
 bon, ou un id du nom pointe ailleurs. Quand TMDB ne connaît pas la saison et l’épisode de certains fichiers de la série, le panneau les liste
 par saison, avec un lien vers chaque saison sur TMDB (ou dit que la saison n’y existe pas) : un
-titre parfait attend tout de même une validation, car la numérotation peut différer.
+titre parfait attend tout de même une validation, car la numérotation peut différer. **Accepter tels quels**
+retient ces épisodes pour la série (une saison que TMDB n’a pas est acceptée en entier, donc un épisode qui arrive plus
+tard est couvert) : les prochains scans les reconnaissent au lieu de les renvoyer en validation, quel que soit le
+dossier par lequel ils arrivent. Cela ne valide pas les fichiers, et une acceptation ne peut pas encore être annulée
+depuis l’interface.
 
 ![L’onglet Arrivées : des fichiers prêts à transférer, avec le candidat TMDB et la destination](../images/fr/arrivals.png#gh-dark-mode-only)
 ![L’onglet Arrivées : des fichiers prêts à transférer, avec le candidat TMDB et la destination](../images/fr/arrivals-light.png#gh-light-mode-only)
