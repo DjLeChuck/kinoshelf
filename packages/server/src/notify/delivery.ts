@@ -107,8 +107,9 @@ export async function deliver(
         // Asking again would read the same too-long answer again.
         return last;
       }
-      if (request.upload === true && last.error === 'timeout') {
-        // The server may still be saving the first one: a second would meet its lock.
+      if ((request.upload === true || request.once === true) && last.error === 'timeout') {
+        // An upload: the server may still be saving the first one, a second would meet its lock.
+        // A message: it may have been delivered, and a second is a duplicate.
         return last;
       }
     }

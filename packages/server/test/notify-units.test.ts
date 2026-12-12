@@ -253,6 +253,16 @@ describe('deliver', () => {
     expect(other).toHaveBeenCalledTimes(3);
   });
 
+  it('does not send a message again after a timeout, which may have been delivered', async () => {
+    const timeout = Object.assign(new Error('aborted'), { name: 'TimeoutError' });
+    const fetchMock = vi.fn(() => Promise.reject(timeout));
+    const { calls, sleep } = sleeps();
+    const result = await deliver({ ...request, once: true }, { fetch: fetchMock, sleep });
+    expect(result).toMatchObject({ ok: false, attempts: 1, error: 'timeout' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual([]);
+  });
+
   it('never puts the URL in the error, since it may hold a secret', async () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error(`request to ${request.url} failed`)));
     const result = await deliver(request, { fetch: fetchMock, sleep: () => Promise.resolve() });
