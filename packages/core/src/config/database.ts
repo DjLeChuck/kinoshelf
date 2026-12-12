@@ -1,3 +1,5 @@
+import { constants } from 'node:fs';
+import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Database } from '../sqlite/database.js';
 import { DATABASE_FILE, ensureConfigDirectory, restrictAccess } from './config.js';
@@ -23,6 +25,35 @@ export async function openConfigDatabase(configDir: string): Promise<Database> {
   restrictAccess(`${path}-wal`);
   restrictAccess(`${path}-shm`);
   return database;
+}
+
+/**
+ * Opens the config directory's database **without writing anything**: no folder made, no file
+ * created, no WAL mode, no migration. `undefined` when there is no database yet. In a folder that
+ * cannot be written the database is read as a file at rest (`immutable`). It serves the
+ * commands that only simulate, on a config folder that may be read-only; it throws when the file
+ * cannot be read at all, and the caller decides what to do then.
+ */
+export async function openConfigDatabaseReadOnly(configDir: string): Promise<Database | undefined> {
+  const path = join(configDir, DATABASE_FILE);
+  try {
+    await access(path, constants.R_OK);
+  } catch {
+    return undefined;
+  }
+  const reading = new Database(path, { readOnly: true });
+  try {
+    // A first read tells whether it works: a database in WAL mode needs its `-shm` file, which a
+    // folder nobody can write cannot hold.
+    reading.prepare('SELECT count(*) FROM sqlite_master').get();
+    return reading;
+  } catch {
+    reading.close();
+  }
+  // Then the file as it is, with no `-wal` or `-shm`: only safe when nothing else writes it, which
+  // a folder nobody can write suggests (a server writing through another mount could be missed).
+  const uri = `file:${path.replace(/[%?#]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}?immutable=1`;
+  return new Database(uri, { readOnly: true });
 }
 
 function tuned(database: Database): Database {

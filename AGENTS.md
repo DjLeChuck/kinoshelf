@@ -1130,6 +1130,14 @@ would need one plugin per client. Watching the raw download folder stays out by 
 - `kinoshelf scan <source>` (read-only report), `process <path>` (dry run unless `--apply`),
   `undo` (dry run unless `--apply`). `--json` prints codes and parameters, never translated text.
   Exit codes: 0 ok, 1 a run or an operation failed, 2 bad usage.
+- **`scan`, `process` and `undo` without `--apply` write nothing when they cannot** (`simulationStorage`, `checkJournal` in
+  `cli.ts`, `openConfigDatabaseReadOnly`, `SqliteJournal`'s `readOnly`): `scan` and `process` open the database as usual,
+  so the TMDB cache is kept from one run to the next, and **only when that fails** (a read-only or missing config folder) keep
+  the cache and the journal in memory, saying so on the error output (`notice.read-only-config`); `--apply` never falls back.
+  `undo`'s check opens the database as usual, else read-only (no folder made, no migration), else as a file at rest
+  (`immutable=1`: a WAL database cannot be read in a folder nobody can write, it needs its `-shm`), else reads an empty journal
+  (no database: "Nothing to undo"). The `immutable` read assumes nothing else writes the file, which a read-only folder
+  suggests but cannot promise (a server writing through another mount may be missed).
 - `kinoshelf tidy [--library <id>] [--json]` (`core/src/maintenance/tidy-report.ts`) is a **read-only** report on the
   libraries organized in place (never an arrival folder): the folders holding no video at the depth of a work
   (a movie's folder; a show's or a season's in a series library; deeper ones, `Subs` or `Extras`, belong to a work

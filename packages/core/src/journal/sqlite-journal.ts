@@ -80,8 +80,18 @@ function having(filter: BatchFilter | undefined): { sql: string; params: string[
 
 /** Durable journal in the caller's SQLite database (the single file in `/config`). */
 export class SqliteJournal implements Journal {
-  constructor(private readonly db: Database) {
-    applyMigrations(db, CORE_MIGRATIONS);
+  /**
+   * `readOnly`: the database was opened without the right to write (`openConfigDatabaseReadOnly`),
+   * so the migrations are not applied. Only for reading what an older run left: a schema that is
+   * behind makes a read fail, which a normal open would have migrated.
+   */
+  constructor(
+    private readonly db: Database,
+    options: { readOnly?: boolean } = {},
+  ) {
+    if (options.readOnly !== true) {
+      applyMigrations(db, CORE_MIGRATIONS);
+    }
   }
 
   record(entry: JournalEntry): void {

@@ -82,9 +82,15 @@ export class Database {
   readonly name: string;
   readonly memory: boolean;
 
-  /** `timeout` is how long a writer waits for the other process before SQLITE_BUSY. */
-  constructor(path = ':memory:', options: { timeout?: number } = {}) {
-    this.#database = new DatabaseSync(path, { timeout: options.timeout ?? 5000 });
+  /**
+   * `timeout` is how long a writer waits for the other process before SQLITE_BUSY; `readOnly` opens
+   * the file without the right to change it (nothing is created, any write throws).
+   */
+  constructor(path = ':memory:', options: { timeout?: number; readOnly?: boolean } = {}) {
+    this.#database = new DatabaseSync(path, {
+      timeout: options.timeout ?? 5000,
+      ...(options.readOnly && { readOnly: true }),
+    });
     this.name = path;
     this.memory = path === ':memory:';
   }

@@ -50,6 +50,11 @@ kinoshelf cleanup --apply # remove the temporary files an interrupted copy left
 | `--lang <fr\|en>`               | language of the tool                                                      |
 | `--config-dir <dir>`            | folder holding `config.yaml` and the database                             |
 
+`scan`, `process` and `undo` without `--apply` work on a config folder that cannot be written (a
+read-only mount). `scan` and `process` keep their TMDB answers in memory and say so on the error output
+(they then do not know what earlier runs wrote); `undo` reads the journal as it is, and finds nothing to
+undo when there is no database yet. With `--apply` the folder must be writable.
+
 Flags win over `config.yaml`, which wins over the defaults. Movies and series may go to separate
 libraries, as Plex recommends (`--dest-movies`, `--dest-series`).
 

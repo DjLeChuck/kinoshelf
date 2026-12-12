@@ -122,6 +122,8 @@ export const fr: Record<keyof typeof en, string> = {
   'summary.line':
     'Bilan : {compliant} en place, {toRename} à ranger, {conflict} retenus, {ambiguous} ambigus, {unrecognized} non reconnus.',
   'notice.scan': 'Analyse en lecture seule. Utilisez « process --apply » pour ranger ces fichiers.',
+  'notice.read-only-config':
+    'Rien ne peut être écrit dans {path} : cette exécution garde ses réponses TMDB en mémoire et ne sait pas ce que les précédentes ont écrit.',
   'notice.dry-run': 'Simulation : rien n’a été écrit. Ajoutez --apply pour exécuter.',
 
   'apply.header': 'Exécution du lot {batch}',

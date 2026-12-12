@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { Database } from '@kinoshelf/core';
+import type { Database, Journal } from '@kinoshelf/core';
 import { Command, CommanderError } from 'commander';
 import {
   analyze,
@@ -14,6 +14,7 @@ import {
   loadConfig,
   madeByUs,
   openConfigDatabase,
+  openConfigDatabaseReadOnly,
   MemoryJournal,
   SqliteJournal,
   removeOrphanFolders,
@@ -25,7 +26,12 @@ import {
   type Config,
   type MetadataProvider,
 } from '@kinoshelf/core';
-import { SqliteHttpCache, tmdbFromEnv, type HttpCache } from '@kinoshelf/provider-tmdb';
+import {
+  MemoryCache,
+  SqliteHttpCache,
+  tmdbFromEnv,
+  type HttpCache,
+} from '@kinoshelf/provider-tmdb';
 import { CliError } from './errors.js';
 import {
   createTranslator,
@@ -110,6 +116,62 @@ async function openDatabase(context: Context): Promise<Database> {
   return openConfigDatabase(context.configDir);
 }
 
+/** What a run reads and writes: the database, or memory when a simulation cannot open it. */
+interface Storage {
+  readonly cache: HttpCache;
+  readonly journal: Journal;
+  readonly close: () => void;
+}
+
+/**
+ * The storage of a command that does not write (`scan`, `process` without `--apply`). It uses the
+ * database when it can be opened (the TMDB cache is then kept from one run to the next), and
+ * otherwise (a config folder that is read-only, or one that cannot be made) keeps both in memory
+ * and says so: a simulation must not fail for lack of a place to write.
+ */
+async function simulationStorage(context: Context): Promise<Storage> {
+  let database: Database | undefined;
+  try {
+    database = await openDatabase(context);
+    return {
+      cache: new SqliteHttpCache(database),
+      journal: new SqliteJournal(database),
+      close: () => {
+        database?.close();
+      },
+    };
+  } catch {
+    database?.close();
+    context.deps.io.err(context.t('notice.read-only-config', { path: context.configDir }));
+    return { cache: new MemoryCache(), journal: new MemoryJournal(), close: () => undefined };
+  }
+}
+
+/**
+ * The journal an undo that only checks reads: the usual one, else the database opened read-only
+ * (a config folder nobody can write), else an empty one when there is no database at all.
+ */
+async function checkJournal(context: Context): Promise<{ journal: Journal; close: () => void }> {
+  try {
+    const database = await openDatabase(context);
+    return { journal: new SqliteJournal(database), close: () => database.close() };
+  } catch {
+    // Fall through to the read-only open.
+  }
+  try {
+    const database = await openConfigDatabaseReadOnly(context.configDir);
+    if (database) {
+      return {
+        journal: new SqliteJournal(database, { readOnly: true }),
+        close: () => database.close(),
+      };
+    }
+  } catch {
+    // Unreadable: nothing can be said to be journaled.
+  }
+  return { journal: new MemoryJournal(), close: () => undefined };
+}
+
 function makeProvider(context: Context, language: string, cache: HttpCache): MetadataProvider {
   if (context.deps.createProvider) {
     return context.deps.createProvider({ language, cache });
@@ -145,13 +207,21 @@ async function runPipeline(
     locale: context.locale,
   });
 
-  const database = await openDatabase(context);
+  const writes = kind === 'process' && options.apply === true;
+  const storage: Storage = writes
+    ? await (async () => {
+        const database = await openDatabase(context);
+        return {
+          cache: new SqliteHttpCache(database),
+          journal: new SqliteJournal(database),
+          close: () => {
+            database.close();
+          },
+        };
+      })()
+    : await simulationStorage(context);
   try {
-    const provider = makeProvider(
-      context,
-      settings.metadataLanguage,
-      new SqliteHttpCache(database),
-    );
+    const provider = makeProvider(context, settings.metadataLanguage, storage.cache);
     const files = await discoverVideos(source, undefined, undefined, {
       onUnreadable: (path) => {
         deps.io.err(t('report.unreadable', { path }));
@@ -166,7 +236,7 @@ async function runPipeline(
         );
       },
     });
-    const journal = new SqliteJournal(database);
+    const { journal } = storage;
     const analysis = await analyze(files, {
       parser: new GuessitParser(),
       provider,
@@ -184,8 +254,7 @@ async function runPipeline(
       deps.io.progress?.('');
     });
 
-    const apply = kind === 'process' && options.apply === true;
-    const batch = apply ? await executePlan(analysis.plan, { journal }) : undefined;
+    const batch = writes ? await executePlan(analysis.plan, { journal }) : undefined;
 
     if (options.json) {
       deps.io.out(JSON.stringify(analysisToJson(analysis, batch), null, 2));
@@ -210,7 +279,7 @@ async function runPipeline(
     }
     return 0;
   } finally {
-    database.close();
+    storage.close();
   }
 }
 
@@ -220,10 +289,15 @@ async function runUndo(
   context: Context,
 ): Promise<number> {
   const { t, deps } = context;
-  const database = await openDatabase(context);
+  const dryRun = options.apply !== true;
+  const opened = dryRun
+    ? await checkJournal(context)
+    : await (async () => {
+        const database = await openDatabase(context);
+        return { journal: new SqliteJournal(database), close: () => database.close() };
+      })();
   try {
-    const dryRun = options.apply !== true;
-    const journal = new SqliteJournal(database);
+    const { journal } = opened;
     if (batch !== undefined) {
       // A named batch is checked up front, so a typo is a usage error and not "nothing to undo".
       if (journal.entriesOf(batch).length === 0) {
@@ -250,7 +324,7 @@ async function runUndo(
     }
     return failed > 0 ? 1 : 0;
   } finally {
-    database.close();
+    opened.close();
   }
 }
 

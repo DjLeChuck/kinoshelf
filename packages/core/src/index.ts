@@ -124,7 +124,7 @@ export {
   type NotifyConfig,
   type WatchConfig,
 } from './config/config.js';
-export { openConfigDatabase } from './config/database.js';
+export { openConfigDatabase, openConfigDatabaseReadOnly } from './config/database.js';
 export {
   destinationRoots,
   libraryId,

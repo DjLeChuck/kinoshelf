@@ -118,6 +118,8 @@ export const en = {
   'summary.line':
     'Summary: {compliant} in place, {toRename} to organize, {conflict} held back, {ambiguous} ambiguous, {unrecognized} unrecognized.',
   'notice.scan': 'Read-only scan. Use "process --apply" to organize these files.',
+  'notice.read-only-config':
+    'Nothing can be written in {path}: this run keeps its TMDB answers in memory and does not know what earlier runs wrote.',
   'notice.dry-run': 'Dry run: nothing was written. Add --apply to execute.',
 
   'apply.header': 'Executing batch {batch}',

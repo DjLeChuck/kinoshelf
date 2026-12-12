@@ -18,6 +18,9 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Changed
 
+- `kinoshelf scan`, `process` and `undo` without `--apply` now work when the config folder cannot be written (a read-only
+  mount) instead of failing on the database (#20): `scan` and `process` keep their TMDB answers in memory and say so,
+  `undo` reads the journal as it is. With a writable folder nothing changes.
 - Changing the collection of movies, or renaming a collection of your own, now runs in the background with a bar in the
   activity panel, instead of holding the page until every movie has been read and its NFO written. It waits while an
   undo, a tidy-up or a run of IMDb ratings is rewriting files.
