@@ -9,6 +9,12 @@ export interface HttpRequest {
   readonly headers: Readonly<Record<string, string>>;
   /** Text, or the bytes of an image. */
   readonly body?: string | Uint8Array;
+  /**
+   * An image upload: a longer wait, and no new attempt after a timeout. The server may still be
+   * writing the file of the call that was cut (Jellyfin keeps it open), and a second call then
+   * meets that lock and fails with a 500.
+   */
+  readonly upload?: boolean;
 }
 
 const JSON_HEADERS = { 'content-type': 'application/json' } as const;

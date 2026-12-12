@@ -22,6 +22,8 @@ export interface DeliveryResult {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+/** Saving an image can take a media server a while (it writes it, then reads it again). */
+const UPLOAD_TIMEOUT_MS = 60_000;
 /** What a target may answer: a Jellyfin library listing is the largest, far below this. */
 export const MAX_RESPONSE_BYTES = 20_000_000;
 /** Three attempts: a hiccup passes, a service that is down is not hammered. */
@@ -82,7 +84,9 @@ export async function deliver(
         method: request.method,
         headers: request.headers,
         ...(request.body !== undefined && { body: request.body }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(
+          options.timeoutMs ?? (request.upload === true ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS),
+        ),
         // Not followed: a redirect would carry the token and the custom headers to another host.
         redirect: 'manual',
       });
@@ -101,6 +105,10 @@ export async function deliver(
       last = { ok: false, attempts: attempt, error: describeFailure(error, request.url) };
       if (error instanceof BodyTooLargeError) {
         // Asking again would read the same too-long answer again.
+        return last;
+      }
+      if (request.upload === true && last.error === 'timeout') {
+        // The server may still be saving the first one: a second would meet its lock.
         return last;
       }
     }

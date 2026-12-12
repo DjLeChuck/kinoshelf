@@ -153,6 +153,7 @@ export class JellyfinClient implements CollectionImageServer {
       await this.send(this.request('DELETE', `/Items/${encodeURIComponent(id)}/Images/Backdrop/0`));
     }
     return this.send({
+      upload: true,
       ...this.request(
         'POST',
         `/Items/${encodeURIComponent(id)}/Images/${type === 'poster' ? 'Primary' : 'Backdrop'}`,
