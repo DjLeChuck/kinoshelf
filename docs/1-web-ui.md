@@ -145,7 +145,10 @@ choice would give. When the best candidate is under 100 %, the panel says **why*
 type differs, the country or the installment number (`Part 2`) does not match, another candidate is almost as
 good, or an id in the name points elsewhere. When TMDB lacks the season and episode of some files of the series, the panel lists
 them grouped by season, with a link to each season on TMDB (or says the season does not exist there): a
-perfect title still waits for validation, because the numbering may differ.
+perfect title still waits for validation, because the numbering may differ. **Accept as is** keeps
+those episodes for the series (a season TMDB lacks is accepted whole, so an episode arriving later is covered): the
+next scans match them instead of sending them back to review, whichever folder they come in by. It does not validate
+the files, and an acceptance cannot be taken back from the interface yet.
 
 ![The Arrivals tab: files ready to transfer, with the TMDB candidate and the destination](images/arrivals.png#gh-dark-mode-only)
 ![The Arrivals tab: files ready to transfer, with the TMDB candidate and the destination](images/arrivals-light.png#gh-light-mode-only)
