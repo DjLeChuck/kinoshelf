@@ -99,6 +99,26 @@ travailleraient sur les mêmes fichiers.
 
 Le nettoyage des dossiers et des fichiers est disponible en ligne de commande (`kinoshelf tidy`, voir [Ligne de commande](7-cli.md)) ; la mise de côté des métadonnées n’existe que dans l’onglet Maintenance.
 
+### Réécrire les NFO
+
+Ce qui s’ajoute au contenu d’un NFO (une note, des mots-clés, la classification, un changement de langue des
+métadonnées) n’atteint que les fichiers écrits ensuite : Kinoshelf ne réécrit jamais un NFO de lui-même. Une
+carte par bibliothèque qui écrit des NFO les génère de nouveau à partir de ce que TMDB dit aujourd’hui : celui
+de chaque film, le `tvshow.nfo` de chaque série et le NFO de chaque épisode (un fichier qui contient plusieurs
+épisodes reçoit un bloc par épisode). La page d’un film ou d’une série propose la même chose, **Réécrire le NFO**,
+pour cette œuvre seule.
+
+- **Vérifier** est une simulation : elle lit TMDB et le disque et dit combien de NFO seraient réécrits, combien
+  disent déjà la même chose, combien sont laissés tels quels et combien ne sont pas encore écrits. Rien ne change.
+- **Réécrire…** demande confirmation, puis s’exécute en arrière-plan avec une barre (et dans le panneau
+  d’activité). **Seul un NFO écrit par Kinoshelf et que personne n’a modifié depuis est remplacé** : celui d’un
+  autre outil, modifié à la main, ou réécrit par un lecteur (Jellyfin et Kodi peuvent y ajouter leurs propres
+  données) est laissé tel quel et compté. L’ancien fichier est mis de côté dans `<config>/replaced/` et le lot
+  peut être annulé depuis l’Historique.
+- Une œuvre que TMDB ne connaît plus est comptée et ignorée ; les autres continuent.
+- C’est refusé tant qu’un scan, un transfert, une annulation, un nettoyage, une exécution des notes IMDb ou
+  un changement de collection est en cours, et ceux-ci l’attendent.
+
 ### Base de données et fichiers
 
 Une grille de cartes, chacune disant ce qu’elle fait et ce qu’elle laisse tel quel, et demandant avant de

@@ -12,16 +12,16 @@
     "commit": "830efb3c122b2ad6c1ec7fcb0c5a88b44b2d0845"
   },
   "3-system.md": {
-    "sha256": "88bdb6211df24522f558878b9a30b396a18ea799aa1cb44eb3dd6a0fa7d1eac9",
-    "commit": "ab1c407b4b59716ff554205ff142706db6ed1844"
+    "sha256": "39430f23b40cb9916e94e987dded4c446d9b361aaeb35f51b743e08cf3f06eda",
+    "commit": "48d3f580c4066b452ef6107c72864e746ca2967b"
   },
   "4-getting-downloads-in.md": {
     "sha256": "c9b42583b7bdb0127ef9d1debc3d7f116e7b0becc2a7277b223136949916546e",
     "commit": "e621f6e33ee6fd5019f73b123968940d734841c5"
   },
   "5-output-options.md": {
-    "sha256": "bb2dca08305fa4016eeffd22b6dce3e75f568525da38fd7b75fe192692ec4189",
-    "commit": "ab1c407b4b59716ff554205ff142706db6ed1844"
+    "sha256": "83a81682c3a9c617b56ea094969c0a321988755c5eda5a6b874a8156a572d713",
+    "commit": "48d3f580c4066b452ef6107c72864e746ca2967b"
   },
   "6-configuration.md": {
     "sha256": "7e00f76fad8ac408088636a22e91f1c90e80b4b2016fa32e10a70fb4dc424852",
@@ -32,8 +32,8 @@
     "commit": "d4e3470a0cdba22d502c7970b7aac43478c14b3f"
   },
   "8-api.md": {
-    "sha256": "d441596bd534189ecfd82ea89b42a3039c48d3a894563f84ab9b0c5d79ee5db1",
-    "commit": "9683ab1f51c8f25d86ac9463790843c65099d0d9"
+    "sha256": "9e429f24c7eceb2a93dee3c055cea4519d1cc8436c12680ec31daf140d72e4e7",
+    "commit": "48d3f580c4066b452ef6107c72864e746ca2967b"
   },
   "9-development.md": {
     "sha256": "d73aec3cf801952a3042fe7852ca986504f1574381899dd7a1054c869e5d7a5c",

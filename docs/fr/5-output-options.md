@@ -157,7 +157,8 @@ connaît pas ne reçoit aucune note IMDb. Un téléchargement qui échoue ou est
 plus gros que celui d’IMDb) conserve les notes de la veille, et est retenté plus tard.
 
 Un NFO qui existe déjà n’est jamais réécrit par une actualisation : seuls ceux écrits à partir de là
-portent donc la note. Pour l’ajouter aux autres :
+portent donc la note. Pour les réécrire à partir de TMDB (note, mots-clés et classification compris), voir
+[Réécrire les NFO](3-system.md#réécrire-les-nfo). Pour ajouter seulement la note aux autres :
 
 - **depuis la page d’un film ou d’une série**, **Ajouter la note IMDb au NFO** ;
 - **pour toutes les bibliothèques**, la carte **Ajouter les notes IMDb aux NFO** de l’onglet
