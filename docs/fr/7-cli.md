@@ -50,6 +50,11 @@ kinoshelf cleanup --apply # remove the temporary files an interrupted copy left
 | `--lang <fr\|en>`               | langue de l’outil                                                                      |
 | `--config-dir <dir>`            | dossier contenant `config.yaml` et la base de données                                  |
 
+`scan`, `process` et `undo` sans `--apply` fonctionnent sur un dossier de configuration qui ne peut pas être écrit
+(un montage en lecture seule). `scan` et `process` gardent alors leurs réponses TMDB en mémoire et le disent sur la
+sortie d’erreur (ils ne savent pas ce que les exécutions précédentes ont écrit) ; `undo` lit le journal tel qu’il est,
+et ne trouve rien à annuler s’il n’y a pas encore de base. Avec `--apply`, le dossier doit pouvoir être écrit.
+
 Les options l’emportent sur `config.yaml`, qui l’emporte sur les valeurs par défaut. Films et séries peuvent aller
 dans des bibliothèques distinctes, comme Plex le recommande (`--dest-movies`, `--dest-series`).
 
