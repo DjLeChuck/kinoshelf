@@ -3,7 +3,6 @@ import {
   canApply,
   canFile,
   draftOf,
-  isChanged,
   isValid,
   nfoCount,
   pillOf,
@@ -44,8 +43,6 @@ describe('canFile', () => {
 });
 
 describe('the draft', () => {
-  const current = { mode: 'tmdb', name: '' } as const;
-
   it('starts from the choice in force', () => {
     expect(draftOf({ choice: 'custom', name: 'Marvel' })).toEqual({
       mode: 'custom',
@@ -54,15 +51,7 @@ describe('the draft', () => {
     expect(draftOf({ choice: 'none', name: 'ignored' })).toEqual({ mode: 'none', name: '' });
   });
 
-  it('can be applied only when it changes something and is valid', () => {
-    expect(isChanged(current, current)).toBe(false);
-    expect(isChanged({ mode: 'none', name: '' }, current)).toBe(true);
-    expect(
-      isChanged({ mode: 'custom', name: ' Marvel ' }, { mode: 'custom', name: 'Marvel' }),
-    ).toBe(false);
-    expect(isChanged({ mode: 'custom', name: 'DC' }, { mode: 'custom', name: 'Marvel' })).toBe(
-      true,
-    );
+  it('is valid unless a custom collection has no name', () => {
     expect(isValid({ mode: 'custom', name: '  ' })).toBe(false);
     expect(isValid({ mode: 'custom', name: 'DC' })).toBe(true);
     expect(isValid({ mode: 'none', name: '' })).toBe(true);
@@ -110,38 +99,19 @@ describe('canApply (the dialog’s Apply)', () => {
   const none = { mode: 'none', name: '' } as const;
   const custom = (name: string) => ({ mode: 'custom', name }) as const;
 
-  describe('for one movie, where the choice must differ from where it stands', () => {
-    it('is off until the owner changes the choice', () => {
-      expect(canApply(tmdb, tmdb)).toBe(false);
-      expect(canApply(custom('Saga'), custom('Saga'))).toBe(false);
-      expect(canApply(custom(' Saga '), custom('Saga'))).toBe(false);
-    });
-
-    it('is on for another mode, or another custom name', () => {
-      expect(canApply(none, tmdb)).toBe(true);
-      expect(canApply(custom('Saga 2'), custom('Saga'))).toBe(true);
-    });
-
-    it('stays off for a custom collection with no name, even though it changes', () => {
-      expect(canApply(custom('  '), tmdb)).toBe(false);
-      expect(canApply(custom(''), none)).toBe(false);
-    });
+  it('is off until a choice is made', () => {
+    expect(canApply(undefined)).toBe(false);
   });
 
-  describe('for a selection, where nothing is chosen beforehand', () => {
-    it('is off until a choice is made', () => {
-      expect(canApply(undefined, undefined)).toBe(false);
-    });
+  it('is on for any valid choice, the one already in force included', () => {
+    // The NFO on the disk may differ from the database's choice: the server compares them.
+    expect(canApply(tmdb)).toBe(true);
+    expect(canApply(none)).toBe(true);
+    expect(canApply(custom('Saga'))).toBe(true);
+  });
 
-    it('is on for any valid choice, TMDB’s and none included', () => {
-      expect(canApply(tmdb, undefined)).toBe(true);
-      expect(canApply(none, undefined)).toBe(true);
-      expect(canApply(custom('Saga'), undefined)).toBe(true);
-    });
-
-    it('stays off for a custom collection with no name', () => {
-      expect(canApply(custom(' '), undefined)).toBe(false);
-    });
+  it('stays off for a custom collection with no name', () => {
+    expect(canApply(custom(' '))).toBe(false);
   });
 });
 

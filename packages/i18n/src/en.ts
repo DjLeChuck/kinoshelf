@@ -371,6 +371,8 @@ export const en = {
     'An undo, a tidy-up or an IMDb rating run is going on: it would rewrite the same files. Try again when it ends.',
   'error.maintenance.tidy-busy':
     'A scan, a transfer, an undo or an IMDb rating run is going on: the tidy-up would move files under it. Try again when it ends.',
+  'error.maintenance.metadata-still-written':
+    'This library still writes metadata: set its metadata to none first, or the files would be written again.',
   'error.maintenance.database-task-running':
     'A backup or a compaction of the database is already running.',
   'error.maintenance.vacuum-failed':
@@ -598,6 +600,19 @@ export const en = {
   'web.maintenance.progress.subtitles': 'Videos: {done} of {total}',
   'web.maintenance.confirm.subtitles':
     '{count, plural, one {# subtitle brought next to its video} other {# subtitles brought next to their video}}',
+  'web.maintenance.metadata':
+    'Also set aside the NFO and images Kinoshelf wrote (this library no longer writes any)',
+  'web.maintenance.metadata.hint':
+    'Only the files Kinoshelf made and nobody edited since. A file you changed, or that another tool wrote, stays where it is.',
+  'web.maintenance.metadata.todo':
+    '{count, plural, one {# metadata file to set aside} other {# metadata files to set aside}}',
+  'web.maintenance.metadata.done':
+    '{count, plural, one {# metadata file set aside} other {# metadata files set aside}}',
+  'web.maintenance.metadata.kept':
+    '{count, plural, one {# metadata file stays: it was edited since} other {# metadata files stay: they were edited since}}',
+  'web.maintenance.progress.metadata': 'Metadata files: {done} of {total}',
+  'web.maintenance.confirm.metadata':
+    '{count, plural, one {# metadata file set aside} other {# metadata files set aside}}',
   'web.maintenance.report': 'Analysis',
   'web.maintenance.result': 'Done on {date}.',
   'web.maintenance.nothing': 'Nothing to tidy.',
@@ -942,6 +957,7 @@ export const en = {
     'Only the NFO is written again, no file is moved. Plex and Jellyfin create the collection from the <set> tag.',
   'web.collection.done':
     'Collection changed · {rewritten, plural, one {# NFO rewritten} other {# NFOs rewritten}}',
+  'web.collection.unchanged': 'Nothing to change: the NFO already says this',
   'web.collection.kept': 'left as they are, edited since: {kept}',
   'web.collection.missing': 'not written yet, use “Refresh”: {missing}',
   'web.collections.view.label': 'View',

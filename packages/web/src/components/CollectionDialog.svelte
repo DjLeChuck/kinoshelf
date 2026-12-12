@@ -50,7 +50,7 @@
   // What the owner picked: nothing until they touch it.
   let edited = $state<CollectionDraft | undefined>(current);
   const draft = $derived(edited);
-  const ready = $derived(canApply(draft, current));
+  const ready = $derived(canApply(draft));
   let working = $state(false);
   let failure = $state<unknown>(undefined);
 

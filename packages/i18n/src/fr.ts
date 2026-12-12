@@ -392,6 +392,8 @@ export const fr: Record<keyof typeof en, string> = {
     'Une annulation, un rangement ou un ajout de notes IMDb est en cours : il réécrirait les mêmes fichiers. Réessayez quand il sera terminé.',
   'error.maintenance.tidy-busy':
     'Un scan, un transfert, une annulation ou un ajout de notes IMDb est en cours : le rangement déplacerait des fichiers sous ses pieds. Réessayez quand il sera terminé.',
+  'error.maintenance.metadata-still-written':
+    'Cette bibliothèque écrit encore des métadonnées : réglez d’abord ses métadonnées sur « aucune », sinon les fichiers seraient réécrits.',
   'error.maintenance.database-task-running':
     'Une sauvegarde ou un compactage de la base est déjà en cours.',
   'error.maintenance.vacuum-failed':
@@ -628,6 +630,19 @@ export const fr: Record<keyof typeof en, string> = {
   'web.maintenance.progress.subtitles': 'Vidéos : {done} sur {total}',
   'web.maintenance.confirm.subtitles':
     '{count, plural, one {# sous-titre rangé à côté de sa vidéo} other {# sous-titres rangés à côté de leur vidéo}}',
+  'web.maintenance.metadata':
+    'Mettre aussi de côté les NFO et images écrits par Kinoshelf (cette bibliothèque n’en écrit plus)',
+  'web.maintenance.metadata.hint':
+    'Seulement les fichiers faits par Kinoshelf et que personne n’a modifiés depuis. Un fichier que vous avez changé, ou écrit par un autre outil, reste où il est.',
+  'web.maintenance.metadata.todo':
+    '{count, plural, one {# fichier de métadonnées à mettre de côté} other {# fichiers de métadonnées à mettre de côté}}',
+  'web.maintenance.metadata.done':
+    '{count, plural, one {# fichier de métadonnées mis de côté} other {# fichiers de métadonnées mis de côté}}',
+  'web.maintenance.metadata.kept':
+    '{count, plural, one {# fichier de métadonnées reste : il a été modifié depuis} other {# fichiers de métadonnées restent : ils ont été modifiés depuis}}',
+  'web.maintenance.progress.metadata': 'Fichiers de métadonnées : {done} sur {total}',
+  'web.maintenance.confirm.metadata':
+    '{count, plural, one {# fichier de métadonnées mis de côté} other {# fichiers de métadonnées mis de côté}}',
   'web.maintenance.report': 'Analyse',
   'web.maintenance.result': 'Terminé le {date}.',
   'web.maintenance.nothing': 'Rien à nettoyer.',
@@ -979,6 +994,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Seul le NFO est réécrit, aucun fichier n’est déplacé. Plex et Jellyfin créent la collection à partir de la balise <set>.',
   'web.collection.done':
     'Collection modifiée · {rewritten, plural, one {# NFO réécrit} other {# NFO réécrits}}',
+  'web.collection.unchanged': 'Rien à modifier : les NFO disent déjà cela',
   'web.collection.kept': 'laissés tels quels, modifiés depuis : {kept}',
   'web.collection.missing': 'pas encore écrits, utilisez « Actualiser » : {missing}',
   'web.collections.view.label': 'Affichage',

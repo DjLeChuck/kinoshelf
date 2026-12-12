@@ -84,27 +84,15 @@ export const draftOf = (detail: Pick<CollectionDetail, 'choice' | 'name'>): Coll
 export const isValid = (draft: CollectionDraft): boolean =>
   draft.mode !== 'custom' || draft.name.trim() !== '';
 
-/** Whether applying the draft would change anything. */
-export function isChanged(draft: CollectionDraft, current: CollectionDraft): boolean {
-  return (
-    draft.mode !== current.mode ||
-    (draft.mode === 'custom' && draft.name.trim() !== current.name.trim())
-  );
-}
-
 /**
- * Whether the dialog's Apply is live. For one movie `current` is where it stands and the choice
- * must differ from it; for a selection there is no current (`undefined`) and nothing is chosen
- * until the owner picks, so any valid pick applies. `draft` is `undefined` until they pick.
+ * Whether the dialog's Apply is live: any valid choice, the one already in force included. The
+ * choice in force is the database's, and the NFO on the disk may say something else (TMDB moved
+ * the movie to another collection after it was written): the server compares each NFO with what
+ * it would write and reports the ones already right as unchanged, so applying is never harmful.
+ * `draft` is `undefined` until the owner picks (a selection has no starting choice).
  */
-export function canApply(
-  draft: CollectionDraft | undefined,
-  current: CollectionDraft | undefined,
-): boolean {
-  if (draft === undefined || !isValid(draft)) {
-    return false;
-  }
-  return current === undefined || isChanged(draft, current);
+export function canApply(draft: CollectionDraft | undefined): boolean {
+  return draft !== undefined && isValid(draft);
 }
 
 /** NFO a selection concerns: one per version of each movie (`movie.nfo` is shared, `<file>.nfo` is not). */
@@ -137,6 +125,9 @@ export function setPreview(draft: CollectionDraft, tmdb: CollectionDetail['tmdb'
 
 /** What changing a collection did, for the notice under the bar or the panel. */
 export function resultNotice(result: CollectionResult, t: Translate): string {
+  if (result.rewritten === 0 && result.kept === 0 && result.missing === 0) {
+    return t('web.collection.unchanged');
+  }
   return [
     t('web.collection.done', { rewritten: result.rewritten }),
     ...(result.kept > 0 ? [t('web.collection.kept', { kept: result.kept })] : []),
