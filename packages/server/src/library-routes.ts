@@ -130,10 +130,14 @@ export interface LibraryContext {
     /** Plans the version names of movies (see `Service.planVersions`). */
     readonly planVersions: (
       jobId: string,
-      entryIds: readonly string[],
+      targets: readonly { entryId: string; path: string }[],
       screenSize?: string,
       onProgress?: (done: number, total: number, current: string) => void,
-    ) => Promise<{ ready: Map<string, PlanItem>; refused: Map<string, PlanItem> }>;
+    ) => Promise<{
+      ready: Map<string, PlanItem>;
+      refused: Map<string, PlanItem>;
+      failed: Map<string, Error>;
+    }>;
     /** Plans again, against the disk as it is, what the scan planned (see `Service.planLive`). */
     readonly planLive: (
       jobId: string,
@@ -145,11 +149,14 @@ export interface LibraryContext {
       refused: Map<string, PlanItem>;
       unchanged: Set<string>;
       gone: Set<string>;
+      failed: Map<string, Error>;
     }>;
     readonly commitPlans: (ready: ReadonlyMap<string, PlanItem>) => void;
   };
   /** The Organize, Complete and version renames being planned: one per library, followed by the page. */
   readonly planTasks: LibraryPlanTasks;
+  /** Tells the log (under `scan`) that planning a work again failed, the others going on. */
+  readonly planFailed: (libraryId: string, error: Error) => void;
   /** The provider's details of a work, for the page of one item. */
   readonly details: (
     kind: 'movie' | 'series',
@@ -1751,17 +1758,25 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           const skipped = new Set(request.body.items);
           const plans = new Map<string, Map<string, PlanItem>>();
           let refused = 0;
+          let cause: Error | undefined;
           for (const [jobId, files] of targets) {
-            const ids = files.map(({ entryId }) => entryId);
             const planned = version
-              ? await ctx.batch.planVersions(jobId, ids, screenSize, onProgress)
+              ? await ctx.batch.planVersions(jobId, files, screenSize, onProgress)
               : await ctx.batch.planLive(jobId, library.id, files, onProgress);
             refused += planned.refused.size;
+            for (const error of new Set(planned.failed.values())) {
+              cause ??= error;
+              ctx.planFailed(library.id, error);
+            }
             if (planned.ready.size > 0) {
               plans.set(jobId, planned.ready);
             }
           }
           if (plans.size === 0) {
+            // Nothing could be planned because the provider failed: say that, not "nothing to do".
+            if (cause !== undefined) {
+              throw cause;
+            }
             throw new ApiError(
               409,
               version && refused > 0 ? 'library.version-unavailable' : 'library.nothing-to-do',

@@ -1007,9 +1007,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       completeness,
       seriesFiles: seriesFilesStore,
       planTasks,
+      planFailed: (libraryId, error) => {
+        noted('scan').warn(
+          { library: libraryId, error: String(error) },
+          'Planning a work again failed',
+        );
+      },
       batch: {
-        planVersions: (jobId, entryIds, screenSize, onProgress) =>
-          service.planVersions(jobId, entryIds, screenSize, onProgress),
+        planVersions: (jobId, targets, screenSize, onProgress) =>
+          service.planVersions(jobId, targets, screenSize, onProgress),
         planLive: (jobId, libraryId, targets, onProgress) =>
           service.planLive(jobId, libraryId, targets, onProgress),
         commitPlans: (ready) => {

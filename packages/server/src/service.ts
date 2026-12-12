@@ -1184,21 +1184,32 @@ export class Service {
    */
   async planVersions(
     jobId: string,
-    entryIds: readonly string[],
+    /** `path` is where the library's row says the video is now, which may not be where the scan saw it. */
+    targets: readonly { entryId: string; path: string }[],
     screenSize?: string,
     onProgress?: (done: number, total: number, current: string) => void,
-  ): Promise<{ ready: Map<string, PlanItem>; refused: Map<string, PlanItem> }> {
+  ): Promise<{
+    ready: Map<string, PlanItem>;
+    refused: Map<string, PlanItem>;
+    failed: Map<string, Error>;
+  }> {
     this.requireDoneJob(jobId);
     const ready = new Map<string, PlanItem>();
     const refused = new Map<string, PlanItem>();
+    const failed = new Map<string, Error>();
     let done = 0;
-    for (const id of entryIds) {
+    for (const { entryId: id, path } of targets) {
       done += 1;
-      const entry = this.deps.entries.get(id);
-      const stored = entry?.candidates.find(({ id: c }) => c.id === entry.item?.externalId.id);
-      if (!entry || entry.jobId !== jobId || entry.parsed.kind === 'unknown' || !stored) {
+      const found = this.deps.entries.get(id);
+      const stored = found?.candidates.find(({ id: c }) => c.id === found.item?.externalId.id);
+      if (!found || found.jobId !== jobId || found.parsed.kind === 'unknown' || !stored) {
         continue;
       }
+      // Nothing is planned from a file that is not there, nor asked of the provider.
+      if (!(await exists(path))) {
+        continue;
+      }
+      const entry = { ...found, parsed: { ...found.parsed, path } };
       // A size chosen by hand wins over what the name says, which wins over what the file shows.
       const size =
         screenSize ??
@@ -1206,17 +1217,22 @@ export class Service {
         (await sizeReaderOf(this.deps)?.(entry.parsed.path));
       const named =
         size === undefined ? entry : { ...entry, parsed: { ...entry.parsed, screenSize: size } };
-      const item = await this.planWith(named, toCandidate(stored), {
-        applyVersion: true,
-      });
-      onProgress?.(done, entryIds.length, entry.parsed.path);
+      let item: PlanItem;
+      try {
+        item = await this.planWith(named, toCandidate(stored), { applyVersion: true });
+      } catch (error) {
+        // The provider cannot give this work: the others go on, and the caller says why.
+        failed.set(id, asError(error));
+        continue;
+      }
+      onProgress?.(done, targets.length, path);
       if (item.status === 'ready') {
         ready.set(id, item);
       } else if (item.status === 'conflict') {
         refused.set(id, item);
       }
     }
-    return { ready, refused };
+    return { ready, refused, failed };
   }
 
   /**
@@ -1239,12 +1255,14 @@ export class Service {
     refused: Map<string, PlanItem>;
     unchanged: Set<string>;
     gone: Set<string>;
+    failed: Map<string, Error>;
   }> {
     this.requireDoneJob(jobId);
     const ready = new Map<string, PlanItem>();
     const refused = new Map<string, PlanItem>();
     const unchanged = new Set<string>();
     const gone = new Set<string>();
+    const failed = new Map<string, Error>();
     const groups = new Map<string, { candidate: Candidate; files: Entry[] }>();
     for (const { entryId, path } of targets) {
       const entry = this.deps.entries.get(entryId);
@@ -1254,12 +1272,7 @@ export class Service {
         continue;
       }
       // Nothing is planned from a file that is not there: the executor would only fail on it.
-      if (
-        !(await lstat(path).then(
-          () => true,
-          () => false,
-        ))
-      ) {
+      if (!(await exists(path))) {
         gone.add(entryId);
         continue;
       }
@@ -1275,10 +1288,20 @@ export class Service {
       if (!main) {
         continue;
       }
-      const planned = await this.planGroup(files, main, candidate, libraryId, (current) => {
-        done += 1;
-        onProgress?.(done, total, current);
-      });
+      let planned: { file: Entry; item: PlanItem }[];
+      try {
+        planned = await this.planGroup(files, main, candidate, libraryId, (current) => {
+          done += 1;
+          onProgress?.(done, total, current);
+        });
+      } catch (error) {
+        // One work the provider cannot give (it is down for it, say) must not cost the others:
+        // its files are left out, and the caller says why.
+        for (const file of files) {
+          failed.set(file.id, asError(error));
+        }
+        continue;
+      }
       for (const { file, item } of planned) {
         if (item.status === 'conflict') {
           refused.set(file.id, item);
@@ -1289,7 +1312,7 @@ export class Service {
         }
       }
     }
-    return { ready, refused, unchanged, gone };
+    return { ready, refused, unchanged, gone, failed };
   }
 
   /** Makes the planned version names what the files wait to do, so a transfer can run them. */
@@ -1740,6 +1763,17 @@ function toCandidate(stored: StoredCandidate): Candidate {
     ...(stored.posterPath !== undefined && { posterPath: stored.posterPath }),
   };
 }
+
+/** What was thrown, as an error (a provider may throw anything). */
+const asError = (thrown: unknown): Error =>
+  thrown instanceof Error ? thrown : new Error(String(thrown));
+
+/** Whether something is at the path (a link counts, whatever it points at). */
+const exists = (path: string): Promise<boolean> =>
+  lstat(path).then(
+    () => true,
+    () => false,
+  );
 
 /** A share that does not answer: one `lstat` must not hold the whole pass for ever. */
 const ABSENCE_TIMEOUT_MS = 30_000;

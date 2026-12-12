@@ -2,22 +2,31 @@ import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { itemId } from '../src/library-items.js';
+import { LogStore } from '../src/logs.js';
 import { cleanup, fakeProvider, harness, makeDir, put } from './harness.js';
 
 afterEach(cleanup);
 
 /** What TMDB was asked for the details of a work: a file that is gone must cost none. */
 let detailReads = 0;
+/** The works TMDB cannot give the details of (its id), as when it is down for them. */
+const unreadable = new Set<number>();
 
 async function scanned() {
   const root = await makeDir();
   const dune = await put(join(root, 'Dune.2021.mkv'), 'dune');
   detailReads = 0;
+  unreadable.clear();
+  const logs = new LogStore();
   const h = await harness({
+    logs,
     createProvider: () => ({
       ...fakeProvider,
       getMovieDetails: (id) => {
         detailReads += 1;
+        if (unreadable.has(id.id)) {
+          return Promise.reject(new Error('tmdb is down for this one'));
+        }
         return fakeProvider.getMovieDetails(id);
       },
     }),
@@ -36,7 +45,7 @@ async function scanned() {
   });
   await h.request('POST', '/api/libraries/films/scan');
   await h.app.jobs.idle();
-  return { h, root, dune };
+  return { h, root, dune, logs };
 }
 
 interface Report {
@@ -107,6 +116,70 @@ describe('Organize and Complete plan again at the click', () => {
     expect(found.json<Report>().items.flatMap((i) => i.results.map((r) => r.source))).toContain(
       there,
     );
+  });
+
+  it('names a version from where the file is now, not from where the scan saw it', async () => {
+    const { h, root, dune } = await scanned();
+    const first = await h.select('films', {
+      items: [itemId(dune)],
+      version: true,
+      screenSize: '1080p',
+    });
+    expect(first.statusCode).toBe(202);
+    await h.app.jobs.idle();
+    const renamed = join(root, 'Dune (2021)', 'Dune (2021) - 1080p.mkv');
+    expect(await readdir(join(root, 'Dune (2021)'))).toContain('Dune (2021) - 1080p.mkv');
+
+    // The stored entry still says `Dune.2021.mkv`, which is gone: the row knows the new name.
+    const again = await h.select('films', {
+      items: [itemId(renamed)],
+      version: true,
+      screenSize: '2160p',
+      dryRun: true,
+    });
+    expect(again.statusCode).toBe(200);
+    expect(again.json<Report>().items.flatMap((i) => i.results.map((r) => r.source))).toContain(
+      renamed,
+    );
+  });
+
+  it('asks nothing of the provider for the version of a file that is gone', async () => {
+    const { h, dune } = await scanned();
+    await rm(dune);
+    const before = detailReads;
+    const gone = await h.select('films', {
+      items: [itemId(dune)],
+      version: true,
+      screenSize: '1080p',
+      dryRun: true,
+    });
+    expect(gone.statusCode).toBe(409);
+    expect(gone.json()).toEqual({ error: { code: 'library.nothing-to-do' } });
+    expect(detailReads).toBe(before);
+  });
+
+  it('plans the other works when the provider cannot give one, and says so when none can', async () => {
+    const { h, root, dune, logs } = await scanned();
+    const alien = await put(join(root, 'Alien.1979.mkv'), 'alien');
+    await h.request('POST', '/api/libraries/films/scan');
+    await h.app.jobs.idle();
+    const items = [itemId(dune), itemId(alien)];
+
+    unreadable.add(348);
+    const some = await h.select('films', { items, dryRun: true });
+    expect(some.statusCode).toBe(200);
+    const report = some.json<Report>();
+    expect(report.skipped).toEqual([itemId(alien)]);
+    expect(destinations(report)).toContain(join(root, 'Dune (2021)', 'Dune (2021).mkv'));
+    expect(
+      logs.page({ component: 'scan', q: 'Planning a work again failed', limit: 10 }).entries,
+    ).toHaveLength(1);
+
+    // Nothing planned because the provider failed is not "nothing to do": the cause is what is said.
+    unreadable.add(438631);
+    const none = await h.select('films', { items, dryRun: true });
+    expect(none.statusCode).toBe(409);
+    expect(none.json()).not.toEqual({ error: { code: 'library.nothing-to-do' } });
   });
 
   it('answers 202 with a task that `GET` follows, and keeps what it came to', async () => {
