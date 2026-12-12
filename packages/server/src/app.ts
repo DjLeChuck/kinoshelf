@@ -196,7 +196,6 @@ export function trustProxyOf(value: string | undefined): boolean | string {
  * Builds the HTTP layer without listening, so tests can drive it with `inject`. Routes stay thin:
  * the logic lives in the core. Responses carry codes and parameters, never translated text.
  */
-const COLLECTION_RETRY_MS = 15 * 60_000;
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const logs = options.logs ?? new LogStore();
@@ -668,7 +667,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.decorate('oidc', oidc);
 
   let purgeTimer: NodeJS.Timeout | undefined;
-  let collectionTimer: NodeJS.Timeout | undefined;
   let imdbTimer: NodeJS.Timeout | undefined;
   let closeStreams = (): void => undefined;
   let closeFeed = (): void => undefined;
@@ -724,10 +722,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     imdbTimer = setInterval(refreshImdb, 3_600_000).unref();
     // Not kept alive by the timer: the process leaves when the server closes.
     purgeTimer = setInterval(purge, 86_400_000).unref();
-    // A media server creates a collection when it scans, which happens without us: look again.
-    collectionTimer = setInterval(() => {
-      retryCollections();
-    }, COLLECTION_RETRY_MS).unref();
   });
   // `preClose` runs before the server waits for its connections: an event stream never ends alone.
   app.addHook('preClose', () => {
@@ -736,7 +730,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
   app.addHook('onClose', async () => {
     clearInterval(purgeTimer);
-    clearInterval(collectionTimer);
     clearInterval(imdbTimer);
     health.stop();
     tmdbUsage.close();

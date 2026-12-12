@@ -212,4 +212,4 @@ In a movie library that writes NFO, a **collection** (a saga) exists for a playe
   folder. **Send to Plex** or **Send to Jellyfin** pushes the chosen images to Plex and Jellyfin (found by collection name). The state
   of each is `default`, `pending`, `sent`, `missing` (the server has no such collection yet: neither
   server creates one for a lone movie) or `error`. A `missing` image is tried again after each scan
-  and every 15 minutes. Kodi is out of scope.
+  of the library, and never on a timer: Kinoshelf is meant to be what changes the library. Kodi is out of scope.

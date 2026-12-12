@@ -223,4 +223,4 @@ Dans une bibliothèque de films qui écrit des NFO, une **collection** (une saga
   dossier d’un film. **Envoyer à Plex** ou **Envoyer à Jellyfin** pousse les images choisies vers Plex et Jellyfin (retrouvées par nom de
   collection). L’état de chacune est `default`, `pending`, `sent`, `missing` (le serveur n’a pas encore cette
   collection : aucun des deux n’en crée pour un film seul) ou `error`. Une image `missing` est retentée après
-  chaque scan et toutes les 15 minutes. Kodi est hors sujet.
+  chaque scan de la bibliothèque, jamais sur un minuteur : Kinoshelf est censé être ce qui modifie la bibliothèque. Kodi est hors sujet.
