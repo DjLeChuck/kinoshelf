@@ -388,6 +388,16 @@ severity }`, `area` being its card and `code` translated by the web (`web.health
   one runs (or was just started). The checkbox "also handle `<film>.nfo`" reads the report again with `nfo: true`. **Decided not to build**: a
   warning in the rename preview that a `<film>.nfo` stays where it is (it would touch the core, the server, the contract, the
   preview and the CLI for one piece of information; the Maintenance tab counts those files).
+- **Metadata set aside** (`maintenance/tidy-metadata.ts`, `metadata: true` of `POST /api/maintenance/tidy`, a part `metadata` of the
+  task; the checkbox of `MaintenanceLibrary.svelte`): after a library goes from `nfo` to `none`, what Kinoshelf wrote stays. The
+  journal says what it made (`Journal.madeFilesUnder(root)`: the latest `generated`/`downloaded`/`replaced` entry per destination,
+  undone ones left out, one with no identity not listed), and only a file whose size and date are still the ones journaled goes to
+  `<config>/replaced/` (`takeOut`, `removed` entries, **one batch**, undone from the History). One edited since stays and is
+  reported (`changed`), one already gone is `gone`, a file the journal does not know is never looked at. The identity is checked
+  again right before each move. The core does not read the profile: the route refuses a library that still writes metadata (409
+  `maintenance.metadata-still-written`, judged with `libraryProfile`, even for a report), and the web offers the box only for one
+  that does not. Off by default, never part of `kinoshelf tidy` (web and API only). The list's NFO and image flags stay as they were
+  until the next scan, as after an undo.
 - **Maintenance actions** (`MaintenanceActions.svelte`, `ActionCard`, `ActionDialog`, `database-tasks.ts`; `GET /api/maintenance`
   gives the figures the cards show): a grid of cards above the tidy-up, each saying what it does and what it leaves alone, and asking
   before it starts. "Purge hidden analyses" (`POST /api/maintenance/purge-hidden`, `forgetRoutineJobs`) forgets at once the
