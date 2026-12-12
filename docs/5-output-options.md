@@ -144,7 +144,8 @@ The download shows in the activity panel; a work the file does not know gets no 
 that fails or is cut (or a file far larger than IMDb's) keeps yesterday's ratings, and is tried again later.
 
 An NFO that already exists is never rewritten by a refresh, so only the ones written from then on carry
-the rating. To add it to the others:
+the rating. To write them again from TMDB (the rating, tags and age rating included), see [Write the NFO
+again](3-system.md#write-the-nfo-again). To add only the rating to the others:
 
 - **from the page of a movie or a show**, **Add the IMDb rating to the NFO**;
 - **for every library**, the **Add IMDb ratings to the NFO** card of the [Maintenance](3-system.md#maintenance) tab.

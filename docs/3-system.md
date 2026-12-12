@@ -94,6 +94,24 @@ a tidy-up or a change of NFO runs: two of them would work on the same files.
 
 The folder and file tidy-up is available on the command line (`kinoshelf tidy`, see [Command line](7-cli.md)); setting aside metadata is in the Maintenance tab only.
 
+### Write the NFO again
+
+What is added to an NFO's content (a rating, tags, the age rating, a change of metadata language) only
+reaches the files written afterwards: Kinoshelf never rewrites an NFO by itself. One card per library
+that writes NFO generates them again from what TMDB says today: each movie's, each show's `tvshow.nfo` and
+the NFO of each episode (a file holding several episodes gets one block per episode). The same is on the
+page of a movie or a show, **Write the NFO again**, for that work alone.
+
+- **Check** is a dry run: it reads TMDB and the disk and says how many NFO would be rewritten, how many
+  already say the same, how many are left as they are and how many are not written yet. Nothing changes.
+- **Write again…** asks for confirmation, then runs in the background with a bar (and in the activity
+  panel). **Only an NFO Kinoshelf wrote and nobody edited since is replaced**: one from another tool, edited
+  by hand, or rewritten by a player (Jellyfin and Kodi can add their own data) is left as it is and
+  counted. The old file is set aside in `<config>/replaced/` and the batch can be undone from the History.
+- A work TMDB no longer knows is counted and skipped; the others go on.
+- It is refused while a scan, a transfer, an undo, a tidy-up, a run of IMDb ratings or a change of
+  collection runs, and those wait for it.
+
 ### Database and files
 
 A grid of cards, each saying what it does and what it leaves alone, and asking before it starts:
