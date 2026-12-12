@@ -1,4 +1,4 @@
-import type { ParsedMedia } from '../types/media.js';
+import type { ExternalId, ParsedMedia } from '../types/media.js';
 import type { ScoreBreakdown, ScoreLimit, ScoredCandidate } from '../types/matching.js';
 import type { Candidate, SeasonInfo } from '../types/provider.js';
 import type { MatchingConfig } from './config.js';
@@ -7,6 +7,12 @@ import { candidateTitleSimilarity, titleReadings } from './title-similarity.js';
 
 /** Seasons by candidate key; `null` means the provider has no such season. */
 export type SeasonLookup = ReadonlyMap<string, SeasonInfo | null>;
+
+/**
+ * Whether the owner accepted an episode of a series the provider does not list (a numbering of
+ * its own, a season it lacks): such an episode counts as existing, so it is no longer held back.
+ */
+export type EpisodeAcceptance = (series: ExternalId, season: number, episode: number) => boolean;
 
 export const candidateKey = (candidate: Candidate): string =>
   `${candidate.kind}:${candidate.id.provider}:${candidate.id.id}`;
@@ -55,6 +61,7 @@ function episodeCloseness(
   parsed: ParsedMedia,
   candidate: Candidate,
   seasons: SeasonLookup,
+  accepted: EpisodeAcceptance | undefined,
 ): number {
   if (parsed.kind === 'unknown') {
     return 0.5;
@@ -65,12 +72,17 @@ function episodeCloseness(
   if (candidate.kind !== 'series' || parsed.season === undefined) {
     return 0;
   }
+  const { season: seasonNumber } = parsed;
+  // What the owner accepted is as good as what the provider lists, whole seasons it lacks included.
+  const isAccepted = (episode: number): boolean =>
+    accepted?.(candidate.id, seasonNumber, episode) ?? false;
   const season = seasons.get(candidateKey(candidate));
   if (!season) {
-    return 0; // Missing season, or not looked up (the candidate was not a serious contender).
+    // Missing season, or not looked up (the candidate was not a serious contender).
+    return parsed.episodes.length > 0 && parsed.episodes.every(isAccepted) ? 1 : 0;
   }
   const available = new Set(season.episodes.map((e) => e.episode));
-  return parsed.episodes.every((episode) => available.has(episode)) ? 1 : 0;
+  return parsed.episodes.every((episode) => available.has(episode) || isAccepted(episode)) ? 1 : 0;
 }
 
 /** `1` the countries agree, `-1` both are known and differ, `0` nothing to compare. */
@@ -149,6 +161,7 @@ export function scoreCandidates(
   candidates: readonly Candidate[],
   seasons: SeasonLookup,
   config: MatchingConfig,
+  accepted?: EpisodeAcceptance,
 ): ScoredCandidate[] {
   const { weights } = config;
   const readings = titleReadings(parsed);
@@ -161,7 +174,7 @@ export function scoreCandidates(
       title: weights.title * similarity,
       year: weights.year * yearCloseness(parsed, candidate),
       kind: weights.kind * kindCloseness(parsed, candidate),
-      episodeExists: weights.episodeExists * episodeCloseness(parsed, candidate, seasons),
+      episodeExists: weights.episodeExists * episodeCloseness(parsed, candidate, seasons, accepted),
       // Part of the raw sum, so it also widens or narrows the gap with the runner-up.
       country:
         agreement === -1

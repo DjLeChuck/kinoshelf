@@ -227,6 +227,15 @@ nowhere: a custom profile file is to be discussed again.
   (`POST /api/entries/:id/match`) an episode applies the choice to the other pending episodes of its
   cluster (`followers` in the answer); `ignore` does the same. There are
   no aliases and no "remember this title": correct the release once.
+- **Episodes TMDB does not list** (`score.ts` `episodeCloseness`, `EpisodeAcks`, `episode_acks`, migration `server:007`): an
+  episode absent from TMDB's season caps the score under the threshold (numbering that differs, or another series), so it goes
+  to review, and the panel says so (`episodeUnknown`, `seasonUnknown` of the stored candidate). A scan replaces the rows and
+  forgets what was decided, so the owner's **Accept as is** (`POST /api/entries/{id}/accept-episodes`, the alert of
+  `ArrivalDetail`, nowhere else) is kept **per series**, not per library or folder: the episodes of the files listed, or the whole
+  season (`episode` -1) when TMDB lacks it entirely, so one arriving later is covered. `analyze` takes it as
+  `acceptedEpisodes` (the matcher counts an accepted episode as existing, the series being chosen on the rest as usual), read once
+  per analysis (`acceptance()`). Accepting only clears the warning on the stored entries (their score is the analysis's: the file
+  is still validated, or matched at the next scan). There is no way to lift an acceptance yet: not built until asked.
 - **Path picker** (`GET /api/fs?path=…[&files=yaml]`): the settings browse the server's disk for the
   destination folders and a custom profile, since a browser cannot see it (and in Docker only
   mounted folders exist). It lists sub-folders (and YAML files when asked), names only, hidden

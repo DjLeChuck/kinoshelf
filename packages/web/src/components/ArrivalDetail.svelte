@@ -329,6 +329,25 @@
     }
   }
 
+  /**
+   * The episodes TMDB does not list are accepted as they are, for this series: no warning from now
+   * on, in the next scans either. Nothing is validated. The panel may not be re-read (the page of
+   * an item reads its file once), so it hides the warning itself.
+   */
+  let acceptedEpisodes = $state(false);
+  async function acceptEpisodes(): Promise<void> {
+    busy = true;
+    failure = undefined;
+    try {
+      await api.post(`/api/entries/${entry.id}/accept-episodes`);
+      acceptedEpisodes = true;
+    } catch (error) {
+      failure = error;
+    } finally {
+      busy = false;
+    }
+  }
+
   /** The file goes back to "To validate" with its candidate, the library's copy notwithstanding. */
   async function processAnyway(): Promise<void> {
     const settled: Settled = { id: entry.id, key: settleKey(entry), ignored: false };
@@ -457,7 +476,7 @@
             </ul>
           </div>
         {/if}
-        {#if entry.unknownEpisodes.length > 0}
+        {#if entry.unknownEpisodes.length > 0 && !acceptedEpisodes}
           <div class="alert alert-warn unknown" role="status">
             <p>{t('web.queue.episode-unknown', { count: entry.unknownEpisodes.length })}</p>
             <ul>
@@ -483,6 +502,21 @@
                 </li>
               {/each}
             </ul>
+            <div class="accept">
+              <Tip help text={t('web.queue.episode-accept-hint')}>
+                {#snippet children(describedby)}
+                  <button
+                    type="button"
+                    class="btn"
+                    disabled={locked}
+                    aria-describedby={describedby}
+                    onclick={() => void acceptEpisodes()}
+                  >
+                    {t('web.queue.episode-accept')}
+                  </button>
+                {/snippet}
+              </Tip>
+            </div>
           </div>
         {/if}
       {:else}
@@ -710,6 +744,23 @@
 
   .names {
     opacity: 0.85;
+  }
+
+  .accept {
+    margin-top: 10px;
+  }
+
+  /* The grey outline of a plain button all but vanishes on the alert's tinted background. */
+  .accept .btn {
+    border-color: var(--warn);
+    color: var(--warn);
+    font-weight: 600;
+  }
+
+  /* The tint doubles under the pointer: no fixed text colour, which the light theme would lose. */
+  .accept .btn:hover:not(:disabled) {
+    background: var(--warn-bg);
+    color: var(--warn);
   }
 
   .unknown ul {

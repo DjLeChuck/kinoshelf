@@ -1,5 +1,6 @@
 import { throwIfCancelled } from '../errors.js';
 import { Matcher } from '../matching/matcher.js';
+import type { EpisodeAcceptance } from '../matching/score.js';
 import type { MatchingConfig } from '../matching/config.js';
 import { createPlan, type PlanInput, type PlannerOptions } from '../planning/planner.js';
 import type { CollectionOverride } from '../collections.js';
@@ -68,6 +69,11 @@ export interface AnalyzeOptions {
    * matched as usual.
    */
   readonly forced?: Candidate;
+  /**
+   * The episodes the owner accepted although the provider does not list them: they count as
+   * existing, so the file is matched on its title and year like any other.
+   */
+  readonly acceptedEpisodes?: EpisodeAcceptance;
   readonly sidecarExtensions?: readonly string[];
   /**
    * What the owner decided about the collection of a matched movie, if anything. Read when the
@@ -208,7 +214,7 @@ export async function analyze(
   files: readonly DiscoveredFile[],
   options: AnalyzeOptions,
 ): Promise<Analysis> {
-  const matcher = new Matcher(options.provider, options.matching);
+  const matcher = new Matcher(options.provider, options.matching, options.acceptedEpisodes);
   let done = 0;
 
   // Same language as matching: the provider's own default when none is given.

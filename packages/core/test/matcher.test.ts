@@ -259,6 +259,53 @@ describe('episodes', () => {
     expect(outcome.candidates[0]?.score).toBe(84);
   });
 
+  describe('accepted episodes', () => {
+    const lone = series(1, 'The Bear', 2022);
+    const provider = new FakeProvider([lone], { '1:3': season(3, [1, 2]) });
+    // What the owner accepted, as `(series, season, episode)` triples.
+    const accepting =
+      (...accepted: [number, number, number][]) =>
+      (id: { id: number }, seasonNumber: number, episode: number): boolean =>
+        accepted.some(([series, s, e]) => series === id.id && s === seasonNumber && e === episode);
+
+    it('matches an episode the provider lacks once it was accepted', async () => {
+      const matcher = new Matcher(provider, {}, accepting([1, 3, 9]));
+      const { best } = expectMatched(await matcher.match(parsedEpisode('The Bear', 3, [9], 2022)));
+      expect(best.breakdown.episodeExists).toBe(10);
+      expect(best.score).toBe(100);
+    });
+
+    it('needs every episode of a multi-episode file accepted or listed', async () => {
+      // 2 is listed, 9 accepted: the file is whole; 10 is neither.
+      const matcher = new Matcher(provider, {}, accepting([1, 3, 9]));
+      expectMatched(await matcher.match(parsedEpisode('The Bear', 3, [2, 9], 2022)));
+      const outcome = expectAmbiguous(
+        await matcher.match(parsedEpisode('The Bear', 3, [9, 10], 2022)),
+      );
+      expect(outcome.candidates[0]?.breakdown.episodeExists).toBe(0);
+    });
+
+    it('matches a season the provider lacks once its episodes were accepted', async () => {
+      const matcher = new Matcher(provider, {}, accepting([1, 9, 1]));
+      expectMatched(await matcher.match(parsedEpisode('The Bear', 9, [1], 2022)));
+      const other = expectAmbiguous(await matcher.match(parsedEpisode('The Bear', 9, [2], 2022)));
+      expect(other.candidates[0]?.seasonMissing).toBe(true);
+    });
+
+    it('does not carry over to another series', async () => {
+      const other = series(2, 'The Bear', 2022);
+      const both = new FakeProvider([other], { '2:3': season(3, [1, 2]) });
+      const matcher = new Matcher(both, {}, accepting([1, 3, 9]));
+      expectAmbiguous(await matcher.match(parsedEpisode('The Bear', 3, [9], 2022)));
+    });
+
+    it('does not lift the doubt about a file with no episode number', async () => {
+      const matcher = new Matcher(new FakeProvider([lone]), {}, () => true);
+      const outcome = await matcher.match(parsedEpisode('The Bear', 3, [], 2022));
+      expect(outcome.status).toBe('ambiguous');
+    });
+  });
+
   it('limits season lookups to the likeliest series', async () => {
     const catalog = [
       series(1, 'The Office', 2005),

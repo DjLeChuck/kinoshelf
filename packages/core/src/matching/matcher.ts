@@ -2,7 +2,7 @@ import type { MatchOutcome, ScoredCandidate } from '../types/matching.js';
 import type { ParsedMedia } from '../types/media.js';
 import type { Candidate, MetadataProvider, SearchQuery, SeasonInfo } from '../types/provider.js';
 import { DEFAULT_MATCHING_CONFIG, type MatchingConfig } from './config.js';
-import { candidateKey, scoreCandidates } from './score.js';
+import { candidateKey, scoreCandidates, type EpisodeAcceptance } from './score.js';
 import { candidateTitleSimilarity, titleReadings } from './title-similarity.js';
 
 /** Turns a parsed file into a match against a metadata provider. */
@@ -12,6 +12,7 @@ export class Matcher {
   constructor(
     private readonly provider: MetadataProvider,
     config: Partial<MatchingConfig> = {},
+    private readonly accepted?: EpisodeAcceptance,
   ) {
     this.config = { ...DEFAULT_MATCHING_CONFIG, ...config };
   }
@@ -118,7 +119,7 @@ export class Matcher {
     candidates: readonly Candidate[],
   ): Promise<ScoredCandidate[]> {
     const seasons = await this.lookUpSeasons(parsed, candidates);
-    return scoreCandidates(parsed, candidates, seasons, this.config);
+    return scoreCandidates(parsed, candidates, seasons, this.config, this.accepted);
   }
 
   private decide(scored: readonly ScoredCandidate[]): MatchOutcome {

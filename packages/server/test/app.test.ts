@@ -42,6 +42,7 @@ describe('GET /api/openapi.json', () => {
       '/api/diagnostic/archive',
       '/api/entries/ignore',
       '/api/entries/{id}',
+      '/api/entries/{id}/accept-episodes',
       '/api/entries/{id}/ignore',
       '/api/entries/{id}/ignore-present',
       '/api/entries/{id}/match',

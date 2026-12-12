@@ -413,6 +413,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.queue.match-unknown': 'Aucune validation de ce fichier n’est connue.',
   'error.queue.not-duplicate':
     'La bibliothèque ne contient pas ce fichier : il n’y a rien à traiter malgré tout.',
+  'error.queue.no-unknown-episode':
+    'Aucun fichier de cette release n’a un épisode inconnu de TMDB : il n’y a rien à accepter.',
   'error.queue.entry-resolved': 'Ce fichier a déjà été traité ({resolution}).',
   'error.request.invalid': 'La requête a été refusée : {detail}',
   'error.request.not-found': 'Rien à cette adresse.',
@@ -1553,6 +1555,9 @@ export const fr: Record<keyof typeof en, string> = {
     'Le numéro de partie et l’année désignent des films différents.',
   'web.queue.episode-unknown':
     'TMDB ne connaît pas la saison et l’épisode de {count, plural, one {# fichier} other {# fichiers}} de cette série : la numérotation peut différer, ou {count, plural, one {il n’en fait} other {ils n’en font}} pas partie. À vérifier avant de valider.',
+  'web.queue.episode-accept': 'Accepter tels quels',
+  'web.queue.episode-accept-hint':
+    'Retenu pour cette série : les prochains scans reconnaissent ces épisodes au lieu de les retenir.',
   'web.queue.no-candidates': 'Aucun candidat. Cherchez à la main ci-dessous.',
   'web.queue.score': '{score} % de correspondance',
   'web.queue.tmdb-link': 'Ouvrir la fiche TMDB (nouvel onglet)',

@@ -20,6 +20,7 @@ import { tmdbUsageOf } from './tmdb-usage.js';
 import { imdbRatingsOf, withImdbRatings } from './imdb-ratings.js';
 import { RequestPool, SqliteHttpCache, tmdbFromEnv } from '@kinoshelf/provider-tmdb';
 import { CollectionStore } from './collections.js';
+import { EpisodeAcks } from './episode-acks.js';
 import type { Job, LeftOutVideo, ProcessedJob } from './jobs.js';
 import {
   probePictureSize,
@@ -195,6 +196,7 @@ async function process(
       progress?.planning(job.id);
     },
     ...(job.candidate && { forced: job.candidate }),
+    acceptedEpisodes: new EpisodeAcks(deps.database).acceptance(),
     ...(settings.threshold !== undefined && { matching: { threshold: settings.threshold } }),
     ...withSizeReader(deps),
     ...withTraitReader(deps, job.libraryId),

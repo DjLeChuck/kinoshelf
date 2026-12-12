@@ -111,6 +111,7 @@ export const API_ERROR_CODES = [
   'queue.match-in-progress',
   'queue.match-unknown',
   'queue.not-duplicate',
+  'queue.no-unknown-episode',
   'request.invalid',
   'request.not-found',
   'request.rejected',

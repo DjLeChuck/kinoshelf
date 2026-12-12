@@ -704,6 +704,39 @@ export class EntryStore {
     })();
   }
 
+  /**
+   * The owner accepted the episodes of these files: their candidate no longer says TMDB does not
+   * know the season and episode, so the panel stops warning of it. The score stays what the
+   * analysis gave; the next one counts the episodes as existing.
+   */
+  clearUnknownEpisodes(ids: readonly string[]): void {
+    this.database.transaction(() => {
+      const read = this.database.prepare<[string], { outcome: string }>(
+        'SELECT outcome FROM job_entries WHERE id = ?',
+      );
+      const write = this.database.prepare('UPDATE job_entries SET outcome = ? WHERE id = ?');
+      for (const id of ids) {
+        const row = read.get(id);
+        if (!row) {
+          continue;
+        }
+        const outcome = JSON.parse(row.outcome) as {
+          reason?: string;
+          candidates: StoredCandidate[];
+        };
+        const candidates = outcome.candidates.map((candidate) => {
+          const kept: { -readonly [K in keyof StoredCandidate]: StoredCandidate[K] } = {
+            ...candidate,
+          };
+          delete kept.episodeUnknown;
+          delete kept.seasonUnknown;
+          return kept;
+        });
+        write.run(JSON.stringify({ ...outcome, candidates }), id);
+      }
+    })();
+  }
+
   resolve(
     id: string,
     resolution: Resolution,

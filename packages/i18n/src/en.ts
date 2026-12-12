@@ -390,6 +390,8 @@ export const en = {
   'error.queue.match-unknown': 'No validation of this file is known.',
   'error.queue.not-duplicate':
     'The library does not hold this file: there is nothing to process anyway.',
+  'error.queue.no-unknown-episode':
+    'No file of this release has an episode TMDB does not know: there is nothing to accept.',
   'error.queue.entry-resolved': 'This file was already handled ({resolution}).',
   'error.request.invalid': 'The request was refused: {detail}',
   'error.request.not-found': 'Nothing at this address.',
@@ -1499,6 +1501,9 @@ export const en = {
   'web.queue.limit.installment-year': 'The installment number and the year name different films.',
   'web.queue.episode-unknown':
     'TMDB lacks the season and episode of {count, plural, one {# file} other {# files}} of this series: the numbering may differ, or {count, plural, one {it is} other {they are}} not part of it. Check before validating.',
+  'web.queue.episode-accept': 'Accept as is',
+  'web.queue.episode-accept-hint':
+    'Kept for this series: the next scans match these episodes instead of holding them back.',
   'web.queue.no-candidates': 'No candidate. Search by hand below.',
   'web.queue.score': '{score}% match',
   'web.queue.tmdb-link': 'Open the TMDB page (new tab)',

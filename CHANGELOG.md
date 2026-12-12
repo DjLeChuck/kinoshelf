@@ -6,6 +6,12 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Accept as is** in the warning that TMDB does not know the season and episode of some files of a series (a numbering
+  of its own, or a season TMDB lacks). The choice is kept for the series, and a season TMDB lacks entirely is accepted
+  whole: the next scans match those episodes instead of sending them back to review.
+
 ### Changed
 
 - Changing the collection of movies, or renaming a collection of your own, now runs in the background with a bar in the

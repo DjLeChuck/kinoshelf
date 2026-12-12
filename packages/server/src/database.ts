@@ -351,6 +351,22 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
       UPDATE sessions SET account_id = 1;
     `,
   },
+  {
+    // Episodes the owner accepted although TMDB does not list them (a numbering of its own, a
+    // season it lacks): matched as if they existed. Per series, whatever the library or arrival
+    // folder they come in by. `episode` -1 stands for the whole season (one TMDB lacks entirely,
+    // so the episodes that come later are covered too).
+    name: 'server:007-episode-acks',
+    sql: `
+      CREATE TABLE episode_acks (
+        tmdb_id INTEGER NOT NULL,
+        season INTEGER NOT NULL,
+        episode INTEGER NOT NULL,
+        at TEXT NOT NULL,
+        PRIMARY KEY (tmdb_id, season, episode)
+      );
+    `,
+  },
 ];
 
 /** Opens the single SQLite file of the config directory, shared with the CLI and the cache. */

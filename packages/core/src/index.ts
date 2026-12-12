@@ -46,6 +46,7 @@ export {
 export { GuessitParser, type GuessitParserOptions } from './parsing/guessit-parser.js';
 export { DEFAULT_THRESHOLD, type MatchingConfig, type ScoreWeights } from './matching/config.js';
 export { Matcher } from './matching/matcher.js';
+export type { EpisodeAcceptance } from './matching/score.js';
 export { titleSimilarity } from './matching/title-similarity.js';
 export {
   companionKindOf,

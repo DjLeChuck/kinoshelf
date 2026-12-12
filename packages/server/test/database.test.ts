@@ -19,6 +19,7 @@ describe('server schema', () => {
       { name: 'server:004-duplicate-arrivals' },
       { name: 'server:005-skipped-videos' },
       { name: 'server:006-accounts' },
+      { name: 'server:007-episode-acks' },
     ]);
     expect(database.prepare('SELECT path, apply FROM jobs').get()).toEqual({
       path: '/a',

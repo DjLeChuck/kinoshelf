@@ -724,6 +724,38 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
   );
 
   api.post<{ Params: { id: string } }>(
+    '/api/entries/:id/accept-episodes',
+    {
+      schema: {
+        summary: 'Accept the episodes of a release that TMDB does not list',
+        description:
+          'The files of the release (and series) whose season and episode TMDB lacks: they are kept ' +
+          'for the series, and the next scans match them as if TMDB listed them (a season TMDB lacks ' +
+          'entirely is accepted whole). The warning goes; the file is still validated as usual. ' +
+          '409 `queue.no-unknown-episode` when no file of the release has one, `queue.entry-held` ' +
+          'when a transfer holds one.',
+        params: idParams,
+        response: {
+          200: {
+            type: 'object',
+            required: ['accepted'],
+            properties: { accepted: { type: 'integer' } },
+          },
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    (request) => {
+      const result = service.acceptUnknownEpisodes(request.params.id);
+      const entry = entries.get(request.params.id);
+      events.emitIn(entry && scopeOfEntry(entry), 'arrivals');
+      return result;
+    },
+  );
+
+  api.post<{ Params: { id: string } }>(
     '/api/entries/:id/process',
     {
       schema: {

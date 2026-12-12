@@ -59,6 +59,7 @@ import {
   type StoredCandidate,
   type StoredError,
 } from './entries.js';
+import { EpisodeAcks, type EpisodeAck } from './episode-acks.js';
 import type { Execution, ExecutionStore } from './executions.js';
 import type { Job, JobStore, PlanSettings } from './jobs.js';
 import { WRITE_LOT, type LibrarySnapshot } from './library-items.js';
@@ -963,6 +964,45 @@ export class Service {
     const current = this.typedLibrary(entry.destinationLibraryId);
     const chosen = current?.type === candidate.kind ? current : undefined;
     return chosen?.id ?? null;
+  }
+
+  /**
+   * Accepts the episodes of a release that TMDB does not list (its numbering differs, or it lacks
+   * the season): from now on they are matched as if it did, in a rescan and anywhere the series
+   * comes in. A season TMDB lacks entirely is accepted whole, so an episode arriving later is
+   * covered; otherwise, the episodes of the files. 409 `queue.no-unknown-episode` when none is.
+   */
+  acceptUnknownEpisodes(entryId: string): { accepted: number } {
+    const entry = this.pendingEntry(entryId);
+    const group = this.deps.entries.releaseGroup(entry);
+    const files = group.some(({ id }) => id === entry.id) ? group : [entry, ...group];
+    this.requireFree(files);
+
+    const acks: EpisodeAck[] = [];
+    const unknown = files.filter(({ candidates, parsed }) => {
+      const [best] = candidates;
+      if (
+        best?.episodeUnknown !== true ||
+        best.id.provider !== 'tmdb' ||
+        parsed.kind !== 'episode' ||
+        parsed.season === undefined
+      ) {
+        return false;
+      }
+      const base = { tmdbId: best.id.id, season: parsed.season };
+      if (best.seasonUnknown === true) {
+        acks.push({ ...base, episode: null });
+      } else {
+        acks.push(...parsed.episodes.map((episode) => ({ ...base, episode })));
+      }
+      return true;
+    });
+    if (unknown.length === 0) {
+      throw new ApiError(409, 'queue.no-unknown-episode');
+    }
+    new EpisodeAcks(this.deps.database).accept(acks);
+    this.deps.entries.clearUnknownEpisodes(unknown.map(({ id }) => id));
+    return { accepted: unknown.length };
   }
 
   /** Sets a file aside, and with it the rest of its release. */
