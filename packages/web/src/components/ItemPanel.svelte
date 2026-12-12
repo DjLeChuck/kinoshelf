@@ -30,6 +30,7 @@
   import VersionsSection from './VersionsSection.svelte';
   import VersionsTable from './VersionsTable.svelte';
   import ImdbNfoButton from './ImdbNfoButton.svelte';
+  import RegenerateNfoButton from './RegenerateNfoButton.svelte';
   import RatingsFact from './RatingsFact.svelte';
   import WorkCard from './WorkCard.svelte';
   import Tip from './Tip.svelte';
@@ -300,6 +301,9 @@
         />
         {#if detail.ratings.imdb !== null && item.tmdbId !== null && presence?.nfoFiles.some((nfo) => nfo.present)}
           <ImdbNfoButton {libraryId} tmdbId={item.tmdbId} />
+        {/if}
+        {#if item.tmdbId !== null && presence?.nfoFiles.some((nfo) => nfo.present)}
+          <RegenerateNfoButton {libraryId} tmdbId={item.tmdbId} />
         {/if}
       </div>
     {/if}

@@ -17,6 +17,7 @@
   import RescanButton from './RescanButton.svelte';
   import RematchButton from './RematchButton.svelte';
   import ImdbNfoButton from './ImdbNfoButton.svelte';
+  import RegenerateNfoButton from './RegenerateNfoButton.svelte';
   import RatingsFact from './RatingsFact.svelte';
   import WorkCard from './WorkCard.svelte';
 
@@ -170,6 +171,9 @@
       />
       {#if detail.ratings.imdb !== null}
         <ImdbNfoButton {libraryId} tmdbId={show.tmdbId} />
+      {/if}
+      {#if show.nfo}
+        <RegenerateNfoButton {libraryId} tmdbId={show.tmdbId} />
       {/if}
     </div>
   {/if}

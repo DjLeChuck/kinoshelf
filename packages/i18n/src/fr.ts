@@ -532,6 +532,37 @@ export const fr: Record<keyof typeof en, string> = {
   'web.maintenance.imdb-nfo.state.ready': 'Le fichier de notes est prêt.',
   'web.maintenance.imdb-nfo.done':
     '{count, plural, =0 {Aucun NFO mis à jour} one {# NFO mis à jour} other {# NFO mis à jour}} · déjà présentes : {already} · sans note : {noRating} · laissés tels quels : {kept}',
+  'web.nfo-regenerate.title': 'Réécrire les NFO',
+  'web.nfo-regenerate.intro':
+    'Réécrit les NFO d’une bibliothèque à partir de ce que TMDB dit aujourd’hui, pour que ce qui a été ajouté depuis (une note, des mots-clés, la classification, un changement de langue) atteigne les fichiers déjà écrits. Un NFO modifié à la main ou par un lecteur est laissé tel quel.',
+  'web.nfo-regenerate.library.intro':
+    'L’historique annule une exécution : les anciens NFO sont conservés. Vérifiez d’abord ce qui changerait.',
+  'web.nfo-regenerate.check': 'Vérifier',
+  'web.nfo-regenerate.run': 'Réécrire…',
+  'web.nfo-regenerate.confirm': 'Réécrire les NFO',
+  'web.nfo-regenerate.does':
+    'Génère de nouveau les NFO de {name} à partir de TMDB : ceux des films, des séries et des épisodes.',
+  'web.nfo-regenerate.keeps':
+    'Un NFO qui n’a pas été écrit par Kinoshelf, ou que quelqu’un ou un lecteur (Jellyfin, Kodi) a modifié depuis, est laissé tel quel. Les anciens NFO sont conservés et l’historique annule l’exécution.',
+  'web.nfo-regenerate.running': '{done} œuvres sur {total}',
+  'web.nfo-regenerate.checked': 'Vérifié : {summary}',
+  'web.nfo-regenerate.history': 'Voir le lot',
+  'web.nfo-regenerate.rewritten.todo':
+    '{count, plural, one {# NFO serait réécrit} other {# NFO seraient réécrits}}',
+  'web.nfo-regenerate.rewritten.done':
+    '{count, plural, one {# NFO réécrit} other {# NFO réécrits}}',
+  'web.nfo-regenerate.unchanged': '{count, plural, one {# déjà à jour} other {# déjà à jour}}',
+  'web.nfo-regenerate.kept':
+    '{count, plural, one {# laissé tel quel} other {# laissés tels quels}}',
+  'web.nfo-regenerate.missing':
+    '{count, plural, one {# pas encore écrit} other {# pas encore écrits}}',
+  'web.nfo-regenerate.unknown':
+    '{count, plural, one {# œuvre inconnue de TMDB} other {# œuvres inconnues de TMDB}}',
+  'web.nfo-regenerate.nothing': 'Aucun NFO à réécrire.',
+  'web.nfo-regenerate.none': 'Aucune bibliothèque n’écrit de NFO.',
+  'web.nfo-regenerate.button': 'Réécrire le NFO',
+  'web.nfo-regenerate.hint':
+    'Génère de nouveau le NFO de cette œuvre à partir de ce que TMDB dit aujourd’hui. Un NFO modifié depuis est laissé tel quel ; l’historique l’annule.',
   'web.imdb-nfo.button': 'Ajouter la note IMDb au NFO',
   'web.imdb-nfo.hint':
     'Réécrit le NFO avec la note IMDb, si Kinoshelf l’a écrit et que personne ne l’a modifié depuis. L’ancien fichier est gardé et l’Historique peut annuler.',
@@ -1254,6 +1285,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.activity.task.empty-replaced': 'Vidage de replaced/',
   'web.activity.task.adopt-collections': 'Choix des images TMDB des collections de {name}',
   'web.activity.task.send-collections': 'Envoi des images de collections de {name}',
+  'web.activity.task.regenerate-nfo': 'Réécriture des NFO de {name}',
+  'web.activity.task.regenerate-nfo-check': 'Vérification des NFO de {name}',
   'web.activity.task.write-collections': 'Modification des collections de {name}',
   'web.activity.task.plan-library': 'Préparation des fichiers de {name}',
   'web.activity.task.plan-library-check': 'Vérification des fichiers de {name}',

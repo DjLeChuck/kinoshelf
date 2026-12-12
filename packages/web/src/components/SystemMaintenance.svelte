@@ -10,6 +10,7 @@
   import { resource } from '../lib/resource.svelte.js';
   import MaintenanceActions from './MaintenanceActions.svelte';
   import MaintenanceLibrary from './MaintenanceLibrary.svelte';
+  import MaintenanceNfo from './MaintenanceNfo.svelte';
 
   // Only the libraries organized in place: an arrival folder is never tidied.
   const loaded = resource(() => libraryApi.list(), ['settings', 'ready']);
@@ -54,6 +55,26 @@
   <p class="muted intro">{t('web.maintenance.page.intro')}</p>
 
   <MaintenanceActions />
+
+  <section class="block" aria-labelledby="maintenance-nfo">
+    <h2 id="maintenance-nfo">{t('web.nfo-regenerate.title')}</h2>
+    <p class="muted intro">
+      {t('web.nfo-regenerate.intro')}
+      {t('web.nfo-regenerate.library.intro')}
+    </p>
+    {#if loaded.value !== undefined}
+      {@const writing = libraries.filter((library) => writesMetadata(library))}
+      {#if writing.length === 0}
+        <p class="muted">{t('web.nfo-regenerate.none')}</p>
+      {:else}
+        <div class="nfo">
+          {#each writing as library (library.id)}
+            <MaintenanceNfo {library} />
+          {/each}
+        </div>
+      {/if}
+    {/if}
+  </section>
 
   <section class="block" aria-labelledby="maintenance-tidy">
     <h2 id="maintenance-tidy">{t('web.maintenance.tidy.title')}</h2>
@@ -107,5 +128,11 @@
 
   .intro {
     max-width: 70ch;
+  }
+
+  .nfo {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
   }
 </style>
