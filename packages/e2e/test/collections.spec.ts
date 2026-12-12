@@ -143,9 +143,10 @@ test('files movies under collections: the list, the page of a film, a whole sele
     section.getByText('<set tmdbcolid="726871"><name>Dune - Saga</name></set>'),
   ).toBeVisible();
 
-  // Nothing to apply until something changes, nor a custom collection without its name.
+  // Any valid choice can be applied, the one in force included (the NFO may be stale); a custom
+  // collection still needs its name.
   const apply = section.getByRole('button', { name: 'Apply' });
-  await expect(apply).toBeDisabled();
+  await expect(apply).toBeEnabled();
   await section.getByRole('radio', { name: 'Custom collection' }).check();
   await expect(apply).toBeDisabled();
   await section.getByLabel('Collection name').fill('Univers Arrakis');
