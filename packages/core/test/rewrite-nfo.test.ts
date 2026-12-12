@@ -55,6 +55,23 @@ describe.each([
     expect(await read(destination)).toBe('<movie>old</movie>');
   });
 
+  it('only says what it would do on a dry run: nothing is written or journaled', async () => {
+    const journal = make();
+    const { destination } = await written(journal, '<movie>old</movie>');
+    const backupDir = join(await makeDir(), 'replaced');
+    const run = (content: string) =>
+      rewriteNfo({ journal, batchId: 'b1', destination, content, backupDir, dryRun: true });
+
+    expect(await run('<movie>new</movie>')).toBe('rewritten');
+    expect(await run('<movie>old</movie>')).toBe('unchanged');
+    expect(await read(destination)).toBe('<movie>old</movie>');
+    expect(journal.entriesOf('b1')).toEqual([]);
+
+    await writeFile(destination, '<movie>by hand, and longer</movie>');
+    await utimes(destination, new Date(), new Date(Date.now() + 5000));
+    expect(await run('<movie>new</movie>')).toBe('kept');
+  });
+
   it('can be rewritten again: a rewritten NFO is still one Kinoshelf made', async () => {
     const journal = make();
     const { destination, rewrite } = await written(journal, 'a');

@@ -77,6 +77,7 @@ describe('GET /api/openapi.json', () => {
       '/api/libraries/{id}/items/{itemId}/images/preview',
       '/api/libraries/{id}/items/{itemId}/images/{type}/file',
       '/api/libraries/{id}/items/{itemId}/presence',
+      '/api/libraries/{id}/nfo-regenerate',
       '/api/libraries/{id}/rescan',
       '/api/libraries/{id}/scan',
       '/api/libraries/{id}/shows',

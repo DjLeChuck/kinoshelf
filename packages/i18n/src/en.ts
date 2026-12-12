@@ -336,6 +336,10 @@ export const en = {
   'error.library.invalid': 'This library is not valid: {detail}',
   'error.library.no-collections':
     'This library writes no NFO, so it has no collections: nothing would tell the player.',
+  'error.library.no-nfo': 'This library writes no NFO: there is none to write again.',
+  'error.nfo.regenerate-in-progress': 'The NFO of this library are already being written again.',
+  'error.nfo.regenerate-busy':
+    'A scan, a transfer, a tidy-up, an undo or another change of NFO is running: wait for it to end before writing the NFO again.',
   'error.collection.name-required': 'Give the collection a name.',
   'error.collection.not-found': 'This collection is not in the library.',
   'error.collection.not-custom': 'Only a collection of your own can be renamed.',

@@ -5,6 +5,7 @@ import type { JobStore } from './jobs.js';
 import type { LibraryPlanTasks } from './library-plan-tasks.js';
 import type { ProgressTracker } from './progress.js';
 import type { SendTasks, WriteTasks } from './collection-tasks.js';
+import type { NfoTasks } from './nfo-regenerate.js';
 import type { DatabaseTasks } from './database-tasks.js';
 import type { ImdbRatings } from './imdb-ratings.js';
 import type { ImdbNfoTasks } from './imdb-nfo.js';
@@ -285,6 +286,26 @@ export function collectionWriteSource(writes: WriteTasks, config: () => Config):
           current: write.current,
           href: `/libraries/${libraryId}?vue=collections`,
           error: write.error,
+        }),
+      ),
+  };
+}
+
+/** Writing the NFO of a library again from what TMDB says today (or only checking what would change). */
+export function nfoRegenerateSource(nfo: NfoTasks, config: () => Config): ActivitySource {
+  return {
+    list: () =>
+      nfo.all().map(([libraryId, run]) =>
+        task({
+          id: `regenerate-nfo:${libraryId}`,
+          kind: 'nfo-regenerate',
+          code: run.dryRun ? 'regenerate-nfo-check' : 'regenerate-nfo',
+          params: { name: nameOf(config(), libraryId, libraryId) },
+          status: run.status,
+          ...counted(run.done, run.total),
+          current: run.current,
+          href: `/libraries/${libraryId}`,
+          error: run.error,
         }),
       ),
   };

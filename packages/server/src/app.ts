@@ -32,6 +32,7 @@ import { registerMaintenanceRoutes, type TidyTask } from './maintenance-routes.j
 import { DatabaseTasks } from './database-tasks.js';
 import { imdbRatingsOf } from './imdb-ratings.js';
 import { ImdbNfo, ImdbNfoTasks } from './imdb-nfo.js';
+import { NfoRegenerator, NfoTasks } from './nfo-regenerate.js';
 import { ReplacedFiles } from './replaced-files.js';
 import { DEFAULT_BACKUP_KEEP, DEFAULT_REPLACED_RETENTION_DAYS } from './settings.js';
 import { registerTmdbRoutes } from './tmdb-routes.js';
@@ -86,6 +87,7 @@ import { Activity } from './activity.js';
 import {
   collectionSendSource,
   collectionWriteSource,
+  nfoRegenerateSource,
   libraryPlanSource,
   maintenanceSource,
   imdbSource,
@@ -343,6 +345,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     progress.announce({ libraryIds: [libraryId] });
   });
   const collectionWrites = new WriteTasks((libraryId) => {
+    progress.announce({ libraryIds: [libraryId] });
+  });
+  const nfoTasks = new NfoTasks((libraryId) => {
     progress.announce({ libraryIds: [libraryId] });
   });
   // Set once the screen exists (it needs the artwork, built with the routes): a scan that ends
@@ -943,6 +948,26 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         notifier.foldersChanged(folders);
       },
     });
+    const nfoRegenerator = new NfoRegenerator({
+      config: () => options.config,
+      journal,
+      items,
+      store: collectionStore,
+      movie: (tmdbId) => service.movie(tmdbId),
+      seasons: (tmdbId) => service.seasons(tmdbId),
+      imageUrl: (path, size) => service.imageUrl(path, size),
+      showFolder: (library, tmdbId) => {
+        try {
+          return artwork.show(library, tmdbId).folder;
+        } catch {
+          return undefined;
+        }
+      },
+      backupDir: join(options.configDir, 'replaced'),
+      changed: (folders) => {
+        notifier.foldersChanged(folders);
+      },
+    });
     const collectionScreen = new CollectionScreen({
       config: () => options.config,
       items,
@@ -983,6 +1008,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       events,
     });
     const tidyTasks = new Map<string, TidyTask>();
+    /** What would move or rewrite the files a regeneration reads and replaces. */
+    const regenerateBlocked = (): boolean =>
+      runner.busy ||
+      undos.anyRunning() ||
+      imdbNfoTasks.task()?.status === 'running' ||
+      collectionWrites.anyRunning() ||
+      nfoTasks.anyRunning() ||
+      [...tidyTasks.values()].some(({ status }) => status === 'running');
     registerLibraryRoutes(api, {
       config: configStore,
       configDir: options.configDir,
@@ -1023,7 +1056,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       busy: () =>
         runner.busy ||
         undos.anyRunning() ||
+        nfoTasks.anyRunning() ||
         [...tidyTasks.values()].some(({ status }) => status === 'running'),
+      nfoRegenerator,
+      nfoTasks,
+      regenerateBlocked: () => regenerateBlocked(),
       presentJob: jobPresenter({ jobs, entries, executions, progress }),
       progress,
     });
@@ -1101,22 +1138,26 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         runner.busy ||
         undos.anyRunning() ||
         collectionWrites.anyRunning() ||
+        nfoTasks.anyRunning() ||
         [...tidyTasks.values()].some(({ status }) => status === 'running'),
     });
     /** Files of the libraries are being rewritten or moved by a maintenance task. */
     const rewriting = (): boolean =>
       imdbNfoTasks.task()?.status === 'running' ||
       collectionWrites.anyRunning() ||
+      nfoTasks.anyRunning() ||
       [...tidyTasks.values()].some(({ status }) => status === 'running');
     /** What would rewrite the very files a change of collection rewrites. */
     const writeBlocked = (): boolean =>
       undos.anyRunning() ||
       imdbNfoTasks.task()?.status === 'running' ||
+      nfoTasks.anyRunning() ||
       [...tidyTasks.values()].some(({ status }) => status === 'running');
     const tidyBlocked = (): boolean =>
       runner.busy ||
       undos.anyRunning() ||
       imdbNfoTasks.task()?.status === 'running' ||
+      nfoTasks.anyRunning() ||
       collectionWrites.anyRunning();
     const replaced = new ReplacedFiles({
       log: noted('maintenance'),
@@ -1156,6 +1197,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       imdbSource(imdbRatings, imdbNfoTasks),
       collectionSendSource(collectionSends, () => configStore.config),
       collectionWriteSource(collectionWrites, () => configStore.config),
+      nfoRegenerateSource(nfoTasks, () => configStore.config),
       libraryPlanSource(planTasks, () => configStore.config),
     ]);
     // A task is only known to have run if someone looked while it did, and a short one is over

@@ -4789,6 +4789,225 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/libraries/{id}/nfo-regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest regeneration of the NFO of a library
+         * @description How far the run started by `POST /api/libraries/{id}/nfo-regenerate` got, and what it came to. Kept in memory: a restart forgets it. `regeneration` is `null` when none ran.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            regeneration: {
+                                dryRun: boolean;
+                                tmdbIds: number[] | null;
+                                /** @enum {string} */
+                                status: "running" | "done" | "failed";
+                                /** @description Works handled. */
+                                done: number;
+                                /** @description Works to handle. */
+                                total: number;
+                                current: string | null;
+                                result: {
+                                    works: number;
+                                    dryRun: boolean;
+                                    /** @description NFO written again (would be, on a dry run). */
+                                    rewritten: number;
+                                    /** @description NFO that already say what TMDB gives. */
+                                    unchanged: number;
+                                    /** @description NFO Kinoshelf did not write or that were edited since: left as they are. */
+                                    kept: number;
+                                    /** @description NFO not on the disk yet. */
+                                    missing: number;
+                                    /** @description Works TMDB does not know any more. */
+                                    unknown: number;
+                                    /** @description To undo, when any was written. */
+                                    batchId: string | null;
+                                } | null;
+                                error: {
+                                    code: string;
+                                    params: {
+                                        [key: string]: unknown;
+                                    };
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Write the NFO of a library, or of some works, again
+         * @description Generates the NFO again from what TMDB says today, so what was added since they were written (a rating, tags, a certification, a change of language) reaches them. A movie’s NFO in each folder it sits in, a show’s `tvshow.nfo` and the NFO of each of its videos are written together. Only an NFO Kinoshelf wrote and nobody edited since is replaced (`kept` otherwise: by hand, or by a player); the old one goes to `replaced/` and the batch can be undone from the history. `dryRun` reads everything and writes nothing: its result counts what would be rewritten. `tmdbIds` narrows it to some works. Answers 202 at once, `GET /api/libraries/{id}/nfo-regenerate` follows it. 409 `library.no-nfo`, `nfo.regenerate-in-progress`, `nfo.regenerate-busy`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        dryRun?: boolean;
+                        tmdbIds?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            dryRun: boolean;
+                            tmdbIds: number[] | null;
+                            /** @enum {string} */
+                            status: "running" | "done" | "failed";
+                            /** @description Works handled. */
+                            done: number;
+                            /** @description Works to handle. */
+                            total: number;
+                            current: string | null;
+                            result: {
+                                works: number;
+                                dryRun: boolean;
+                                /** @description NFO written again (would be, on a dry run). */
+                                rewritten: number;
+                                /** @description NFO that already say what TMDB gives. */
+                                unchanged: number;
+                                /** @description NFO Kinoshelf did not write or that were edited since: left as they are. */
+                                kept: number;
+                                /** @description NFO not on the disk yet. */
+                                missing: number;
+                                /** @description Works TMDB does not know any more. */
+                                unknown: number;
+                                /** @description To undo, when any was written. */
+                                batchId: string | null;
+                            } | null;
+                            error: {
+                                code: string;
+                                params: {
+                                    [key: string]: unknown;
+                                };
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/libraries/{id}/shows": {
         parameters: {
             query?: never;

@@ -24,6 +24,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import type { ImdbNfo } from './imdb-nfo.js';
+import type { NfoRegenerator, NfoTasks } from './nfo-regenerate.js';
 import { hasCollections, type CollectionEditor, type CollectionStore } from './collections.js';
 import { presentWrite, writeTaskSchema } from './collection-routes.js';
 import type { LibraryPlanTask, LibraryPlanTasks } from './library-plan-tasks.js';
@@ -119,6 +120,12 @@ export interface LibraryContext {
   /** An undo, a tidy-up or a run of IMDb ratings is rewriting files: a change of collection waits. */
   readonly writeBlocked: () => boolean;
   readonly imdbNfo: ImdbNfo;
+  /** Writes a library's NFO again from what TMDB says today. */
+  readonly nfoRegenerator: NfoRegenerator;
+  /** The regenerations in flight: one per library, followed by the page. */
+  readonly nfoTasks: NfoTasks;
+  /** A scan, a transfer, an undo, a tidy-up or another change of NFO is running. */
+  readonly regenerateBlocked: () => boolean;
   /** Plans and queues the transfers of a scan's files (see `POST /api/plans/{id}/execute`). */
   readonly batch: {
     readonly dryRun: (
@@ -1386,6 +1393,158 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         events.emitIn({ libraryIds: [library.id] }, 'history');
       }
       return { rewritten, already, noRating, kept, missing, batchId };
+    },
+  );
+
+  const nfoRegenerateSchema = {
+    type: 'object',
+    required: ['dryRun', 'tmdbIds', 'status', 'done', 'total', 'current', 'result', 'error'],
+    properties: {
+      dryRun: { type: 'boolean' },
+      tmdbIds: { type: 'array', nullable: true, items: { type: 'integer' } },
+      status: { type: 'string', enum: ['running', 'done', 'failed'] },
+      done: { type: 'integer', description: 'Works handled.' },
+      total: { type: 'integer', description: 'Works to handle.' },
+      current: { type: 'string', nullable: true },
+      result: {
+        type: 'object',
+        nullable: true,
+        required: [
+          'works',
+          'dryRun',
+          'rewritten',
+          'unchanged',
+          'kept',
+          'missing',
+          'unknown',
+          'batchId',
+        ],
+        properties: {
+          works: { type: 'integer' },
+          dryRun: { type: 'boolean' },
+          rewritten: {
+            type: 'integer',
+            description: 'NFO written again (would be, on a dry run).',
+          },
+          unchanged: { type: 'integer', description: 'NFO that already say what TMDB gives.' },
+          kept: {
+            type: 'integer',
+            description: 'NFO Kinoshelf did not write or that were edited since: left as they are.',
+          },
+          missing: { type: 'integer', description: 'NFO not on the disk yet.' },
+          unknown: { type: 'integer', description: 'Works TMDB does not know any more.' },
+          batchId: {
+            type: 'string',
+            nullable: true,
+            description: 'To undo, when any was written.',
+          },
+        },
+      },
+      error: {
+        type: 'object',
+        nullable: true,
+        required: ['code', 'params'],
+        properties: {
+          code: { type: 'string' },
+          params: { type: 'object', additionalProperties: true },
+        },
+      },
+    },
+  } as const;
+
+  api.post<{
+    Params: { id: string };
+    Body: { dryRun?: boolean; tmdbIds?: number[] } | undefined;
+  }>(
+    '/api/libraries/:id/nfo-regenerate',
+    {
+      schema: {
+        summary: 'Write the NFO of a library, or of some works, again',
+        description:
+          'Generates the NFO again from what TMDB says today, so what was added since they were ' +
+          'written (a rating, tags, a certification, a change of language) reaches them. A movie’s ' +
+          'NFO in each folder it sits in, a show’s `tvshow.nfo` and the NFO of each of its videos ' +
+          'are written together. Only an NFO Kinoshelf wrote and nobody edited since is replaced ' +
+          '(`kept` otherwise: by hand, or by a player); the old one goes to `replaced/` and the ' +
+          'batch can be undone from the history. `dryRun` reads everything and writes nothing: ' +
+          'its result counts what would be rewritten. `tmdbIds` narrows it to some works. Answers ' +
+          '202 at once, `GET /api/libraries/{id}/nfo-regenerate` follows it. 409 ' +
+          '`library.no-nfo`, `nfo.regenerate-in-progress`, `nfo.regenerate-busy`.',
+        params: idParams,
+        body: {
+          type: 'object',
+          properties: {
+            dryRun: { type: 'boolean' },
+            tmdbIds: {
+              type: 'array',
+              minItems: 1,
+              maxItems: MAX_SELECTION,
+              items: { type: 'integer' },
+            },
+          },
+          additionalProperties: false,
+        },
+        response: {
+          202: nfoRegenerateSchema,
+          401: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    (request, reply) => {
+      const library = find(store.config, request.params.id);
+      if (library.type === undefined) {
+        throw new ApiError(409, 'library.not-typed');
+      }
+      const dryRun = request.body?.dryRun ?? false;
+      const tmdbIds = request.body?.tmdbIds;
+      // Checked now, so a refusal is the answer; only the work that lasts runs in the background.
+      const change = ctx.nfoRegenerator.prepare(library, tmdbIds);
+      if (ctx.nfoTasks.isRunning(library.id)) {
+        throw new ApiError(409, 'nfo.regenerate-in-progress');
+      }
+      if (ctx.regenerateBlocked()) {
+        throw new ApiError(409, 'nfo.regenerate-busy');
+      }
+      const task = ctx.nfoTasks.start(
+        library.id,
+        change,
+        { dryRun, ...(tmdbIds !== undefined && { tmdbIds }) },
+        (ended) => {
+          if (ended.result?.batchId) {
+            events.emitIn({ libraryIds: [library.id] }, 'history');
+          }
+        },
+      );
+      return reply.code(202).send({ ...task });
+    },
+  );
+
+  api.get<{ Params: { id: string } }>(
+    '/api/libraries/:id/nfo-regenerate',
+    {
+      schema: {
+        summary: 'The latest regeneration of the NFO of a library',
+        description:
+          'How far the run started by `POST /api/libraries/{id}/nfo-regenerate` got, and what it ' +
+          'came to. Kept in memory: a restart forgets it. `regeneration` is `null` when none ran.',
+        params: idParams,
+        response: {
+          200: {
+            type: 'object',
+            required: ['regeneration'],
+            properties: { regeneration: { ...nfoRegenerateSchema, nullable: true } },
+          },
+          401: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    (request) => {
+      const library = find(store.config, request.params.id);
+      const task = ctx.nfoTasks.of(library.id);
+      return { regeneration: task ? { ...task } : null };
     },
   );
 

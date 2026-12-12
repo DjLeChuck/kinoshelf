@@ -21,6 +21,8 @@ export interface RewriteNfoOptions {
   readonly content: string;
   /** Where the file about to be replaced is kept, so that undo can bring it back. */
   readonly backupDir: string;
+  /** Only say what would happen (`rewritten` meaning "would be"): nothing is written or journaled. */
+  readonly dryRun?: boolean;
 }
 
 /**
@@ -31,7 +33,7 @@ export interface RewriteNfoOptions {
  * overwrite, is untouched.
  */
 export async function rewriteNfo(options: RewriteNfoOptions): Promise<RewriteNfoResult> {
-  const { journal, batchId, destination, content, backupDir } = options;
+  const { journal, batchId, destination, content, backupDir, dryRun = false } = options;
   // One read, not `exists` then `readFile`: a file moved in between (a transfer, a tidy-up) is
   // missing, not a failure of the whole run.
   let current: string;
@@ -48,6 +50,9 @@ export async function rewriteNfo(options: RewriteNfoOptions): Promise<RewriteNfo
   }
   if (!(await madeByUs(journal, destination))) {
     return 'kept';
+  }
+  if (dryRun) {
+    return 'rewritten';
   }
   const backup = await backupAndReplace(destination, content, backupDir);
   const { size, mtimeMs } = await stat(destination);

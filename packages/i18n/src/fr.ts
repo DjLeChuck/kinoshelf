@@ -355,6 +355,11 @@ export const fr: Record<keyof typeof en, string> = {
   'error.library.invalid': 'Cette bibliothèque n’est pas valide : {detail}',
   'error.library.no-collections':
     'Cette bibliothèque n’écrit pas de NFO : elle n’a pas de collections, rien ne les dirait au lecteur.',
+  'error.library.no-nfo': 'Cette bibliothèque n’écrit pas de NFO : il n’y en a aucun à réécrire.',
+  'error.nfo.regenerate-in-progress':
+    'Les NFO de cette bibliothèque sont déjà en cours de réécriture.',
+  'error.nfo.regenerate-busy':
+    'Un scan, un transfert, un nettoyage, une annulation ou un autre changement de NFO est en cours : attendez qu’il se termine avant de réécrire les NFO.',
   'error.collection.name-required': 'Donnez un nom à la collection.',
   'error.collection.not-found': 'Cette collection n’est pas dans la bibliothèque.',
   'error.collection.not-custom': 'Seule une collection personnalisée peut être renommée.',
