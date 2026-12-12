@@ -15,6 +15,11 @@ All notable changes to Kinoshelf are written here. The format follows
   metadata is `none` offers to take aside the NFO and images Kinoshelf wrote and nobody edited since. A report comes
   first, a file you changed or that another tool wrote stays where it is, and the batch is in the History, where it can
   be undone. The same is available as `metadata` in `POST /api/maintenance/tidy`.
+- **Write the NFO again** from what TMDB says today (#24), so what was added to the NFO since they were written (a
+  rating, tags, the age rating, a change of language) reaches the files already there. From the page of a movie or a
+  show, or per library in the Maintenance tab, where a check shows how many NFO would be rewritten and how many are left
+  as they are. Only an NFO Kinoshelf wrote and nobody edited since (by hand, or by Jellyfin or Kodi) is replaced; the
+  old one is kept and the batch is in the History, where it can be undone. Also `POST /api/libraries/{id}/nfo-regenerate`.
 
 ### Changed
 

@@ -398,6 +398,18 @@ severity }`, `area` being its card and `code` translated by the web (`web.health
   `maintenance.metadata-still-written`, judged with `libraryProfile`, even for a report), and the web offers the box only for one
   that does not. Off by default, never part of `kinoshelf tidy` (web and API only). The list's NFO and image flags stay as they were
   until the next scan, as after an undo.
+- **Regenerating the NFO** (`nfo-regenerate.ts`, `NfoRegenerator`, `NfoTasks`; `POST`/`GET /api/libraries/{id}/nfo-regenerate`,
+  `{ dryRun?, tmdbIds? }`; `MaintenanceNfo.svelte` per library, `RegenerateNfoButton.svelte` on a work's page): what is added to
+  an NFO's content (a rating, tags, `<mpaa>`, a language) only reaches the files written afterwards, so the owner asks for the
+  rest. **A third place an NFO is rewritten, on the same terms as a collection change** (`rewriteNfo`: generated whole, only if
+  Kinoshelf wrote it and nobody touched it since, the old one in `<config>/replaced/`, one batch the History undoes). Every NFO
+  of a work is handled together: a movie's in each folder it sits in (with the owner's collection choice), a show's
+  `tvshow.nfo` and the NFO of each video (a file holding several episodes gets one `<episodedetails>` each). Never inside a
+  request: a task per library in memory (`progress` event, activity codes `regenerate-nfo` / `regenerate-nfo-check`), the
+  dry run included (`rewriteNfo`'s `dryRun` classifies without writing, so the report counts `rewritten`, `unchanged`, `kept`,
+  `missing`, and `unknown` for works TMDB no longer knows, which never stop the others). It excludes, and is excluded by, a
+  scan, a transfer, an undo, a tidy-up, the IMDb ratings run and a change of collection (409 `nfo.regenerate-busy`). **Not
+  built**: a run over every library at once, a way to choose which fields to refresh (the NFO is whole or untouched).
 - **Maintenance actions** (`MaintenanceActions.svelte`, `ActionCard`, `ActionDialog`, `database-tasks.ts`; `GET /api/maintenance`
   gives the figures the cards show): a grid of cards above the tidy-up, each saying what it does and what it leaves alone, and asking
   before it starts. "Purge hidden analyses" (`POST /api/maintenance/purge-hidden`, `forgetRoutineJobs`) forgets at once the
