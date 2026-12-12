@@ -782,3 +782,53 @@ describe('the thumbnail of an episode', () => {
     expect(missing.items.map((item) => item.path)).toEqual([without]);
   });
 });
+
+describe('Organize plans a show again at the click', () => {
+  it('previews a subtitle added after the scan, and writes the show’s files once', async () => {
+    const root = await makeDir();
+    const one = await put(join(root, 'Severance.S01E01.mkv'));
+    const two = await put(join(root, 'Severance.S01E02.mkv'));
+    const h = await harness({
+      config: {
+        libraries: [
+          { id: 'films', name: 'Films', source: await makeDir(), type: 'movie' },
+          {
+            id: 'shows',
+            name: 'Shows',
+            source: root,
+            type: 'series',
+            naming: 'no-id',
+            metadata: 'nfo',
+          },
+        ],
+      },
+      createProvider: () => provider(),
+    });
+    await h.request('POST', '/api/libraries/shows/scan');
+    await h.app.jobs.idle();
+    // Another tool adds it after the scan: the scan's plan does not know it.
+    await put(join(root, 'Severance.S01E02.fr.srt'), 'sub');
+    const ids = (await h.request('GET', '/api/libraries/shows/items'))
+      .json<{ items: { id: string; path: string }[] }>()
+      .items.filter(({ path }) => path === one || path === two)
+      .map(({ id }) => id);
+    expect(ids).toHaveLength(2);
+
+    const preview = await h.select('shows', { items: ids, dryRun: true });
+    expect(preview.statusCode).toBe(200);
+    const destinations = preview
+      .json<{ items: { results: { destination: string }[] }[] }>()
+      .items.flatMap((i) => i.results.map((r) => r.destination));
+    const show = join(root, 'Severance (2022)');
+    expect(destinations).toContain(join(show, 'Season 01', 'Severance (2022) - s01e02.fr.srt'));
+    // The show's own files go with one episode, not with each.
+    expect(destinations.filter((d) => d === join(show, 'tvshow.nfo'))).toHaveLength(1);
+
+    const run = await h.select('shows', { items: ids });
+    expect(run.statusCode).toBe(202);
+    await h.app.jobs.idle();
+    expect(await exists(join(show, 'Season 01', 'Severance (2022) - s01e02.fr.srt'))).toBe(true);
+    expect(await exists(join(show, 'tvshow.nfo'))).toBe(true);
+    expect(await exists(join(show, 'Season 01', 'Severance (2022) - s01e01.nfo'))).toBe(true);
+  });
+});
