@@ -84,9 +84,15 @@ a tidy-up or a change of NFO runs: two of them would work on the same files.
   the arrival rules, so its `Subs` folder stays. The files are named by language (`<video>.fr.srt`,
   `.forced` and `.sdh` kept). A file with no language in its name, or a second one for a language
   already taken, stays where it is, and the report lists it with the reason. Undoable from the History.
+- **Also set aside the NFO and images Kinoshelf wrote** (off by default, only for a library whose
+  metadata is `none`): after switching a library from `nfo` to `none`, what Kinoshelf wrote stays,
+  and a player such as Jellyfin or Kodi keeps reading NFO that are no longer updated. Only the files
+  Kinoshelf made and nobody edited since are taken, to `<config>/replaced/`; a file you changed, one
+  that is gone, or one another tool wrote stays where it is, and the report counts the ones edited
+  since. Undoable from the History. A library that still writes metadata is refused.
 - The task runs in the background with a bar, and the page finds it again if you leave and come back.
 
-The same tidy-up is available on the command line (`kinoshelf tidy`, see [Command line](7-cli.md)).
+The folder and file tidy-up is available on the command line (`kinoshelf tidy`, see [Command line](7-cli.md)); setting aside metadata is in the Maintenance tab only.
 
 ### Database and files
 

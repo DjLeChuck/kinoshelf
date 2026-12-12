@@ -12,6 +12,8 @@ see [Custom masks](#custom-masks).
 | `metadata` | `none`    | No metadata file: the player fetches its own                                                               |
 |            | `nfo`     | Kodi-format NFO and artwork: `poster.jpg`, `fanart.jpg`, `clearlogo.png`, seasons' and episodes' (default) |
 
+- Switching a library from `nfo` to `none` stops the writing and leaves what was written: the Maintenance
+  tab can set those NFO and images aside (see [Maintenance](3-system.md#maintenance)).
 - With `no-id`, two works sharing both title and year are ambiguous for the player. With `nfo`, the
   NFO already says which work it is (`<uniqueid type="tmdb">`), so the id in the name is optional.
 - `nfo` also writes each episode's thumbnail, `<file>-thumb.jpg` beside the video (TMDB's still), one
