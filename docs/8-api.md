@@ -59,7 +59,7 @@ key) is the reference for parameters and responses; this is the map.
 ## Things to know
 
 - **Nothing that can last runs inside a request.** A scan, an undo, a validation, a tidy-up, a
-  backup, sending collection images: `POST` answers **202** and the progress is read with a `GET`
+  backup, sending collection images, the preview and the run of `.../libraries/{id}/execute`: `POST` answers **202** and the progress is read with a `GET`
   (or announced on the event stream). A dry run of a long task is a task too.
 - **Events**: `GET /api/events` is a server-sent stream. `ready` opens it, then `activity` carries the
   list of running tasks whole (the shape of `GET /api/activity`), sent again when it changes. The other

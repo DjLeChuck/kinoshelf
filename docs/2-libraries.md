@@ -82,6 +82,10 @@ A movie library lists movies; a series library reads as a **tree**: show, season
   list, shows in the tree): a dry run lists what would move and what would be written, then you
   confirm. **Organize** renames and moves the files to organize, **Complete** writes the missing NFO and
   images, and **Add the version to the name** adds the picture size to a file already in its folder.
+  The preview is worked out when you open it, from the files as they are on the disk at that moment (a
+  subtitle added since the last scan is listed, a file moved by another tool is left out), so it can
+  take a moment on a long selection: the dialog says how many files are read, and the same work is
+  done again when you confirm. A work TMDB cannot give right now is left out and the others go on.
   A button stays grey when nothing in the selection can use it. Hover a button, or focus it with the
   keyboard, to read what it does; Escape closes the tip. On a phone or a tablet, a small **?** sits on the
   corner of the main buttons: tap it to read the tip, tap it again or tap elsewhere to close it (a long

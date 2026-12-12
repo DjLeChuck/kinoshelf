@@ -11,6 +11,10 @@ All notable changes to Kinoshelf are written here. The format follows
 - Changing the collection of movies, or renaming a collection of your own, now runs in the background with a bar in the
   activity panel, instead of holding the page until every movie has been read and its NFO written. It waits while an
   undo, a tidy-up or a run of IMDb ratings is rewriting files.
+- The preview of **Organize**, **Complete** and **Add the version to the name** is now worked out when you open it, from
+  the files as they are on the disk, instead of replaying what the last scan planned: a subtitle added since, or a file
+  another tool moved, no longer makes it wrong. It runs in the background with a progress line, plans four works at a
+  time, leaves out a file that is gone or a work TMDB cannot give right now, and the same is done again when you confirm.
 
 ### Fixed
 

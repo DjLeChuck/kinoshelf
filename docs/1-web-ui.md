@@ -208,7 +208,7 @@ The selected line is in the address (`/history/<id>`), so you can link to it.
 
 At the bottom right of every page, a pill says how many tasks run in the background. It unfolds to a
 line per task: title, phase, progress bar, current file and a link to where it is followed; a running scan has a **Cancel** button. It lists
-scans, transfers, undos, arrival validations, tidy-ups, database backup and compaction, emptying
+scans, transfers, undos, arrival validations, the preview of Organize, Complete and Add the version, tidy-ups, database backup and compaction, emptying
 `replaced/`, sending collection images, downloading IMDb's ratings and adding them to the NFO. A finished task stays a few seconds (ten minutes when it
 failed) and can be closed by hand. A watched folder queues one scan per release, so the scans of one folder that went well fold into a
 single line (the one running, else the latest) that counts them; a failed one stays apart, with its own cause.
