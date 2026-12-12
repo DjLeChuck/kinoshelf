@@ -18,6 +18,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A scan of a big library no longer makes the pages unresponsive: TMDB answers are written to the cache in batches instead
+  of one disk sync each.
 - Linking another identity provider account from the settings now ends the sessions the previous one had opened.
 - The history no longer reads every analysis ever made to list a page.
 - Undoing a batch is refused while a tidy-up or a change of NFO is running, and a tidy-up is refused while an undo, a

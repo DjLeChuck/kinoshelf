@@ -31,7 +31,20 @@ describe('SqliteHttpCache', () => {
   it('shares a database file with other tables and survives reopening', () => {
     const sqlite = new Database(':memory:');
     sqlite.exec('CREATE TABLE other (id INTEGER)');
-    new SqliteHttpCache(sqlite).set('k', { status: 200, body: 'x' }, 1000);
+    const first = new SqliteHttpCache(sqlite);
+    first.set('k', { status: 200, body: 'x' }, 1000);
+    first.flush();
+    expect(new SqliteHttpCache(sqlite).get('k', 0)).toEqual({ status: 200, body: 'x' });
+  });
+
+  it('answers from what waits to be written, and writes it in one go', () => {
+    const sqlite = new Database(':memory:');
+    const cache = new SqliteHttpCache(sqlite);
+    cache.set('k', { status: 200, body: 'x' }, 1000);
+    expect(cache.get('k', 0)).toEqual({ status: 200, body: 'x' });
+    expect(cache.get('k', 2000)).toBeUndefined();
+    expect(new SqliteHttpCache(sqlite).get('k', 0)).toBeUndefined();
+    expect(cache.stats().entries).toBe(1);
     expect(new SqliteHttpCache(sqlite).get('k', 0)).toEqual({ status: 200, body: 'x' });
   });
 });
