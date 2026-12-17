@@ -5,6 +5,7 @@ import { loadConfig } from '@kinoshelf/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EntryStore } from '../src/entries.js';
 import {
+  batchOf,
   cleanup,
   fakeProvider,
   harness,
@@ -884,5 +885,160 @@ describe('arrivals analysed before the library was scanned', () => {
         .get(id)?.duplicate_kind;
     expect(verdict(jobId)).toBeNull();
     expect((await arrivals(h)).items.map(({ duplicate }) => duplicate !== null)).toEqual([true]);
+  });
+});
+
+describe('a library that replaces its files', () => {
+  const OLD = 'the film, in 1080p';
+  const NEW = 'the very same film, in 2160p, much heavier';
+
+  async function withRules(replace: object) {
+    const world = await setup();
+    const there = await put(DUNE_NAME(world.roots.films), OLD);
+    const changed = await world.h.request('PATCH', '/api/libraries/films', { replace });
+    expect(changed.statusCode).toBe(200);
+    expect((await world.h.request('POST', '/api/libraries/films/scan')).statusCode).toBe(202);
+    await world.h.app.jobs.idle();
+    await put(join(world.downloads, 'Dune.2021.2160p.mkv'), NEW);
+    const jobId = await scanDownloads(world.h);
+    return { ...world, there, jobId };
+  }
+
+  const bySize = { criteria: [{ by: 'size', prefer: 'larger' }] };
+  const folderOf = (root: string): string => join(root, 'Dune (2021) {tmdb-438631}');
+  const videos = async (root: string): Promise<string[]> =>
+    (await readdir(folderOf(root))).filter((name) => name.endsWith('.mkv'));
+  const contents = async (root: string): Promise<string[]> =>
+    Promise.all((await videos(root)).map((name) => readFile(join(folderOf(root), name), 'utf8')));
+
+  const transfer = async (h: Harness, jobId: string): Promise<string> => {
+    const run = await h.request('POST', `/api/plans/${jobId}/execute`);
+    expect(run.statusCode).toBe(202);
+    await h.app.jobs.idle();
+    return batchOf(h, run.json<{ id: string }>().id);
+  };
+
+  it('offers a better arrival as ready, takes the place, and undoes it', async () => {
+    const { h, roots, jobId } = await withRules(bySize);
+    expect((await arrivals(h)).items[0]).toMatchObject({
+      state: 'ready',
+      duplicate: { kind: 'other-version', replaces: true, replacedIsKept: true },
+    });
+
+    const batch = await transfer(h, jobId);
+    expect(await contents(roots.films)).toEqual([NEW]);
+    const kept = (await readdir(join(roots.films, '.kinoshelf-replaced'))).filter(
+      (name) => !name.startsWith('.'),
+    );
+    expect(kept).toHaveLength(1);
+    const listed = async (): Promise<number> =>
+      (await h.request('GET', '/api/libraries/films/items')).json<{ total: number }>().total;
+    expect(await listed()).toBe(1);
+
+    expect((await h.undo(batch)).statusCode).toBe(200);
+    await h.app.jobs.idle();
+    expect(await contents(roots.films)).toEqual([OLD]);
+    expect(await listed()).toBe(1);
+  });
+
+  it('deletes the replaced video when the library keeps none', async () => {
+    const { h, roots, jobId } = await withRules({ ...bySize, keep: false });
+    expect((await arrivals(h)).items[0]?.duplicate).toMatchObject({ replacedIsKept: false });
+    await transfer(h, jobId);
+    expect(await contents(roots.films)).toEqual([NEW]);
+    expect(await readdir(roots.films)).not.toContain('.kinoshelf-replaced');
+    expect((await readdir(folderOf(roots.films))).filter((n) => n.startsWith('.'))).toEqual([]);
+  });
+
+  it('leaves a worse arrival to review, and replaces nothing', async () => {
+    const { h } = await withRules({ criteria: [{ by: 'size', prefer: 'smaller' }] });
+    expect((await arrivals(h)).items[0]).toMatchObject({
+      state: 'review',
+      duplicate: { replaces: false },
+    });
+  });
+
+  /** The series library holds these files of Zorp, and a heavier S01E01 arrives. */
+  async function withEpisode(held: string[]) {
+    const world = await setup();
+    const changed = await world.h.request('PATCH', '/api/libraries/series', { replace: bySize });
+    expect(changed.statusCode).toBe(200);
+    const season = join(world.roots.series, 'Zorp (2010) {tmdb-77}', 'Season 01');
+    const store = new LibraryItemStore(world.h.database);
+    for (const name of held) {
+      const path = await put(join(season, name), OLD);
+      store.put({
+        libraryId: 'series',
+        path,
+        kind: 'series',
+        tmdbId: 77,
+        title: 'Zorp',
+        year: 2010,
+        season: 1,
+        episode: 1,
+        episodeEnd: name.includes('e01-e02') ? 2 : null,
+        state: 'ok',
+        nfo: null,
+        poster: null,
+        fanart: null,
+        logo: null,
+        thumb: null,
+        entryId: null,
+        scanJobId: null,
+        scannedAt: '2026-01-01T00:00:00.000Z',
+        unavailable: [],
+        picture: null,
+      });
+    }
+    await put(join(world.downloads, 'Pack', 'Zorp.S01E01.2160p.mkv'), NEW);
+    const jobId = await scanDownloads(world.h);
+    // The fake provider finds no Zorp by itself: the series is chosen, as for the releases above.
+    const [episode] = (await arrivals(world.h)).items;
+    const zorp = { kind: 'series', id: { provider: 'tmdb', id: 77 }, title: 'Zorp', year: 2010 };
+    expect((await world.h.match(episode?.id ?? '', zorp)).statusCode).toBe(200);
+    return { ...world, season, jobId };
+  }
+
+  it('replaces the one file of an episode, and undoes it', async () => {
+    const { h, season, jobId } = await withEpisode(['Zorp - s01e01.mkv']);
+    expect((await arrivals(h)).items[0]).toMatchObject({
+      state: 'ready',
+      duplicate: { kind: 'other-version', replaces: true, episode: 1 },
+    });
+
+    const batch = await transfer(h, jobId);
+    const now = await readdir(season);
+    expect(now).toHaveLength(1);
+    expect(now).not.toContain('Zorp - s01e01.mkv');
+    expect(await readFile(join(season, now[0] ?? ''), 'utf8')).toBe(NEW);
+
+    expect((await h.undo(batch)).statusCode).toBe(200);
+    await h.app.jobs.idle();
+    expect(await readdir(season)).toEqual(['Zorp - s01e01.mkv']);
+    expect(await readFile(join(season, 'Zorp - s01e01.mkv'), 'utf8')).toBe(OLD);
+  });
+
+  it.each([
+    ['a file holding two episodes', ['Zorp - s01e01-e02.mkv']],
+    ['two versions of the episode', ['Zorp - s01e01 - 720p.mkv', 'Zorp - s01e01 - 1080p.mkv']],
+  ])('replaces nothing when the library holds %s', async (_, held) => {
+    const { h, season, jobId } = await withEpisode(held);
+    // Chosen by hand, it goes out as one more version, beside what is there.
+    expect((await arrivals(h)).items[0]).toMatchObject({
+      state: 'ready',
+      duplicate: { replaces: false, forced: 'confirmed' },
+    });
+    await transfer(h, jobId);
+    expect(await readdir(season)).toEqual(expect.arrayContaining(held));
+    expect(await readdir(season)).toHaveLength(held.length + 1);
+  });
+
+  it('refuses criteria that make no sense', async () => {
+    const { h } = await setup();
+    const patch = (criteria: object[]): Promise<{ statusCode: number }> =>
+      h.request('PATCH', '/api/libraries/films', { replace: { criteria } });
+    expect((await patch([{ by: 'size' }])).statusCode).toBe(422);
+    expect((await patch([{ by: 'hdr', prefer: 'larger' }])).statusCode).toBe(422);
+    expect((await patch([{ by: 'hdr' }, { by: 'hdr' }])).statusCode).toBe(422);
   });
 });

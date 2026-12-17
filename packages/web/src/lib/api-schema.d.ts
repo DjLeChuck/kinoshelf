@@ -2957,6 +2957,15 @@ export interface paths {
                                 seasonFolder?: string;
                                 episodeFile?: string;
                             } | null;
+                            replace: {
+                                criteria: {
+                                    /** @enum {string} */
+                                    by: "resolution" | "hdr" | "codec" | "size";
+                                    /** @enum {string} */
+                                    prefer?: "av1" | "hevc" | "h264" | "larger" | "smaller";
+                                }[];
+                                keep?: boolean;
+                            } | null;
                             /** @enum {string|null} */
                             mode: "copy" | "hardlink" | "move" | null;
                             threshold: number | null;
@@ -3024,6 +3033,15 @@ export interface paths {
                             seasonFolder?: string;
                             episodeFile?: string;
                         };
+                        replace?: {
+                            criteria: {
+                                /** @enum {string} */
+                                by: "resolution" | "hdr" | "codec" | "size";
+                                /** @enum {string} */
+                                prefer?: "av1" | "hevc" | "h264" | "larger" | "smaller";
+                            }[];
+                            keep?: boolean;
+                        };
                         /** @enum {string} */
                         mode?: "copy" | "hardlink" | "move";
                         threshold?: number;
@@ -3058,6 +3076,15 @@ export interface paths {
                                 seriesFolder?: string;
                                 seasonFolder?: string;
                                 episodeFile?: string;
+                            } | null;
+                            replace: {
+                                criteria: {
+                                    /** @enum {string} */
+                                    by: "resolution" | "hdr" | "codec" | "size";
+                                    /** @enum {string} */
+                                    prefer?: "av1" | "hevc" | "h264" | "larger" | "smaller";
+                                }[];
+                                keep?: boolean;
                             } | null;
                             /** @enum {string|null} */
                             mode: "copy" | "hardlink" | "move" | null;
@@ -3347,7 +3374,7 @@ export interface paths {
         head?: never;
         /**
          * Change a library
-         * @description Only what is sent changes; `null` removes `naming`, `metadata`, `mode`, `threshold` or `into`; the type never changes. The id never changes. Same validation as `POST /api/libraries`. Files already planned keep the settings they were planned with; the next scan uses the new ones.
+         * @description Only what is sent changes; `null` removes `naming`, `metadata`, `mode`, `threshold`, `replace` or `into`; the type never changes. The id never changes. Same validation as `POST /api/libraries`. Files already planned keep the settings they were planned with; the next scan uses the new ones.
          */
         patch: {
             parameters: {
@@ -3379,6 +3406,15 @@ export interface paths {
                             seriesFolder?: string;
                             seasonFolder?: string;
                             episodeFile?: string;
+                        } | null;
+                        replace?: {
+                            criteria: {
+                                /** @enum {string} */
+                                by: "resolution" | "hdr" | "codec" | "size";
+                                /** @enum {string} */
+                                prefer?: "av1" | "hevc" | "h264" | "larger" | "smaller";
+                            }[];
+                            keep?: boolean;
                         } | null;
                         /** @enum {string|null} */
                         mode?: "copy" | "hardlink" | "move" | null;
@@ -3414,6 +3450,15 @@ export interface paths {
                                 seriesFolder?: string;
                                 seasonFolder?: string;
                                 episodeFile?: string;
+                            } | null;
+                            replace: {
+                                criteria: {
+                                    /** @enum {string} */
+                                    by: "resolution" | "hdr" | "codec" | "size";
+                                    /** @enum {string} */
+                                    prefer?: "av1" | "hevc" | "h264" | "larger" | "smaller";
+                                }[];
+                                keep?: boolean;
                             } | null;
                             /** @enum {string|null} */
                             mode: "copy" | "hardlink" | "move" | null;
@@ -10325,6 +10370,10 @@ export interface paths {
                                      * @enum {string|null}
                                      */
                                     forced: "asked" | "confirmed" | null;
+                                    /** @description Its transfer takes the place of that file, by the library criteria. */
+                                    replaces: boolean;
+                                    /** @description `false`, with `replaces`: that video is deleted for good. */
+                                    replacedIsKept: boolean;
                                 } | null;
                                 presentEpisodes: {
                                     file: string;
@@ -10485,6 +10534,10 @@ export interface paths {
                                  * @enum {string|null}
                                  */
                                 forced: "asked" | "confirmed" | null;
+                                /** @description Its transfer takes the place of that file, by the library criteria. */
+                                replaces: boolean;
+                                /** @description `false`, with `replaces`: that video is deleted for good. */
+                                replacedIsKept: boolean;
                             } | null;
                             presentEpisodes: {
                                 file: string;

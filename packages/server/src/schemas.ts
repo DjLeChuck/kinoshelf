@@ -1109,6 +1109,8 @@ export const arrivalsSchema = {
               'episode',
               'size',
               'forced',
+              'replaces',
+              'replacedIsKept',
             ],
             properties: {
               kind: {
@@ -1140,6 +1142,14 @@ export const arrivalsSchema = {
                 nullable: true,
                 description:
                   '`asked`: "Process anyway", to validate. `confirmed`: validated, it goes out.',
+              },
+              replaces: {
+                type: 'boolean',
+                description: 'Its transfer takes the place of that file, by the library criteria.',
+              },
+              replacedIsKept: {
+                type: 'boolean',
+                description: '`false`, with `replaces`: that video is deleted for good.',
               },
             },
           },
@@ -1593,6 +1603,30 @@ export const namingReportSchema = {
   },
 } as const;
 
+/** Which `prefer` goes with which `by` is the configuration's to check (422 `library.invalid`). */
+const libraryReplaceSchema = {
+  type: 'object',
+  required: ['criteria'],
+  additionalProperties: false,
+  properties: {
+    criteria: {
+      type: 'array',
+      minItems: 1,
+      items: {
+        type: 'object',
+        required: ['by'],
+        additionalProperties: false,
+        properties: {
+          by: { type: 'string', enum: ['resolution', 'hdr', 'codec', 'size'] },
+          prefer: { type: 'string', enum: ['av1', 'hevc', 'h264', 'larger', 'smaller'] },
+        },
+      },
+    },
+    /** `false`: the replaced video is deleted for good. Default `true`. */
+    keep: { type: 'boolean' },
+  },
+} as const;
+
 export const librarySchema = {
   type: 'object',
   required: [
@@ -1604,6 +1638,7 @@ export const librarySchema = {
     'naming',
     'metadata',
     'names',
+    'replace',
     'mode',
     'threshold',
     'watch',
@@ -1623,6 +1658,8 @@ export const librarySchema = {
     metadata: { type: 'string', enum: [...metadatas, null], nullable: true },
     /** Typed libraries: its own folder and file names; unset (null), the naming's standard ones. */
     names: { ...libraryNamesSchema, nullable: true },
+    /** Typed libraries: when an arrival takes a file's place; unset (null), never. */
+    replace: { ...libraryReplaceSchema, nullable: true },
     mode: { type: 'string', enum: [...libraryModes, null], nullable: true },
     threshold: { type: 'number', nullable: true },
     watch: { type: 'boolean' },
@@ -1650,6 +1687,7 @@ const libraryFields = {
   naming: { type: 'string', enum: namings },
   metadata: { type: 'string', enum: metadatas },
   names: libraryNamesSchema,
+  replace: libraryReplaceSchema,
   mode: { type: 'string', enum: libraryModes },
   threshold: { type: 'number', minimum: 0, maximum: 100 },
   watch: { type: 'boolean' },
@@ -1674,6 +1712,7 @@ export const libraryPatchSchema = {
     naming: nullable(libraryFields.naming),
     metadata: nullable(libraryFields.metadata),
     names: nullable(libraryFields.names),
+    replace: nullable(libraryFields.replace),
     mode: nullable(libraryFields.mode),
     threshold: nullable(libraryFields.threshold),
     watch: libraryFields.watch,

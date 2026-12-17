@@ -96,6 +96,10 @@ export interface Duplicate {
   readonly size: number | null;
   /** `asked`: processed anyway, to validate. `confirmed`: validated, it goes out. */
   readonly forced: 'asked' | 'confirmed' | null;
+  /** Its transfer takes the place of that file, by the library's criteria. */
+  readonly replaces: boolean;
+  /** `false`, with `replaces`: that video is deleted for good. */
+  readonly replacedIsKept: boolean;
 }
 
 /** Where the library page of a file the library holds is: a movie's list, a series on its episode. */

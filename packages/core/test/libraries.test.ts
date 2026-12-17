@@ -30,6 +30,22 @@ async function load(yaml: string): Promise<Config> {
 }
 
 describe('libraries', () => {
+  it('reads the criteria of replacement of a typed library, and refuses them elsewhere', async () => {
+    const yaml = (extra: string, kind: string): string =>
+      `libraries:\n  - { id: films, name: Films, source: /m/films, type: movie }\n` +
+      `  - { id: other, name: Other, source: /m/other, ${kind}, replace: { criteria: ${extra} } }\n`;
+    const loaded = await load(
+      yaml('[{ by: resolution }, { by: size, prefer: larger }]', 'type: movie'),
+    );
+    expect(loaded.libraries?.[1]?.replace?.criteria).toEqual([
+      { by: 'resolution' },
+      { by: 'size', prefer: 'larger' },
+    ]);
+    await expect(load(yaml('[{ by: hdr }]', 'into: { movie: films }'))).rejects.toThrow();
+    await expect(load(yaml('[{ by: hdr }, { by: hdr }]', 'type: movie'))).rejects.toThrow();
+    await expect(load(yaml('[]', 'type: movie'))).rejects.toThrow();
+  });
+
   it('makes a typed library its own destination and an arrival folder follow its targets', () => {
     expect(libraryOverrides(films, libraries)).toEqual({ dest: '/m/films' });
     expect(

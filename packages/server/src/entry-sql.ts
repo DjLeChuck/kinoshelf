@@ -48,8 +48,11 @@ export const PRESENT_ENTRY = `(resolution IS NULL AND ${CERTAIN_DUPLICATE('')}
  * The work is in the library in a version we cannot tell is the same (`other-version`), or the owner
  * asked to process a file it holds (`duplicate_forced` 1): a human decides. Validating it confirms
  * (`duplicate_forced` 2) and it goes out like any other.
+ *
+ * A plan that replaces that version (the library's criteria chose it) asks nothing: it is ready.
  */
-const ASKS_A_HUMAN = `(COALESCE(duplicate_kind = 'other-version' AND duplicate_forced <> 2, 0) OR duplicate_forced = 1)`;
+const ASKS_A_HUMAN = `((COALESCE(duplicate_kind = 'other-version' AND duplicate_forced <> 2, 0)
+  AND json_extract(item, '$.replaces') IS NULL) OR duplicate_forced = 1)`;
 
 /** What the validation queue lists as "review": a choice or a conflict, or a failed transfer. */
 export const REVIEW_ENTRY = `(

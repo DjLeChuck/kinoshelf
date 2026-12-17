@@ -59,12 +59,13 @@ const statBig = (path: string) => stat(path, { bigint: true });
 export class DuplicateFinder {
   constructor(private readonly store: LibraryItemStore) {}
 
-  async verdict(
+  /** The library's files of an arrival's work: of its episodes, for a show. */
+  filesOf(
     entry: Entry,
     libraryId: string,
     tmdbId: number,
     scope?: DuplicateScope,
-  ): Promise<Duplicate | null> {
+  ): readonly LibraryItem[] {
     const { parsed } = entry;
     const rowsOf = (kind: 'movie' | 'show'): readonly LibraryItem[] => {
       const key = `${libraryId}|${kind}|${String(tmdbId)}`;
@@ -79,16 +80,25 @@ export class DuplicateFinder {
       scope?.rows.set(key, rows);
       return rows;
     };
-    const same =
-      parsed.kind === 'movie'
-        ? rowsOf('movie')
-        : parsed.kind === 'episode' && parsed.season !== undefined && parsed.episodes.length > 0
-          ? rowsOf('show').filter((item) => overlaps(item, parsed.season ?? 0, parsed.episodes))
-          : [];
+    return parsed.kind === 'movie'
+      ? rowsOf('movie')
+      : parsed.kind === 'episode' && parsed.season !== undefined && parsed.episodes.length > 0
+        ? rowsOf('show').filter((item) => overlaps(item, parsed.season ?? 0, parsed.episodes))
+        : [];
+  }
+
+  async verdict(
+    entry: Entry,
+    libraryId: string,
+    tmdbId: number,
+    scope?: DuplicateScope,
+  ): Promise<Duplicate | null> {
+    const same = this.filesOf(entry, libraryId, tmdbId, scope);
     if (same.length === 0) {
       return null;
     }
     const arrival = await stat(entry.path).catch(() => undefined);
+
     if (!arrival) {
       return null;
     }

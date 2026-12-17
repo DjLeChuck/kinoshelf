@@ -1,8 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Database, SqliteJournal } from '@kinoshelf/core';
+import { migrated } from '../src/database.js';
 import { LogStore } from '../src/logs.js';
 import { DatabaseTasks } from '../src/database-tasks.js';
 import { imdbRatingsOf } from '../src/imdb-ratings.js';
@@ -441,11 +442,36 @@ describe('POST /api/maintenance/empty-replaced', () => {
     expect(await readdir(dir)).toEqual(['recent.jpg']);
   });
 
+  it('empties the replaced videos of the libraries, not their marker file', async () => {
+    const [config, library] = [await makeDir(), await makeDir()];
+    const kept = await put(join(library, 'video.mkv'), 'video');
+    const marker = await put(join(library, '.ignore'), '');
+    const database = migrated(new Database(':memory:'));
+    new SqliteJournal(database);
+    const files = new ReplacedFiles({
+      log: silent,
+      database,
+      dir: config,
+      libraryDirs: () => [library],
+      progress: new ProgressTracker(() => undefined),
+      busy: () => false,
+      days: () => 0,
+    });
+    expect((await files.figures()).files).toBe(1);
+    files.start({ all: true });
+    await vi.waitFor(() => {
+      expect(files.task()?.status).toBe('done');
+    });
+    expect(await readdir(library)).toEqual([marker.slice(library.length + 1)]);
+    expect(kept).toContain('video.mkv');
+  });
+
   it('refuses while a scan, a transfer or an undo runs', () => {
     const files = new ReplacedFiles({
       log: silent,
       database: new Database(':memory:'),
       dir: '/nowhere',
+      libraryDirs: () => [],
       progress: new ProgressTracker(() => undefined),
       busy: () => true,
       days: () => 30,

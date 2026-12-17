@@ -183,6 +183,7 @@ const presentPlanTask = (task: LibraryPlanTask) => ({ ...task });
 type Kind = 'movie' | 'series';
 type Into = { movie?: string; series?: string };
 type Mode = 'copy' | 'hardlink' | 'move';
+type Replace = NonNullable<LibraryConfig['replace']>;
 
 interface CreateBody {
   name: string;
@@ -192,6 +193,7 @@ interface CreateBody {
   naming?: Naming;
   metadata?: Metadata;
   names?: CustomNames;
+  replace?: Replace;
   mode?: Mode;
   threshold?: number;
   watch?: boolean;
@@ -206,6 +208,7 @@ interface PatchBody {
   naming?: Naming | null;
   metadata?: Metadata | null;
   names?: CustomNames | null;
+  replace?: Replace | null;
   mode?: Mode | null;
   threshold?: number | null;
   watch?: boolean;
@@ -489,6 +492,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       naming: library.naming ?? null,
       metadata: library.metadata ?? null,
       names: library.names ?? null,
+      replace: library.replace ?? null,
       mode: library.mode ?? null,
       threshold: library.threshold ?? null,
       watch: library.watch ?? false,
@@ -605,6 +609,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           ...(body.naming !== undefined && { naming: body.naming }),
           ...(body.metadata !== undefined && { metadata: body.metadata }),
           ...(body.names !== undefined && { names: body.names }),
+          ...(body.replace !== undefined && { replace: body.replace }),
           ...(body.mode !== undefined && { mode: body.mode }),
           ...(body.threshold !== undefined && { threshold: body.threshold }),
           ...(body.watch !== undefined && { watch: body.watch }),
@@ -628,7 +633,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       schema: {
         summary: 'Change a library',
         description:
-          'Only what is sent changes; `null` removes `naming`, `metadata`, `mode`, `threshold` or `into`; ' +
+          'Only what is sent changes; `null` removes `naming`, `metadata`, `mode`, `threshold`, `replace` or `into`; ' +
           'the type never changes. The id never changes. ' +
           'Same validation as `POST /api/libraries`. Files already planned keep the settings they ' +
           'were planned with; the next scan uses the new ones.',

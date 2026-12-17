@@ -43,6 +43,8 @@ Backlog, not built: reading completion from a download client's own API (see "Ge
 - **The REST API serves its clients, nothing more**: the web, the CLI (`kinoshelf submit`) and the
   e2e. A route, a parameter or a response field none of them reads is removed, not kept "for the
   API"; tests read the stores (`jobEntries`, `executionOf` in the server's test harness) instead.
+  The one way a video gives up its name is a library's `replace` rules (see "Replacing a file"): it is moved away
+  first, never written over.
 - No automatic fallback when a hardlink is impossible: fail with an explicit error.
 - Never overwrite a destination file by default: the operation goes to the validation queue.
   Enforced in layers: the planner flags it, the executor re-checks right before writing, and the
@@ -911,6 +913,18 @@ refuses to delete a library an arrival folder points at (`library.in-use`). Ther
   of 30 s) is resolved `ignored`, nothing journaled, one `watcher` log line and one `arrivals` event; "Check all" brings back what is
   there again. An arrival folder that is itself gone (an unmounted share) leaves its files alone, and so do a held file or a release
   being validated. It is not run at start, nor on a plain "Check now".
+- **Replacing a file** (`replace: { criteria, keep }` of a typed library; `core/src/planning/replacement.ts`, server
+  `replacing.ts`; off unless set). Only for an arrival whose work the library holds in **one** file covering exactly the
+  same episodes: versions, a worse file, a tie or an unreadable deciding criterion are a human's (`other-version`). The
+  plan carries it (`PlanItem.replaces`, with the old file's size and date), so no migration: `ASKS_A_HUMAN` lets such an
+  entry be `ready`. The executor re-checks the old file, **renames** it (never copies) to
+  `<library>/.kinoshelf-replaced/` (with `.ignore` for Jellyfin, `.plexignore` for Plex and
+  `.nomedia` for Kodi), its subtitles, NFO and thumbnail to `<config>/replaced/`, journals
+  them as `removed` before the transfer, and puts everything back if the video does not come. With `keep: false` the
+  video waits under `.<uuid>.kinoshelf-old` and is deleted once the new one is there: **the one deletion besides "Empty
+  replaced/"**, which also empties the libraries' folders; undo says `undo.replaced-deleted`. A batch with a replaced
+  video is a `transfer`, not a `tidy`; undoing one rescans the folder. **Not checked** on real players: that Plex,
+  Jellyfin and Kodi leave the hidden folder alone.
 - **Arrivals already in the library** (`duplicates.ts`, `entry-sql.ts`; `job_entries.duplicate_*`): once an arrival's plan is
   final (`planArrivals`) and after each validation (`runMatch`), `DuplicateFinder.verdict` compares it with the snapshot of
   its destination library: same `tmdb_id` (an episode: same season and overlapping `episode`..`episodeEnd`), then `same-file`

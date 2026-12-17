@@ -396,7 +396,13 @@
   {#if duplicate}
     <section aria-labelledby="duplicate-title" class="duplicate">
       <h3 id="duplicate-title">{t('web.queue.duplicate.title')}</h3>
-      {#if duplicate.kind === 'other-version'}
+      {#if duplicate.replaces}
+        <p class="mono duplicate-path">{duplicate.path}</p>
+        <p class="alert alert-info" role="note">{t('web.queue.duplicate.replaces')}</p>
+        {#if !duplicate.replacedIsKept}
+          <p class="alert alert-danger" role="alert">{t('web.queue.duplicate.replaces-deletes')}</p>
+        {/if}
+      {:else if duplicate.kind === 'other-version'}
         <p class="alert alert-warn" role="note">{duplicateReason}</p>
       {:else}
         <p class="mono duplicate-path">{duplicate.path}</p>

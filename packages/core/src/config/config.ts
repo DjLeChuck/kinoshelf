@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { isCollection, isScalar, isMap, parseDocument, type Document } from 'yaml';
 import { z } from 'zod';
 import { namingProblem } from '../profiles/naming.js';
+import { PREFERABLE_CODECS } from '../planning/replacement.js';
 import { errnoCode, KinoshelfError } from '../errors.js';
 
 /** A web address: a notification or a media server is never reached through `file:` or `ftp:`. */
@@ -58,6 +59,30 @@ const namesSchema = z.strictObject({
 });
 const metadataSchema = z.enum(['none', 'nfo']);
 
+/** One criterion per thing compared: a second on the same one would never be reached. */
+const criteriaSchema = z
+  .array(
+    z.discriminatedUnion('by', [
+      z.strictObject({ by: z.literal('resolution') }),
+      z.strictObject({ by: z.literal('hdr') }),
+      z.strictObject({ by: z.literal('codec'), prefer: z.enum(PREFERABLE_CODECS) }),
+      z.strictObject({ by: z.literal('size'), prefer: z.enum(['larger', 'smaller']) }),
+    ]),
+  )
+  .min(1)
+  .refine((criteria) => new Set(criteria.map(({ by }) => by)).size === criteria.length, {
+    error: 'each criterion may be listed once',
+  });
+
+const replaceSchema = z.strictObject({
+  criteria: criteriaSchema,
+  /**
+   * Keep the replaced video in a hidden folder of the library (default). `false` deletes it for
+   * good once the new one is in place: the one transfer that cannot be undone.
+   */
+  keep: z.boolean().optional(),
+});
+
 const libraryKindSchema = z.enum(['movie', 'series']);
 
 /**
@@ -87,6 +112,12 @@ const librarySchema = z
      * Checked by `checkNaming` when the config is read, so a name that is not usable never gets saved.
      */
     names: namesSchema.optional(),
+    /**
+     * Typed libraries only: when an arrival is better than the one file the library holds of its
+     * work, by the first of these criteria that tells them apart, it takes its place. Absent,
+     * nothing is ever replaced.
+     */
+    replace: replaceSchema.optional(),
     /** Arrival folders only (default `copy`): a typed library is organized in place. */
     mode: z.enum(['copy', 'hardlink', 'move']).optional(),
     threshold: z.number().min(0).max(100).optional(),
@@ -116,6 +147,8 @@ const librarySchema = z
       problem('a library with a "type" is organized in place: remove "mode"');
     } else if (library.into !== undefined && library.names !== undefined) {
       problem('an arrival folder ("into") takes the names of its destination: remove "names"');
+    } else if (library.into !== undefined && library.replace !== undefined) {
+      problem('only a library with a "type" replaces its files: remove "replace"');
     } else if (library.names !== undefined) {
       const found = namingProblem(library.names);
       if (found) {

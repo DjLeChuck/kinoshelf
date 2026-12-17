@@ -1,3 +1,4 @@
+import { DOOMED_SUFFIX, REPLACED_DIRECTORY } from '../types/plan.js';
 import type { Database } from '../sqlite/database.js';
 import type {
   BatchFilter,
@@ -43,12 +44,15 @@ interface BatchRow {
 // or any other `replaced` one. `type` is the first that applies (see `BatchType`).
 const IS_NFO = `(kind = 'generated' OR (kind = 'replaced' AND destination LIKE '%.nfo'))`;
 const IS_IMAGE = `(kind = 'downloaded' OR (kind = 'replaced' AND destination NOT LIKE '%.nfo'))`;
+// A video that made way for a better one: what tells its batch from a tidy-up, both setting aside.
+const IS_REPLACEMENT = `(kind = 'removed' AND (backup LIKE '%${REPLACED_DIRECTORY}%' OR backup LIKE '%${DOOMED_SUFFIX}'))`;
 const BATCH_COLUMNS = `batch_id, min(at) AS at, count(*) AS operations,
   group_concat(CASE WHEN kind = 'transfer' THEN mode END, ',') AS modes,
   sum(undone_at IS NULL) AS pending,
   sum(kind = 'transfer') AS transfers, sum(${IS_NFO}) AS nfo, sum(${IS_IMAGE}) AS images,
   sum(kind = 'removed') AS removed,
   CASE
+    WHEN sum(${IS_REPLACEMENT}) > 0 THEN 'transfer'
     WHEN sum(kind = 'removed') > 0 THEN 'tidy'
     WHEN sum(kind = 'transfer') > 0 THEN 'transfer'
     WHEN sum(kind = 'replaced' AND destination LIKE '%.nfo') > 0 THEN 'nfo'

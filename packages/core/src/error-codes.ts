@@ -38,6 +38,7 @@ export const ERROR_CODES = [
   'profile.yaml-syntax',
   'provider.foreign-id',
   'source.missing',
+  'replace.changed',
   'source.symlink',
   'task.cancelled',
   'template.empty-segment',
@@ -58,6 +59,7 @@ export const ERROR_CODES = [
   'undo.last-copy',
   'undo.destination-changed',
   'undo.backup-missing',
+  'undo.replaced-deleted',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

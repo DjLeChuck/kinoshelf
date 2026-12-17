@@ -45,6 +45,8 @@ export const en = {
   'error.profile.unknown-variable': 'Unknown variable {variable} in {field}.',
   'error.profile.yaml-syntax': 'The profile is not valid YAML: {detail}',
   'error.provider.foreign-id': 'An id from provider "{received}" cannot be used with "{expected}".',
+  'error.replace.changed':
+    'The file to replace has changed since it was compared, so it was left alone: {path}',
   'error.source.missing': 'Source file not found: {path}',
   'error.source.symlink': 'The source is a symbolic link, which is never followed: {path}',
   'error.template.empty-segment':
@@ -76,6 +78,8 @@ export const en = {
   'error.config.dir-not-writable':
     'Cannot write to the config directory {path} (running as uid {uid}). Make it writable for that user.',
   'error.config.invalid': 'Invalid configuration file {path}: {detail}',
+  'error.undo.replaced-deleted':
+    'This replaced video was deleted, as its library is set to: it cannot be brought back ({path}).',
   'error.undo.backup-missing':
     'The image that was there before is no longer kept ({path}): it cannot be put back.',
   'error.undo.destination-changed':
@@ -590,7 +594,7 @@ export const en = {
   'web.maintenance.replaced.button.all': 'Empty all',
   'web.maintenance.replaced.confirm.title': 'Empty replaced/',
   'web.maintenance.replaced.does':
-    'Permanently deletes {count, plural, one {# file} other {# files}} ({size}) from the configuration’s replaced/ folder: what the tidy-up, image replacements and collections set aside there. Videos are never in it.',
+    'Permanently deletes {count, plural, one {# file} other {# files}} ({size}) set aside: what the tidy-up, image replacements and collections put in the configuration’s replaced/ folder, and the videos replaced in your libraries (.kinoshelf-replaced).',
   'web.maintenance.replaced.batches':
     '{count, plural, =0 {No batch of the History depends on them.} one {One batch of the History will no longer be able to restore all its files.} other {# batches of the History will no longer be able to restore all their files.}}',
   'web.maintenance.replaced.undo':
@@ -1382,6 +1386,38 @@ export const en = {
   'web.libraries.mode': 'File mode',
   'web.libraries.mode.hardlink.warning':
     'Source and destination must be on the same file system. Otherwise the operation fails with an explicit error: there is no automatic fallback to a copy.',
+  'web.libraries.invalid.replace': 'Add at least one criterion, or turn replacement off.',
+  'web.libraries.replace': 'Replacing files',
+  'web.libraries.replace.enable': 'Replace a file when a better one arrives',
+  'web.libraries.replace.hint':
+    'The first criterion that tells the two files apart decides; a worse file or a tie is left for you to review. When the library already holds several versions of a movie or an episode, nothing is replaced, whatever the criteria.',
+  'web.libraries.replace.by.resolution': 'Higher resolution',
+  'web.libraries.replace.by.hdr': 'Better HDR',
+  'web.libraries.replace.by.codec': 'Video codec',
+  'web.libraries.replace.by.size': 'File size',
+  'web.libraries.replace.prefer.av1': 'AV1',
+  'web.libraries.replace.prefer.hevc': 'HEVC (H.265)',
+  'web.libraries.replace.prefer.h264': 'H.264',
+  'web.libraries.replace.prefer.larger': 'Larger',
+  'web.libraries.replace.prefer.smaller': 'Smaller',
+  'web.libraries.replace.help.hdr':
+    'HDR shows a wider range of brightness and colours, on a screen that supports it. From best to worst: Dolby Vision, HDR10+, HDR10, HLG, then no HDR (SDR).',
+  'web.libraries.replace.help.codec':
+    'How the video is compressed. HEVC and AV1 take less space than H.264 for the same picture, but not every device plays AV1. The codec chosen here beats every other one; between two others, the next criterion decides.',
+  'web.libraries.replace.resolution.warning':
+    'Warning: with “Higher resolution” not first, a file of a lower resolution can replace a higher one, 1080p over 4K for instance.',
+  'web.libraries.replace.up': 'Move “{name}” up',
+  'web.libraries.replace.down': 'Move “{name}” down',
+  'web.libraries.replace.remove': 'Remove “{name}”',
+  'web.libraries.replace.keep': 'Keep the replaced video',
+  'web.libraries.replace.keep.hint':
+    'It is moved to a hidden folder of this library (.kinoshelf-replaced), without copying it. Undo brings it back, until the Maintenance tab empties the folder.',
+  'web.libraries.replace.delete.warning':
+    'Warning: the replaced video is deleted for good. Unlike everything else Kinoshelf does, it cannot be brought back: not by an undo, not from the History. Its subtitles and NFO are still kept.',
+  'web.queue.duplicate.replaces':
+    'Transferring this file replaces the one above, by the criteria of the library.',
+  'web.queue.duplicate.replaces-deletes':
+    'The replaced video will be deleted for good: it cannot be brought back.',
   'web.libraries.threshold': 'Automatic processing threshold',
   'web.libraries.threshold.default': 'Use the default threshold',
   'web.libraries.threshold.hint':
@@ -1695,7 +1731,7 @@ export const en = {
     '{count, plural, one {# file set aside} other {# files set aside}}',
   'web.history.extra.removed': 'Set aside',
   'web.history.extras.hint.removed':
-    'Files set aside by a tidy-up: they are kept in Kinoshelf’s configuration folder, and undoing the batch puts them back.',
+    'Files set aside by a tidy-up or a replacement: they are kept, and undoing the batch puts them back. A replaced video its library does not keep cannot come back.',
   'web.history.items': 'Files',
   'web.history.extras': 'Metadata written',
   'web.history.extras.hint':

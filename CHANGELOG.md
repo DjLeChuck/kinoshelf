@@ -8,6 +8,12 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- **Replace a file when a better one arrives** (#17), off by default and set per library: an ordered list of criteria
+  (resolution, HDR, video codec, file size), the first that tells the two files apart deciding. A better arrival is
+  shown as ready and says which file it replaces; a worse one, a tie, or a work held in several versions is left for
+  you to review. The replaced video is moved to a hidden `.kinoshelf-replaced` folder of the library, without being
+  copied, and undoing the batch brings it back until the Maintenance tab empties it. A library may instead delete the
+  replaced video for good: it then cannot be recovered. Also `replace` in `config.yaml` and `/api/libraries`.
 - **Accept as is** in the warning that TMDB does not know the season and episode of some files of a series (a numbering
   of its own, or a season TMDB lacks). The choice is kept for the series, and a season TMDB lacks entirely is accepted
   whole: the next scans match those episodes instead of sending them back to review.

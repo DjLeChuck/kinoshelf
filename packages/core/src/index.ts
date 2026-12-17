@@ -74,6 +74,16 @@ export {
   type Sidecar,
 } from './planning/sidecars.js';
 export { pictureSize, versionLabel, versionLabels } from './planning/version.js';
+export { DOOMED_SUFFIX, REPLACED_DIRECTORY, type Replacement } from './types/plan.js';
+export {
+  compareForReplacement,
+  HDR_RANKING,
+  PREFERABLE_CODECS,
+  type PreferableCodec,
+  type ReplaceCriterion,
+  type ReplaceTraits,
+  type ReplaceVerdict,
+} from './planning/replacement.js';
 export { executePlan, type ExecuteOptions } from './execution/executor.js';
 export { madeByUs } from './execution/prune.js';
 export { fetchImage, type ImageFetcher } from './execution/download.js';

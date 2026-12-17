@@ -50,6 +50,36 @@ export interface NamingPaths {
   readonly episode: readonly string[];
 }
 
+export type CriterionKind = 'resolution' | 'hdr' | 'codec' | 'size';
+export const CRITERIA: readonly CriterionKind[] = ['resolution', 'hdr', 'codec', 'size'];
+
+/** What the criteria that have a choice may prefer. */
+export const PREFERENCES = {
+  codec: ['av1', 'hevc', 'h264'],
+  size: ['larger', 'smaller'],
+} as const;
+
+export interface Criterion {
+  by: CriterionKind;
+  prefer?: 'av1' | 'hevc' | 'h264' | 'larger' | 'smaller';
+}
+
+export const newCriterion = (by: CriterionKind): Criterion =>
+  by === 'codec' || by === 'size' ? { by, prefer: by === 'codec' ? 'hevc' : 'larger' } : { by };
+
+/** When an arrival takes the place of the file a library holds. */
+export interface LibraryReplace {
+  readonly criteria: readonly Readonly<Criterion>[];
+  /** `false`: the replaced video is deleted for good. Default `true`. */
+  readonly keep?: boolean;
+}
+
+export interface ReplaceForm {
+  enabled: boolean;
+  criteria: Criterion[];
+  keep: boolean;
+}
+
 /** What `GET /api/libraries` returns. A field that is `null` follows the global setting. */
 export interface Library {
   readonly id: string;
@@ -62,6 +92,8 @@ export interface Library {
   readonly metadata: Metadata | null;
   /** Its own names, when it writes them itself; `null`: the standard ones. */
   readonly names: LibraryNames | null;
+  /** `null`: nothing is ever replaced. */
+  readonly replace: LibraryReplace | null;
   readonly mode: Mode | null;
   readonly threshold: number | null;
   readonly watch: boolean;
@@ -88,6 +120,7 @@ export interface LibraryBody {
   naming?: Naming | null;
   metadata?: Metadata | null;
   names?: LibraryNames | null;
+  replace?: LibraryReplace | null;
   mode?: Mode | null;
   threshold?: number | null;
   watch?: boolean;
@@ -156,6 +189,8 @@ export interface LibraryForm {
   ownNames: boolean;
   /** Every name starts filled in; only those of the library's type are sent. */
   names: Required<LibraryNames>;
+  /** In place only. */
+  replace: ReplaceForm;
   /** Arrival only; `''` follows the global mode. */
   mode: Mode | '';
   /** Follow the global threshold instead of `threshold`. */
@@ -183,6 +218,13 @@ export function libraryForm(
     metadata: library?.metadata ?? '',
     ownNames: library?.names != null,
     names: { ...STARTING_NAMES, ...library?.names },
+    replace: {
+      enabled: library?.replace != null,
+      criteria: library?.replace?.criteria.map((criterion) => ({ ...criterion })) ?? [
+        newCriterion('resolution'),
+      ],
+      keep: library?.replace?.keep ?? true,
+    },
     mode: library?.mode ?? '',
     defaultThreshold: library?.threshold == null,
     threshold: library?.threshold ?? THRESHOLD_DEFAULT,
@@ -201,7 +243,7 @@ export const folderName = baseName;
 export function libraryBody(
   form: LibraryForm,
   creating: boolean,
-): LibraryBody | { invalid: 'source' | 'into' | 'threshold' | 'names' } {
+): LibraryBody | { invalid: 'source' | 'into' | 'threshold' | 'names' | 'replace' } {
   const source = form.source.trim();
   if (!source.startsWith('/')) {
     return { invalid: 'source' };
@@ -231,6 +273,12 @@ export function libraryBody(
     } else {
       body.names = null;
     }
+    if (form.replace.enabled && form.replace.criteria.length === 0) {
+      return { invalid: 'replace' };
+    }
+    body.replace = form.replace.enabled
+      ? { criteria: form.replace.criteria, keep: form.replace.keep }
+      : null;
     if (creating) {
       body.type = form.type;
     }

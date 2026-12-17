@@ -34,6 +34,24 @@ export interface Conflict {
  */
 export type PlanItemStatus = 'ready' | 'in-place' | 'conflict';
 
+/** Where the videos a replacement keeps go, at the root of their library. */
+export const REPLACED_DIRECTORY = '.kinoshelf-replaced';
+
+/** How the video a replacement deletes is named until the new one is in place. */
+export const DOOMED_SUFFIX = '.kinoshelf-old';
+
+/** The file of the library an item takes the place of. */
+export interface Replacement {
+  readonly path: string;
+  /** As it was judged: a file that changed since is left alone. */
+  readonly size: number;
+  readonly mtimeMs: number;
+  /** Where the video is kept, on its own filesystem; `null`: it is deleted for good. */
+  readonly keptIn: string | null;
+  /** What goes with it (subtitles, NFO, thumbnail): always kept, in the backup folder. */
+  readonly sidecars: readonly string[];
+}
+
 /** What is planned for one source file. */
 export interface PlanItem {
   readonly id: string;
@@ -41,6 +59,8 @@ export interface PlanItem {
   readonly parsed: ParsedMedia;
   readonly externalId: ExternalId;
   readonly operations: readonly Operation[];
+  /** The file set aside (or deleted) before the video takes its place. */
+  readonly replaces?: Replacement;
   /**
    * Non-empty iff `status` is `conflict`. A conflict on a sidecar alone does not block the item:
    * the sidecar operation is skipped with a warning instead.

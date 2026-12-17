@@ -62,6 +62,8 @@ describe('libraryLinkOf', () => {
     episode: null,
     size: 10,
     forced: null,
+    replaces: false,
+    replacedIsKept: true,
   } as const;
 
   it('opens a movie on its search and its page, a series on the season of the episode', () => {

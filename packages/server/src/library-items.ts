@@ -1826,7 +1826,7 @@ export function shareMovieFiles(items: readonly LibraryItem[]): LibraryItem[] {
 }
 
 /** The typed library a file sits in, if any. */
-const typedLibraryHolding = (config: Config, path: string): LibraryConfig | undefined =>
+export const typedLibraryHolding = (config: Config, path: string): LibraryConfig | undefined =>
   config.libraries?.find(
     ({ type, source }) => type !== undefined && path !== source && isInside(path, source),
   );
@@ -1988,6 +1988,11 @@ export class LibrarySnapshot {
       const kinds = new Set<Writable>(
         written.flatMap((r) => fileKind(profile, r.operation.destination) ?? []),
       );
+      // What it replaced left the library; under the same name, the new row takes its place.
+      const replaced = entry.item?.replaces?.path;
+      if (main && replaced !== undefined && replaced !== main.operation.destination) {
+        draft.remove(library.id, replaced);
+      }
       this.settle(draft, row, main ? main.operation.destination : row.path, kinds, 'present');
     }
     // A plan writes `movie.nfo` and the images once, on the first version of its batch: they are
@@ -2030,6 +2035,10 @@ export class LibrarySnapshot {
         continue;
       }
       const profile = profileOf(library);
+      const replaced = entry.item?.replaces?.path;
+      if (replaced !== undefined && replaced !== path) {
+        draft.remove(library.id, replaced);
+      }
       const row = itemOf(entry, profile, library.id, now);
       const failed = new Set<Writable>(
         results

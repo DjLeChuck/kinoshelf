@@ -1,3 +1,4 @@
+import { DOOMED_SUFFIX, REPLACED_DIRECTORY } from '../types/plan.js';
 import type {
   BatchFilter,
   BatchType,
@@ -9,6 +10,11 @@ import type {
 } from '../types/journal.js';
 
 /** Journal kept in memory: for tests and throw-away runs. */
+/** A video that made way for a better one: its batch is a transfer, not a tidy-up. */
+const isReplacedVideo = (entry: JournalEntry): boolean =>
+  entry.kind === 'removed' &&
+  (entry.backup.includes(REPLACED_DIRECTORY) || entry.backup.endsWith(DOOMED_SUFFIX));
+
 export class MemoryJournal implements Journal {
   private readonly entries: { entry: JournalEntry; undone: boolean }[] = [];
 
@@ -109,15 +115,17 @@ export class MemoryJournal implements Journal {
         const count = (keep: (e: JournalEntry) => boolean): number => entries.filter(keep).length;
         const replaced = count((e) => e.kind === 'replaced');
         const type: BatchType =
-          count((e) => e.kind === 'removed') > 0
-            ? 'tidy'
-            : count((e) => e.kind === 'transfer') > 0
-              ? 'transfer'
-              : count((e) => e.kind === 'replaced' && isNfo(e)) > 0
-                ? 'nfo'
-                : replaced > 0
-                  ? 'images'
-                  : 'metadata';
+          count(isReplacedVideo) > 0
+            ? 'transfer'
+            : count((e) => e.kind === 'removed') > 0
+              ? 'tidy'
+              : count((e) => e.kind === 'transfer') > 0
+                ? 'transfer'
+                : count((e) => e.kind === 'replaced' && isNfo(e)) > 0
+                  ? 'nfo'
+                  : replaced > 0
+                    ? 'images'
+                    : 'metadata';
         return {
           batchId,
           at: stored[0]?.entry.at ?? '',

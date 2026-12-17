@@ -7,6 +7,7 @@ import {
   type ImageFetcher,
   type Journal,
   type LibraryConfig,
+  REPLACED_DIRECTORY,
 } from '@kinoshelf/core';
 import type { Database } from '@kinoshelf/core';
 import Fastify, { LogController, type FastifyInstance } from 'fastify';
@@ -445,6 +446,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     journal,
     snapshot,
     duplicates: new DuplicateFinder(items),
+    prober: options.prober ?? ffprobe,
+    rescan: (path, libraryId) => {
+      const job = jobs.create(path, false, libraryId, true);
+      events.emitIn(scopeOfJob(job), 'jobs');
+      runner.kick();
+    },
   });
   const history = new History(journal, executions, jobs);
   const plexTvUrl = (options.env.KINOSHELF_PLEX_TV_URL ?? '').trim();
@@ -1163,6 +1170,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       log: noted('maintenance'),
       database: options.database,
       dir: join(options.configDir, 'replaced'),
+      libraryDirs: () =>
+        (configStore.config.libraries ?? [])
+          .filter(({ type }) => type !== undefined)
+          .map(({ source }) => join(source, REPLACED_DIRECTORY)),
       progress,
       busy: () => runner.busy || undos.anyRunning(),
       days: () => configStore.config.replacedRetentionDays ?? DEFAULT_REPLACED_RETENTION_DAYS,

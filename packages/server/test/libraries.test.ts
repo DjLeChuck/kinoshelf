@@ -188,6 +188,7 @@ describe('libraries', () => {
       naming: 'no-id',
       metadata: 'nfo',
       names: null,
+      replace: null,
       mode: null,
       threshold: 80,
       watch: false,

@@ -49,6 +49,8 @@ export interface ReplacedDeps {
   readonly log: Pick<FastifyBaseLogger, 'info' | 'warn'>;
   readonly database: Database;
   readonly dir: string;
+  /** The libraries' own folders of replaced videos, kept on the disk of each library. */
+  readonly libraryDirs: () => readonly string[];
   readonly progress: ProgressTracker;
   /** A scan, a transfer or an undo runs: a file it is about to restore must not go. */
   readonly busy: () => boolean;
@@ -71,9 +73,8 @@ export class ReplacedFiles {
     return this.latest ?? null;
   }
 
-  /** Flat folder of `<uuid><ext>` files; anything else in there is none of ours. */
+  /** Flat folders of `<uuid><ext>` files; anything else in there is none of ours. */
   private async inspect(): Promise<ReplacedFile[]> {
-    const entries = await readdir(this.deps.dir, { withFileTypes: true }).catch(() => []);
     // The batch of each file, from the journal: a file can only be restored by a pending entry.
     const named = new Map<string, { batch: string; at: number; pending: boolean }>();
     for (const row of this.deps.database
@@ -89,12 +90,20 @@ export class ReplacedFiles {
     }
 
     const files: ReplacedFile[] = [];
-    const names = entries.filter((entry) => entry.isFile()).map(({ name }) => name);
+    const paths: string[] = [];
+    for (const dir of [this.deps.dir, ...this.deps.libraryDirs()]) {
+      const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+      // Hidden files are the markers that tell players to look elsewhere, not set aside.
+      paths.push(
+        ...entries
+          .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+          .map(({ name }) => join(dir, name)),
+      );
+    }
     // A few at a time: a tidy-up of a big library leaves thousands.
-    for (let from = 0; from < names.length; from += 64) {
+    for (let from = 0; from < paths.length; from += 64) {
       const slice = await Promise.all(
-        names.slice(from, from + 64).map(async (name): Promise<ReplacedFile | undefined> => {
-          const path = join(this.deps.dir, name);
+        paths.slice(from, from + 64).map(async (path): Promise<ReplacedFile | undefined> => {
           const info = await stat(path).catch(() => undefined);
           if (!info) {
             return undefined;

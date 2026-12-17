@@ -44,6 +44,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.profile.yaml-syntax': 'Le profil n’est pas du YAML valide : {detail}',
   'error.provider.foreign-id':
     'Un identifiant du fournisseur « {received} » ne peut pas servir avec « {expected} ».',
+  'error.replace.changed':
+    'Le fichier à remplacer a changé depuis la comparaison, il a été laissé en place : {path}',
   'error.source.missing': 'Fichier source introuvable : {path}',
   'error.source.symlink': 'La source est un lien symbolique, jamais suivi : {path}',
   'error.template.empty-segment':
@@ -79,6 +81,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.config.dir-not-writable':
     'Impossible d’écrire dans le dossier de configuration {path} (exécuté avec l’uid {uid}). Rendez-le accessible en écriture à cet utilisateur.',
   'error.config.invalid': 'Fichier de configuration invalide {path} : {detail}',
+  'error.undo.replaced-deleted':
+    'Cette vidéo remplacée a été supprimée, comme le demande sa bibliothèque : elle ne peut pas être récupérée ({path}).',
   'error.undo.backup-missing':
     'L’image qui était là avant n’est plus conservée ({path}) : elle ne peut pas être remise.',
   'error.undo.destination-changed':
@@ -619,7 +623,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.maintenance.replaced.button.all': 'Tout vider',
   'web.maintenance.replaced.confirm.title': 'Vider replaced/',
   'web.maintenance.replaced.does':
-    'Supprime définitivement {count, plural, one {# fichier} other {# fichiers}} ({size}) du dossier replaced/ de la configuration : ce que le nettoyage, les remplacements d’images et les collections y ont mis de côté. Les vidéos n’y sont jamais.',
+    'Supprime définitivement {count, plural, one {# fichier mis} other {# fichiers mis}} de côté ({size}) : ce que le nettoyage, les remplacements d’images et les collections ont placé dans le dossier replaced/ de la configuration, et les vidéos remplacées de vos bibliothèques (.kinoshelf-replaced).',
   'web.maintenance.replaced.batches':
     '{count, plural, =0 {Aucun lot de l’Historique n’en dépend.} one {Un lot de l’Historique ne pourra plus restaurer tous ses fichiers.} other {# lots de l’Historique ne pourront plus restaurer tous leurs fichiers.}}',
   'web.maintenance.replaced.undo':
@@ -1432,6 +1436,38 @@ export const fr: Record<keyof typeof en, string> = {
   'web.libraries.mode': 'Mode fichier',
   'web.libraries.mode.hardlink.warning':
     'Source et destination doivent être sur le même système de fichiers. Sinon, l’opération échoue avec une erreur explicite : aucun repli automatique vers la copie.',
+  'web.libraries.invalid.replace': 'Ajoutez au moins un critère, ou désactivez le remplacement.',
+  'web.libraries.replace': 'Remplacement des fichiers',
+  'web.libraries.replace.enable': 'Remplacer un fichier quand un meilleur arrive',
+  'web.libraries.replace.hint':
+    'Le premier critère qui départage les deux fichiers décide ; un fichier moins bon ou une égalité vous sont laissés à vérifier. Quand la bibliothèque contient déjà plusieurs versions d’un film ou d’un épisode, rien n’est remplacé, quels que soient les critères.',
+  'web.libraries.replace.by.resolution': 'Meilleure définition',
+  'web.libraries.replace.by.hdr': 'Meilleur HDR',
+  'web.libraries.replace.by.codec': 'Codec vidéo',
+  'web.libraries.replace.by.size': 'Taille du fichier',
+  'web.libraries.replace.prefer.av1': 'AV1',
+  'web.libraries.replace.prefer.hevc': 'HEVC (H.265)',
+  'web.libraries.replace.prefer.h264': 'H.264',
+  'web.libraries.replace.prefer.larger': 'Le plus gros',
+  'web.libraries.replace.prefer.smaller': 'Le plus petit',
+  'web.libraries.replace.help.hdr':
+    'Le HDR affiche une plus grande étendue de lumière et de couleurs, sur un écran compatible. Du meilleur au moins bon : Dolby Vision, HDR10+, HDR10, HLG, puis sans HDR (SDR).',
+  'web.libraries.replace.help.codec':
+    'La manière dont la vidéo est compressée. HEVC et AV1 prennent moins de place que H.264 à image égale, mais tous les appareils ne lisent pas AV1. Le codec choisi ici l’emporte sur tous les autres ; entre deux autres, le critère suivant décide.',
+  'web.libraries.replace.resolution.warning':
+    'Attention : si « Meilleure définition » n’est pas en premier, un fichier de définition inférieure peut en remplacer un meilleur, un 1080p à la place d’une 4K par exemple.',
+  'web.libraries.replace.up': 'Monter « {name} »',
+  'web.libraries.replace.down': 'Descendre « {name} »',
+  'web.libraries.replace.remove': 'Retirer « {name} »',
+  'web.libraries.replace.keep': 'Conserver la vidéo remplacée',
+  'web.libraries.replace.keep.hint':
+    'Elle est déplacée dans un dossier caché de cette bibliothèque (.kinoshelf-replaced), sans être copiée. L’annulation la ramène, tant que l’onglet Maintenance n’a pas vidé le dossier.',
+  'web.libraries.replace.delete.warning':
+    'Attention : la vidéo remplacée est supprimée définitivement. Contrairement à tout le reste de ce que fait Kinoshelf, elle est irrécupérable : ni par une annulation, ni depuis l’historique. Ses sous-titres et son NFO restent conservés.',
+  'web.queue.duplicate.replaces':
+    'Le transfert de ce fichier remplace celui ci-dessus, selon les critères de la bibliothèque.',
+  'web.queue.duplicate.replaces-deletes':
+    'La vidéo remplacée sera supprimée définitivement : elle est irrécupérable.',
   'web.libraries.threshold': 'Seuil de traitement automatique',
   'web.libraries.threshold.default': 'Utiliser le seuil par défaut',
   'web.libraries.threshold.hint':
@@ -1753,7 +1789,7 @@ export const fr: Record<keyof typeof en, string> = {
     '{count, plural, one {# fichier mis de côté} other {# fichiers mis de côté}}',
   'web.history.extra.removed': 'Mis de côté',
   'web.history.extras.hint.removed':
-    'Fichiers mis de côté par un nettoyage : ils sont conservés dans le dossier de configuration de Kinoshelf, et annuler le lot les remet en place.',
+    'Fichiers mis de côté par un nettoyage ou un remplacement : ils sont conservés, et annuler le lot les remet en place. Une vidéo remplacée que sa bibliothèque ne conserve pas ne peut pas revenir.',
   'web.history.items': 'Fichiers',
   'web.history.extras': 'Métadonnées écrites',
   'web.history.extras.hint':

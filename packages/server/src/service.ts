@@ -39,9 +39,12 @@ import {
   type PlanInput,
   type PlanItem,
   type UndoEntryResult,
+  REPLACED_DIRECTORY,
+  type JournalEntry,
 } from '@kinoshelf/core';
 import { ApiError } from './api-error.js';
-import type { SizeReader, TraitReader } from './probe.js';
+import type { Prober, SizeReader, TraitReader } from './probe.js';
+import { replacingFor, type Replacing } from './replacing.js';
 import { CollectionStore } from './collections.js';
 import {
   isPresent,
@@ -62,7 +65,7 @@ import {
 import { EpisodeAcks, type EpisodeAck } from './episode-acks.js';
 import type { Execution, ExecutionStore } from './executions.js';
 import type { Job, JobStore, PlanSettings } from './jobs.js';
-import { WRITE_LOT, type LibrarySnapshot } from './library-items.js';
+import { typedLibraryHolding, WRITE_LOT, type LibrarySnapshot } from './library-items.js';
 import type { MatchState, MatchTracker } from './matches.js';
 import type { ExecutionOutcome, OutcomeFile } from './notify/message.js';
 import {
@@ -125,6 +128,10 @@ export interface ServiceDeps extends ProcessorDeps {
   readonly duplicates: DuplicateFinder;
   /** The validations in flight: one match at a time per release, with their progress. */
   readonly matches: MatchTracker;
+  /** Reads a video, to compare an arrival with the file it might replace. */
+  readonly prober: Prober;
+  /** Reads a folder of a library again: an undo brought back a video its rows have forgotten. */
+  readonly rescan: (path: string, libraryId: string) => void;
   /** Replaces the download of the images a plan writes, for tests: the default is the network. */
   readonly fetchImage?: ImageFetcher;
 }
@@ -521,6 +528,8 @@ export class Service {
       lenient?: boolean;
       applyVersion?: boolean;
       libraryId?: string | null;
+      /** The library's file it takes the place of (see `replacingOf`). */
+      replacing?: Replacing | undefined;
     } = {},
   ): Promise<PlanItem> {
     const settings = this.settingsFor(entry, options.libraryId);
@@ -552,6 +561,7 @@ export class Service {
           ...metadata,
           ...(override && { collectionOverride: override }),
           ...(options.applyVersion && { applyVersion: true }),
+          ...(options.replacing && { replacing: options.replacing }),
         },
       ],
       {
@@ -581,9 +591,15 @@ export class Service {
     const found = this.pendingEntry(entryId);
     const entry =
       screenSize === undefined ? found : { ...found, parsed: { ...found.parsed, screenSize } };
+    const chosen = this.chosenLibrary(entry, candidate, libraryId);
     return this.planWith(entry, candidate, {
       lenient: true,
-      libraryId: this.chosenLibrary(entry, candidate, libraryId),
+      libraryId: chosen,
+      replacing: await this.replacingOf(
+        entry,
+        candidate.id,
+        this.destinationOf({ ...entry, destinationLibraryId: chosen }).libraryId,
+      ),
     });
   }
 
@@ -643,6 +659,8 @@ export class Service {
     season: number | null;
     episode: number | null;
     size: number | null;
+    replaces: boolean;
+    replacedIsKept: boolean;
     forced: 'asked' | 'confirmed' | null;
   } | null {
     const { duplicate } = entry;
@@ -659,6 +677,8 @@ export class Service {
       ...this.deps.duplicates.describe(duplicate.libraryId, duplicate.path),
       size: duplicate.size,
       forced: duplicate.forced,
+      replaces: entry.item?.replaces !== undefined,
+      replacedIsKept: entry.item?.replaces?.keptIn !== null,
     };
   }
 
@@ -711,6 +731,78 @@ export class Service {
   }
 
   /**
+   * The file of `libraryId` the entry takes the place of by that library's criteria. Only for what
+   * arrives: a file already inside a library is never used to replace another of it.
+   */
+  private async replacingOf(
+    entry: Entry,
+    work: ExternalId | undefined,
+    libraryId: string | null,
+  ): Promise<Replacing | undefined> {
+    const library = this.typedLibrary(libraryId);
+    if (
+      !library?.replace ||
+      work?.provider !== 'tmdb' ||
+      library.type !== kindOf(entry) ||
+      typedLibraryHolding(this.deps.config, entry.path)
+    ) {
+      return undefined;
+    }
+    return replacingFor({
+      entry,
+      library,
+      files: this.deps.duplicates.filesOf(entry, library.id, work.id),
+      prober: this.deps.prober,
+    });
+  }
+
+  /**
+   * Once the verdicts are stored, plans again the files whose replacement starts or stops to apply:
+   * the plan is what says a file replaces another. A file of the library is replaced by one
+   * arrival only: the next one in line is a human's to settle.
+   */
+  private async planReplacements(ids: readonly string[]): Promise<void> {
+    const claimed = new Set<string>();
+    for (const id of ids) {
+      const entry = this.require(id);
+      const current = entry.item?.replaces;
+      const other = entry.duplicate?.kind === 'other-version';
+      const stored = entry.candidates.find((c) => c.id.id === entry.item?.externalId.id);
+      // Without a candidate to plan from, or a verdict either way, nothing can change.
+      if (!stored || (!current && !other)) {
+        continue;
+      }
+      const { libraryId } = this.destinationOf(entry);
+      let replacing = other
+        ? await this.replacingOf(entry, entry.item?.externalId, libraryId)
+        : undefined;
+      if (replacing && claimed.has(replacing.path)) {
+        replacing = undefined;
+      }
+      if (replacing) {
+        claimed.add(replacing.path);
+      }
+      if (
+        current?.path === replacing?.path &&
+        current?.mtimeMs === replacing?.mtimeMs &&
+        current?.keptIn === replacing?.keptIn
+      ) {
+        continue;
+      }
+      try {
+        const item = await this.planWith(
+          { ...entry, parsed: entry.item?.parsed ?? entry.parsed },
+          toCandidate(stored),
+          { libraryId, replacing },
+        );
+        this.deps.entries.setMatch(id, classifyItem(item), item);
+      } catch {
+        // The provider is down: the plan stands, and the executor checks the file it replaces.
+      }
+    }
+  }
+
+  /**
    * Compares each file of an arrival job with the library it goes to, once the plans are final, so
    * Arrivals can tell what is already there without reading the disk.
    */
@@ -734,6 +826,7 @@ export class Service {
           }),
       );
       this.deps.entries.setDuplicates(verdicts);
+      await this.planReplacements(verdicts.map(({ id }) => id));
       await new Promise<void>((resolve) => setImmediate(resolve));
     }
   }
@@ -784,6 +877,7 @@ export class Service {
       this.verdictOfFile(file, work, { validated: true, scope }),
     );
     this.deps.entries.setDuplicates(verdicts);
+    await this.planReplacements(verdicts.map(({ id }) => id));
   }
 
   /** What `libraryId` holds of the file's work: nothing for a kind that library does not take. */
@@ -852,6 +946,8 @@ export class Service {
           changed += 1;
           present += verdict !== null && isPresent(verdict.kind) ? 1 : 0;
         }
+        // Even an unchanged verdict: the file in the library may have changed under the same name.
+        await this.planReplacements([entry.id]);
       }
       checked += batch.entries.length;
       progress?.(checked);
@@ -1564,7 +1660,13 @@ export class Service {
       (operation): operation is TransferOperation =>
         operation.type === 'transfer' && operation.role === 'main',
     );
-    if (!entry.item || !main || entry.parsed.kind === 'unknown') {
+    // A name taken by the very file it replaces is not taken: the executor checks that one.
+    if (
+      !entry.item ||
+      !main ||
+      entry.parsed.kind === 'unknown' ||
+      entry.item.replaces?.path === main.destination
+    ) {
       return entry;
     }
     const taken = await lstat(main.destination).then(
@@ -1592,7 +1694,9 @@ export class Service {
     let item: PlanItem;
     try {
       // The stored plan's own reading of the name: a size chosen by hand lives only there.
-      item = await this.planWith({ ...entry, parsed: entry.item.parsed }, toCandidate(stored));
+      item = await this.planWith({ ...entry, parsed: entry.item.parsed }, toCandidate(stored), {
+        replacing: entry.item.replaces,
+      });
     } catch {
       // The provider is down: the stored plan stands, and the executor still refuses to overwrite.
       return entry;
@@ -1664,6 +1768,7 @@ export class Service {
       );
       await this.deps.snapshot.undone(journal.entriesOf(batchId).filter(({ id }) => !kept.has(id)));
       entries.reopenBatch(batchId);
+      this.rescanRestored(journal.entriesOf(batchId).filter(({ id }) => !kept.has(id)));
     }
     return {
       batchId: result.batchId,
@@ -1677,6 +1782,20 @@ export class Service {
         error: e.error ?? null,
       })),
     };
+  }
+
+  /** The videos an undo put back where a replacement had taken them from, read again. */
+  private rescanRestored(restored: readonly JournalEntry[]): void {
+    for (const entry of restored) {
+      if (entry.kind !== 'removed' || !entry.backup.includes(REPLACED_DIRECTORY)) {
+        continue;
+      }
+      const library = typedLibraryHolding(this.deps.config, entry.destination);
+      if (library) {
+        const folder = dirname(entry.destination);
+        this.deps.rescan(folder === library.source ? entry.destination : folder, library.id);
+      }
+    }
   }
 
   /** `done` when the video itself went through; anything else needs a human again. */

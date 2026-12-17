@@ -16,7 +16,7 @@ import type { Details, ImageSize } from '../types/details.js';
 import type { ErrorInfo } from '../types/errors.js';
 import type { ParsedMedia } from '../types/media.js';
 import type { Operation, TransferMode } from '../types/operation.js';
-import type { Conflict, DestinationRoots, Plan, PlanItem } from '../types/plan.js';
+import type { Conflict, DestinationRoots, Plan, PlanItem, Replacement } from '../types/plan.js';
 import type { Profile } from '../types/profile.js';
 import type { Candidate, EpisodeInfo } from '../types/provider.js';
 import { companionOperations, unavailableImages } from './companions.js';
@@ -42,6 +42,11 @@ export interface PlanInput {
    * versions, the item is held back as unresolvable rather than guessed.
    */
   readonly applyVersion?: boolean;
+  /**
+   * The library's file this one takes the place of, decided by the caller: its name is free for
+   * the new file, and it goes aside (or away) when the plan runs.
+   */
+  readonly replacing?: Omit<Replacement, 'sidecars'>;
 }
 
 /**
@@ -221,18 +226,45 @@ function targetSegments(
   };
 }
 
+/**
+ * The files that are about one video and nothing else: its subtitles and NFO (`<stem>.…`) and its
+ * thumbnail. A file another video of the folder names more precisely is that video's.
+ */
+async function sidecarsOfReplaced(video: string): Promise<string[]> {
+  const folder = dirname(video);
+  const names = await readdir(folder).catch(() => []);
+  const isVideo = (name: string): boolean =>
+    VIDEO_EXTENSIONS.includes(extname(name).slice(1).toLowerCase());
+  const stem = basename(video, extname(video));
+  const longer = names
+    .filter(isVideo)
+    .map((name) => basename(name, extname(name)))
+    .filter((other) => other !== stem && other.startsWith(stem));
+  const belongs = (name: string, to: string): boolean =>
+    name.startsWith(`${to}.`) || name.startsWith(`${to}-thumb.`);
+  return names
+    .filter(
+      (name) => !isVideo(name) && belongs(name, stem) && !longer.some((o) => belongs(name, o)),
+    )
+    .map((name) => join(folder, name));
+}
+
 /** Where this item stands relative to what already exists on disk. */
 async function classify(
   source: string,
   destination: string,
   mode: TransferMode,
+  freed?: string,
 ): Promise<{ status: 'ready' | 'in-place' } | { conflict: Conflict }> {
   if (resolve(source) === resolve(destination)) {
     return { status: 'in-place' };
   }
   const [sourceStat, destinationStat] = await Promise.all([
     stat(source).catch(() => null),
-    lstat(destination).catch(() => null),
+    // The file being replaced is out of the way by the time this one is written.
+    freed !== undefined && resolve(destination) === freed
+      ? null
+      : lstat(destination).catch(() => null),
   ]);
 
   if (destinationStat) {
@@ -378,7 +410,8 @@ async function planItem(
     return unresolvable({ code: 'plan.outside-root' });
   }
 
-  let state = await classify(source, destination, mode);
+  const freed = input.replacing && resolve(input.replacing.path);
+  let state = await classify(source, destination, mode, freed);
   const prefix = versionTemplate === undefined ? '' : versionPrefixOf(versionTemplate);
   if (versionTemplate !== undefined) {
     // A file already in the work's folder under the profile's name, with or without a version
@@ -423,7 +456,7 @@ async function planItem(
           throw error;
         }
         destination = pathOf(target);
-        state = await classify(source, destination, mode);
+        state = await classify(source, destination, mode, freed);
         if (
           !('conflict' in state && state.conflict.reason === 'destination-exists') ||
           // The same size is most likely the same release again, not another version of it.
@@ -523,6 +556,13 @@ async function planItem(
     ...base,
     ...(await unavailableKinds(input, place, companionOptions)),
     operations,
+    ...(input.replacing && {
+      replaces: {
+        ...input.replacing,
+        path: resolve(input.replacing.path),
+        sidecars: await sidecarsOfReplaced(resolve(input.replacing.path)),
+      },
+    }),
     status: 'ready',
     conflicts: [],
     ...(found.left.length > 0 && { leftBehind: found.left }),

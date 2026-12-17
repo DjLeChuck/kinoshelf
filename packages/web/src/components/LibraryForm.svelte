@@ -20,6 +20,7 @@
   import NamesEditor from './NamesEditor.svelte';
   import PathField from './PathField.svelte';
   import ProfileChoice from './ProfileChoice.svelte';
+  import ReplaceEditor from './ReplaceEditor.svelte';
 
   let {
     library,
@@ -189,6 +190,11 @@
           />
         {/snippet}
       </ProfileChoice>
+    </section>
+
+    <section class="card" aria-labelledby="lib-replace">
+      <h2 id="lib-replace">{t('web.libraries.replace')}</h2>
+      <ReplaceEditor bind:replace={form.replace} />
     </section>
   {:else}
     <section class="card" aria-labelledby="lib-into">

@@ -9,6 +9,7 @@ import {
 } from '../execution/fs-ops.js';
 import type { ErrorCode } from '../error-codes.js';
 import type { ErrorInfo } from '../types/errors.js';
+import { DOOMED_SUFFIX } from '../types/plan.js';
 import type { FileIdentity, Journal, JournalEntry } from '../types/journal.js';
 
 export interface UndoEntryResult {
@@ -113,7 +114,10 @@ async function restoreRemoved(
     error: { code, params: { path } },
   });
   if (!(await exists(entry.backup))) {
-    return skipped('undo.backup-missing', entry.backup);
+    // Deleted on purpose (its library keeps no replaced video), which is not a lost backup.
+    return entry.backup.endsWith(DOOMED_SUFFIX)
+      ? skipped('undo.replaced-deleted', entry.destination)
+      : skipped('undo.backup-missing', entry.backup);
   }
   if (await exists(entry.destination)) {
     return skipped('undo.source-exists', entry.destination);
