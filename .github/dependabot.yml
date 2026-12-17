@@ -30,3 +30,14 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: chore(deps)
+    # Held back on purpose, to be taken up by hand: typescript-eslint does not support the next major
+    # of TypeScript yet, and Playwright is pinned to nixpkgs' playwright-driver (see AGENTS.md).
+    # `update-types` leaves security updates coming.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@playwright/test'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
