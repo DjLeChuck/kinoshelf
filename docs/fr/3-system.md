@@ -141,7 +141,8 @@ démarrer :
 - **Compacter la base (VACUUM)** : `VACUUM`. Refusé tant qu’un scan ou un transfert est en cours, puisqu’il
   bloque le serveur pendant son exécution.
 - **Vider replaced/** : le seul endroit où Kinoshelf **supprime définitivement**. Il supprime les fichiers mis
-  de côté depuis plus longtemps que la durée de conservation (30 jours par défaut ; ou tous), après avoir compté
+  de côté (dans `<config>/replaced/` et dans les
+  [dossiers `.kinoshelf-replaced`](2-libraries.md#remplacer-un-fichier-par-un-meilleur) des bibliothèques) depuis plus longtemps que la durée de conservation (30 jours par défaut ; ou tous), après avoir compté
   les fichiers, les octets et les lots qui ne pourraient plus tout restaurer. Il demande une case cochée et
   est refusé tant qu’un scan, un transfert, une annulation ou un nettoyage est en cours. Ce qui s’y trouve
   encore peut toujours être restauré par une annulation ; ce qui a disparu est ignoré.
@@ -158,15 +159,16 @@ fichiers. La page renvoie aussi vers le formulaire d’issue GitHub avec les ver
 
 ## Où vont les fichiers
 
-| Dossier                       | Ce qu’il contient                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `<config>/config.yaml`        | les réglages (secrets compris ; lisible par son propriétaire seulement)                 |
-| `<config>/kinoshelf.sqlite`   | le journal, l’instantané des bibliothèques, les tâches et le cache TMDB                 |
-| `<config>/images/`            | les affiches servies au web, récupérées une fois depuis TMDB                            |
-| `<config>/replaced/`          | les fichiers mis de côté par un remplacement, un nettoyage ou un changement d’image     |
-| `<config>/collection-images/` | les images choisies pour les collections (un fichier orphelin est supprimé chaque jour) |
-| `<config>/backups/`           | les sauvegardes de la base                                                              |
-| `<config>/logs/`              | le journal du serveur                                                                   |
+| Dossier                          | Ce qu’il contient                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| `<config>/config.yaml`           | les réglages (secrets compris ; lisible par son propriétaire seulement)                 |
+| `<config>/kinoshelf.sqlite`      | le journal, l’instantané des bibliothèques, les tâches et le cache TMDB                 |
+| `<config>/images/`               | les affiches servies au web, récupérées une fois depuis TMDB                            |
+| `<config>/replaced/`             | les fichiers mis de côté par un remplacement, un nettoyage ou un changement d’image     |
+| `<library>/.kinoshelf-replaced/` | les vidéos remplacées par une meilleure, quand la bibliothèque les conserve             |
+| `<config>/collection-images/`    | les images choisies pour les collections (un fichier orphelin est supprimé chaque jour) |
+| `<config>/backups/`              | les sauvegardes de la base                                                              |
+| `<config>/logs/`                 | le journal du serveur                                                                   |
 
 La base de données (avec ses fichiers `-wal` et `-shm`), les sauvegardes et les journaux ne sont lisibles que
 par leur propriétaire (`0600`), et un dossier de configuration créé par Kinoshelf est en `0700` : ils

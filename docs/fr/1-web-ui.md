@@ -36,9 +36,11 @@ Les garanties de Kinoshelf valent dans tous les écrans, la ligne de commande et
 - un aperçu avant chaque écriture ;
 - un fichier existant n’est **jamais écrasé** : le planificateur le signale, l’exécuteur le vérifie de nouveau juste
   avant d’écrire, et les primitives de fichiers refusent de remplacer (les seuls écrasements sont les écrasements explicites
-  et journalisés, comme le changement d’une image, qui met l’ancien fichier de côté) ;
+  et journalisés, comme le changement d’une image, qui met l’ancien fichier de côté). Une bibliothèque peut être
+  réglée pour [remplacer une vidéo quand une meilleure arrive](2-libraries.md#remplacer-un-fichier-par-un-meilleur), désactivé par défaut ;
 - aucune copie silencieuse quand un lien dur est impossible : l’opération échoue avec une erreur explicite ;
-- chaque lot peut être annulé, et un fichier modifié depuis est laissé en place.
+- chaque lot peut être annulé, et un fichier modifié depuis est laissé en place (une vidéo remplacée qu’une
+  bibliothèque a reçu pour consigne de ne pas conserver est la seule chose qui ne peut pas revenir).
 
 ## Deux sortes de dossiers
 
@@ -91,7 +93,8 @@ place n’y apparaît jamais. Les fichiers sont dans quatre états :
   parce que l’analyse ne fait que lire. C’est ce que font un dossier surveillé ou une analyse tant que le réglage
   « Transférer ce qui est identifié avec confiance » est désactivé. **Transférer** exécute le plan tel quel, ou choisissez
   un autre candidat, une autre bibliothèque ou une autre taille et utilisez **Valider** à la place ; **Transférer tous les fichiers
-  prêts** (en haut) les lance tous, même ceux que la liste n’a pas encore chargés.
+  prêts** (en haut) les lance tous, même ceux que la liste n’a pas encore chargés. Dans une bibliothèque qui
+  [remplace ses fichiers](2-libraries.md#remplacer-un-fichier-par-un-meilleur), un meilleur fichier est là aussi, avec le nom de celui qu’il remplace.
 - **À valider** : Kinoshelf n’a pas pu placer le fichier avec confiance, ou un conflit ou un transfert échoué
   demande un examen.
 - **Non reconnus** : rien n’a été trouvé.
@@ -239,7 +242,8 @@ l’API refuse de la modifier.
 
 Les bibliothèques (vos fichiers définitifs) et les dossiers de téléchargements (les fichiers à ranger), ajoutés avec un sélecteur de chemin côté serveur (un navigateur ne peut pas voir le
 disque du serveur, et dans Docker seuls les dossiers montés existent). Une bibliothèque définit ses propres noms (les deux nommages, ou **Masques personnalisés** : voir
-[Options de sortie](5-output-options.md#masques-personnalisés)), ses options de métadonnées et son seuil ; un dossier de téléchargements définit son mode (copie, lien dur, déplacement), ses bibliothèques
+[Options de sortie](5-output-options.md#masques-personnalisés)), ses options de métadonnées, son seuil et s’il
+[remplace ses fichiers](2-libraries.md#remplacer-un-fichier-par-un-meilleur) ; un dossier de téléchargements définit son mode (copie, lien dur, déplacement), ses bibliothèques
 de destination et s’il est surveillé. Les ids sont générés à partir du nom et ne changent jamais ; deux
 bibliothèques ne peuvent pas partager une source, ni se contenir l’une l’autre. Une bibliothèque vers laquelle pointe un dossier de téléchargements ne peut pas être supprimée.
 

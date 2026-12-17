@@ -75,7 +75,13 @@ replacedRetentionDays: 30 # days before "Empty replaced/" deletes a file set asi
 
 libraries:
   - { id: films, name: Films, type: movie, source: /media/Movies }
-  - { id: series, name: Series, type: series, source: /media/TV }
+  - id: series
+    name: Series
+    type: series
+    source: /media/TV
+    replace: # optional: replace a video when a better one arrives
+      criteria: [{ by: resolution }, { by: codec, prefer: hevc }]
+      keep: true
   - id: downloads
     name: Downloads
     source: /downloads/complete
@@ -140,6 +146,7 @@ Chaque entrée de `libraries` est soit une bibliothèque, soit un dossier de té
 | `mode`      | — (organisée sur place : `move`)         | `copy` (par défaut), `hardlink` ou `move`         |
 | `threshold` | remplace le seuil global                 | remplace le seuil global                          |
 | `watch`     | —                                        | `true` pour soumettre ce qui arrive dans `source` |
+| `replace`   | remplacer une vidéo par une meilleure    | —                                                 |
 
 Règles que le fichier impose : les ids sont des lettres minuscules, des chiffres et des tirets, et sont
 générés à partir du nom ; deux dossiers ne peuvent ni partager une source ni se contenir l’un l’autre
@@ -203,6 +210,11 @@ Vérifiez la configuration sans démarrer le serveur :
 kinoshelf-server notify test                              # reaches every webhook, Plex and Jellyfin
 kinoshelf-server notify refresh /media/Movies/Dune --kind movie --dry-run
 ```
+
+`replace` (désactivé s’il est absent) prend `criteria`, une liste ordonnée d’au moins un critère parmi
+`{ by: resolution }`, `{ by: hdr }`, `{ by: codec, prefer: av1 | hevc | h264 }` et
+`{ by: size, prefer: larger | smaller }`, et `keep` (`true` par défaut ; `false` **supprime définitivement la vidéo
+remplacée**). Voir [Remplacer un fichier](2-libraries.md#remplacer-un-fichier-par-un-meilleur).
 
 `notify refresh <path>` demande à Plex et Jellyfin d’examiner un dossier tel que Kinoshelf le voit
 (`--dry-run` montre ce qui serait demandé). Les Réglages ont un bouton **Envoyer une notification de

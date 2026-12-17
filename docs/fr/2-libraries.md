@@ -165,6 +165,40 @@ Les listes montrent un film ou un épisode **une seule fois**, quel que soit son
   La fiche d’un épisode montre pourtant **un** seul état de NFO et **une** seule vignette pour l’épisode :
   **Compléter…**, depuis la liste, écrit les absents pour chaque version et ne touche jamais à un NFO existant.
 
+## Remplacer un fichier par un meilleur
+
+Par défaut, un meilleur fichier qui arrive est ajouté à côté de celui de la bibliothèque, une fois que vous l’avez
+validé. Une bibliothèque de films ou de séries peut le **remplacer** à la place : dans les **Réglages**, sur la
+bibliothèque, **Remplacement des fichiers**, cochez **Remplacer un fichier quand un meilleur arrive** et ordonnez les
+critères. Le premier qui départage les deux fichiers décide.
+
+| Critère                  | Ce qui l’emporte                                                             |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| **Meilleure définition** | la plus grande taille d’image                                                |
+| **Meilleur HDR**         | Dolby Vision, puis HDR10+, HDR10, HLG, puis sans HDR (SDR)                   |
+| **Codec vidéo**          | celui que vous choisissez (AV1, HEVC ou H.264) l’emporte sur tous les autres |
+| **Taille du fichier**    | le plus gros ou le plus petit, à votre choix                                 |
+
+Un fichier n’est remplacé que si **la bibliothèque contient exactement un fichier** du film, ou exactement des mêmes
+épisodes, et que celui qui arrive est meilleur. Il est alors **prêt à transférer** dans les
+[Arrivées](1-web-ui.md#arrivées), qui disent quel fichier il remplace ; si les transferts automatiques sont activés, il
+est remplacé sans rien demander. Dans tous les autres cas, le fichier vous attend et rien n’est remplacé : un fichier
+moins bon, une égalité, un critère décisif illisible sur l’un des deux fichiers, une œuvre déjà gardée en
+**plusieurs versions**, ou un fichier qui contient plus ou moins d’épisodes.
+
+**Placez Meilleure définition en premier**, sauf intention contraire : avec un autre critère devant, un fichier 1080p
+peut remplacer un fichier 4K. Les réglages vous en avertissent.
+
+**Conserver la vidéo remplacée** (coché par défaut) la déplace, sans la copier, dans le dossier caché
+`.kinoshelf-replaced` de la bibliothèque, qui contient les fichiers marqueurs indiquant à Plex, Jellyfin et Kodi de
+l’ignorer. Elle continue d’occuper de la place jusqu’à ce que **Vider replaced/** la supprime (voir
+[Système](3-system.md#maintenance)) ; d’ici là, l’annulation du lot la remet en place.
+
+La case décochée, la vidéo remplacée est **supprimée définitivement**. Contrairement à tout le reste de ce que fait
+Kinoshelf, elle est irrécupérable, par une annulation ou autrement.
+
+Dans les deux cas, ses sous-titres, son NFO et sa vignette sont mis de côté dans `<config>/replaced/`.
+
 ## Métadonnées et illustrations
 
 Avec `metadata: nfo`, Kinoshelf écrit, à côté des vidéos (voir [Options de sortie](5-output-options.md)) :
