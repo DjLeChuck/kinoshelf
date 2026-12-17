@@ -39,11 +39,12 @@ equivalent of tinyMediaManager and a companion to Radarr/Sonarr: it never downlo
 - **Several versions** of a movie or an episode (1080p and 2160p) side by side, listed once, with a
   coverage matrix per series.
 - **Missing episodes** of a series, counted from TMDB without rescanning.
+- **Better files replace older ones**, if a library asks for it: by resolution, HDR, codec or size.
 
 **Safe by design**
 
 - A preview before every write, the renaming never overwrites an existing file, every batch can be
-  undone, no silent copy when a hardlink fails.
+  undone (except a replaced video you chose not to keep), no silent copy when a hardlink fails.
 - A journal of everything written, with its own **History**.
 
 **Metadata for every player**

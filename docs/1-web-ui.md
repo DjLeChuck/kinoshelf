@@ -37,9 +37,12 @@ Kinoshelf's guarantees hold in every screen, the CLI and the API:
 - a preview before every write;
 - an existing file is **never overwritten**: the planner flags it, the executor checks it again right
   before writing, and the file primitives refuse to replace (the only overwrites are the explicit,
-  journaled ones, such as changing an image, which sets the old file aside);
+  journaled ones, such as changing an image, which sets the old file aside). A library can be told to
+  [replace a video when a better one arrives](2-libraries.md#replacing-a-file-with-a-better-one), off by
+  default;
 - no silent copy when a hardlink is impossible: it fails with an explicit error;
-- every batch can be undone, and a file that changed since is left alone.
+- every batch can be undone, and a file that changed since is left alone (a replaced video a library was
+  told not to keep is the one thing that cannot come back).
 
 ## Two kinds of folders
 
@@ -92,7 +95,9 @@ place never lands here. The files are in four states:
   because the analysis only reads. That is what a watched folder or a scan does while the setting
   "Transfer what is identified with confidence" is off. **Transfer** runs the plan as it is, or pick
   another candidate, library or size and **Validate** instead; **Transfer all the files that are
-  ready** (at the top) starts them all, even those the list has not loaded yet.
+  ready** (at the top) starts them all, even those the list has not loaded yet. In a library that
+  [replaces its files](2-libraries.md#replacing-a-file-with-a-better-one), a better file is here too, with
+  the name of the one it replaces.
 - **To validate**: Kinoshelf could not place the file with confidence, or a conflict or a failed
   transfer needs a look.
 - **Not recognized**: nothing was found.
@@ -237,7 +242,8 @@ API refuses to change it.
 
 Libraries (your final files) and downloads folders (the files to put away), added with a server-side path picker (a browser cannot see the
 server's disk, and in Docker only mounted folders exist). A library sets its own names (the two namings, or **Custom masks**: see
-[Output options](5-output-options.md#custom-masks)), metadata options and threshold; a downloads folder sets its mode (copy, hardlink, move), its destination
+[Output options](5-output-options.md#custom-masks)), metadata options, threshold and whether it
+[replaces its files](2-libraries.md#replacing-a-file-with-a-better-one); a downloads folder sets its mode (copy, hardlink, move), its destination
 libraries and whether it is watched. Ids are generated from the name and never change; two
 libraries cannot share a source, nor contain one another. A library that a downloads folder points at cannot be deleted.
 

@@ -74,7 +74,13 @@ replacedRetentionDays: 30 # days before "Empty replaced/" deletes a file set asi
 
 libraries:
   - { id: films, name: Films, type: movie, source: /media/Movies }
-  - { id: series, name: Series, type: series, source: /media/TV }
+  - id: series
+    name: Series
+    type: series
+    source: /media/TV
+    replace: # optional: replace a video when a better one arrives
+      criteria: [{ by: resolution }, { by: codec, prefer: hevc }]
+      keep: true
   - id: downloads
     name: Downloads
     source: /downloads/complete
@@ -125,19 +131,20 @@ it was queued with, shown in the History.
 Each entry of `libraries` is either a library or a downloads folder (see
 [Concepts](1-web-ui.md#two-kinds-of-folders)).
 
-| Key         | Library (`type`)               | Downloads folder (`into`)                       |
-| ----------- | ------------------------------ | ----------------------------------------------- |
-| `id`        | required                       | required                                        |
-| `name`      | required                       | required                                        |
-| `source`    | the folder organized in place  | the folder files arrive in                      |
-| `type`      | `movie` or `series`            | —                                               |
-| `into`      | —                              | `{ movie?: <id>, series?: <id> }`, one at least |
-| `naming`    | overrides the global naming    | — (takes its destination's)                     |
-| `metadata`  | overrides the global metadata  | — (takes its destination's)                     |
-| `names`     | its own folder and file names  | — (takes its destination's)                     |
-| `mode`      | — (organized in place: `move`) | `copy` (default), `hardlink` or `move`          |
-| `threshold` | overrides the global threshold | overrides the global threshold                  |
-| `watch`     | —                              | `true` to submit what lands in `source`         |
+| Key         | Library (`type`)                | Downloads folder (`into`)                       |
+| ----------- | ------------------------------- | ----------------------------------------------- |
+| `id`        | required                        | required                                        |
+| `name`      | required                        | required                                        |
+| `source`    | the folder organized in place   | the folder files arrive in                      |
+| `type`      | `movie` or `series`             | —                                               |
+| `into`      | —                               | `{ movie?: <id>, series?: <id> }`, one at least |
+| `naming`    | overrides the global naming     | — (takes its destination's)                     |
+| `metadata`  | overrides the global metadata   | — (takes its destination's)                     |
+| `names`     | its own folder and file names   | — (takes its destination's)                     |
+| `mode`      | — (organized in place: `move`)  | `copy` (default), `hardlink` or `move`          |
+| `threshold` | overrides the global threshold  | overrides the global threshold                  |
+| `watch`     | —                               | `true` to submit what lands in `source`         |
+| `replace`   | replace a video by a better one | —                                               |
 
 Rules the file enforces: ids are lowercase letters, digits and dashes and are generated from the
 name; two folders cannot share a source nor contain one another (`library.source-overlaps`); a source cannot be `/`, `/proc`, `/sys`, `/dev`, `/etc` or `/boot`, nor hold Kinoshelf's own config folder or lie inside it (`library.source-in-config`). Folders are compared where the disk reads them, `..` and links resolved, so a link to a folder another library reads counts as the same one; `into`
@@ -192,6 +199,11 @@ Check the setup without starting the server:
 kinoshelf-server notify test                              # reaches every webhook, Plex and Jellyfin
 kinoshelf-server notify refresh /media/Movies/Dune --kind movie --dry-run
 ```
+
+`replace` (off when absent) takes `criteria`, an ordered list of at least one of `{ by: resolution }`,
+`{ by: hdr }`, `{ by: codec, prefer: av1 | hevc | h264 }` and `{ by: size, prefer: larger | smaller }`, and
+`keep` (`true` by default; `false` **deletes the replaced video for good**). See
+[Replacing a file](2-libraries.md#replacing-a-file-with-a-better-one).
 
 `notify refresh <path>` asks Plex and Jellyfin to look at a folder as Kinoshelf sees it
 (`--dry-run` shows what would be asked). The Settings have a **Send a test notification** button that

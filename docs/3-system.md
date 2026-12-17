@@ -133,7 +133,8 @@ A grid of cards, each saying what it does and what it leaves alone, and asking b
 - **Compact**: `VACUUM`. Refused while a scan or a transfer runs, since it holds the server for its
   duration.
 - **Empty replaced/**: the one place Kinoshelf **deletes for good**. It removes the files set aside
-  longer ago than the retention (30 days by default; or all of them), after counting the files, the
+  (in `<config>/replaced/` and in the libraries'
+  [`.kinoshelf-replaced` folders](2-libraries.md#replacing-a-file-with-a-better-one)) longer ago than the retention (30 days by default; or all of them), after counting the files, the
   bytes and the batches that could then no longer restore everything. It needs a ticked box and is
   refused while a scan, a transfer, an undo or a tidy-up runs. What is still there can still be
   restored by an undo; what is gone is skipped.
@@ -150,15 +151,16 @@ GitHub issue form with the versions already in its body.
 
 ## Where files go
 
-| Folder                        | What it holds                                                     |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `<config>/config.yaml`        | the settings (secrets included; readable by its owner only)       |
-| `<config>/kinoshelf.sqlite`   | the journal, the library snapshot, jobs, and the TMDB cache       |
-| `<config>/images/`            | posters served to the web, fetched once from TMDB                 |
-| `<config>/replaced/`          | files set aside by a replacement, a tidy-up or an image change    |
-| `<config>/collection-images/` | the images chosen for collections (a stray file is cleared daily) |
-| `<config>/backups/`           | database backups                                                  |
-| `<config>/logs/`              | the server log                                                    |
+| Folder                           | What it holds                                                     |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `<config>/config.yaml`           | the settings (secrets included; readable by its owner only)       |
+| `<config>/kinoshelf.sqlite`      | the journal, the library snapshot, jobs, and the TMDB cache       |
+| `<config>/images/`               | posters served to the web, fetched once from TMDB                 |
+| `<config>/replaced/`             | files set aside by a replacement, a tidy-up or an image change    |
+| `<library>/.kinoshelf-replaced/` | videos replaced by a better one, when the library keeps them      |
+| `<config>/collection-images/`    | the images chosen for collections (a stray file is cleared daily) |
+| `<config>/backups/`              | database backups                                                  |
+| `<config>/logs/`                 | the server log                                                    |
 
 The database (with its `-wal` and `-shm` files), the backups and the logs are readable by their owner
 only (`0600`), and a config folder Kinoshelf creates is `0700`: they hold the Plex sign-in key and the

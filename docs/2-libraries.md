@@ -156,6 +156,40 @@ The lists show a movie or an episode **once**, whatever its number of files:
   **Complete…**, from the list, writes the absent ones for every version and never touches one that
   exists.
 
+## Replacing a file with a better one
+
+By default a better file that arrives is added beside the one the library holds, after you validate it.
+A movie or series library can instead **replace** it: in **Settings**, on the library, **Replacing files**,
+tick **Replace a file when a better one arrives** and order the criteria. The first one that tells the
+two files apart decides.
+
+| Criterion             | What wins                                                       |
+| --------------------- | --------------------------------------------------------------- |
+| **Higher resolution** | the larger picture size                                         |
+| **Better HDR**        | Dolby Vision, then HDR10+, HDR10, HLG, then no HDR (SDR)        |
+| **Video codec**       | the one you choose (AV1, HEVC or H.264) beats every other codec |
+| **File size**         | the larger or the smaller file, as you choose                   |
+
+A file is replaced only when **the library holds exactly one file** of the movie, or of exactly the same
+episodes, and the arriving one is better. It is then **Ready to transfer** in [Arrivals](1-web-ui.md#arrivals),
+which says which file it replaces; with automatic transfers on, it is replaced without asking. In every
+other case the file waits for you and nothing is replaced: a worse file, a tie, a deciding criterion that
+cannot be read from one of the two files, a work already held in **several versions**, or a file holding
+more or fewer episodes.
+
+**Put Higher resolution first** unless you mean otherwise: with another criterion ahead of it, a 1080p
+file can replace a 4K one. The settings warn about it.
+
+**Keep the replaced video** (ticked by default) moves it, without copying it, to the hidden
+`.kinoshelf-replaced` folder of the library, which holds the marker files that tell Plex, Jellyfin and
+Kodi to skip it. It goes on taking disk space until **Empty replaced/** removes it (see
+[System](3-system.md#maintenance)); until then, undoing the batch puts it back.
+
+With the box unticked, the replaced video is **deleted for good**. Unlike everything else Kinoshelf does,
+it cannot be brought back, by an undo or otherwise.
+
+In both cases its subtitles, NFO and thumbnail are set aside in `<config>/replaced/`.
+
 ## Metadata and artwork
 
 With `metadata: nfo` Kinoshelf writes, beside the videos (see [Output options](5-output-options.md)):
