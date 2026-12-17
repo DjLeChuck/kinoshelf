@@ -7,7 +7,7 @@
 # (the image drops it, the official tarball has it): the standalone binary is this node with the
 # application injected, so the licence must travel with it. Laid out as `bin/node` + `LICENSE`, which
 # is where `bundle.mjs` looks for it.
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS node
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS node
 RUN set -eu; \
     apk add --no-cache binutils; \
     mkdir -p /out/bin; \
@@ -28,7 +28,7 @@ RUN /src/build-ffprobe.sh /out /work
 # target: SQLite is Node's own (`node:sqlite`), no native module depends on the architecture. The
 # standalone binary is made by injecting that JavaScript into the target's node (`KINOSHELF_SEA_NODE`),
 # which Node does from any platform.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 # Node 25 dropped corepack, so pnpm is installed with npm, at the version `packageManager` pins.
 WORKDIR /app
 COPY package.json ./
