@@ -6,6 +6,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-17
+
 ### Added
 
 - **Replace a file when a better one arrives** (#17), off by default and set per library: an ordered list of criteria
@@ -39,6 +41,8 @@ All notable changes to Kinoshelf are written here. The format follows
   the files as they are on the disk, instead of replaying what the last scan planned: a subtitle added since, or a file
   another tool moved, no longer makes it wrong. It runs in the background with a progress line, plans four works at a
   time, leaves out a file that is gone or a work TMDB cannot give right now, and the same is done again when you confirm.
+- A collection missing from Plex or Jellyfin is no longer looked for every 15 minutes: it is looked for again after a scan
+  of the library, and when you ask.
 
 ### Fixed
 
@@ -55,6 +59,9 @@ All notable changes to Kinoshelf are written here. The format follows
   halfway) are removed, daily, once an hour old.
 - Two programs (the CLI and the server) starting together on a database to migrate no longer try to apply the same
   migration twice.
+- A webhook message or a Jellyfin collection image that times out is no longer sent a second time: the service may have
+  received it, which showed a notification twice or made Jellyfin answer with an error. An image upload now waits 60 s.
+- The collection of a movie can be applied again when its NFO still names a former one.
 
 ## [1.2.3] - 2026-12-11
 
@@ -430,6 +437,7 @@ First stable release.
 - **Documentation** site built from `docs/`.
 
 [Unreleased]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.3...HEAD
+[1.3.0]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/DjLeChuck/kinoshelf/compare/v1.2.0...v1.2.1

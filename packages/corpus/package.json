@@ -1,6 +1,6 @@
 {
   "name": "@kinoshelf/corpus",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "private": true,
   "description": "Matching corpus: real release names with their expected match, replayed offline.",
   "license": "MIT",
