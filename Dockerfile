@@ -7,7 +7,7 @@
 # (the image drops it, the official tarball has it): the standalone binary is this node with the
 # application injected, so the licence must travel with it. Laid out as `bin/node` + `LICENSE`, which
 # is where `bundle.mjs` looks for it.
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS node
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS node
 RUN set -eu; \
     apk add --no-cache binutils; \
     mkdir -p /out/bin; \
@@ -18,7 +18,7 @@ RUN set -eu; \
 # The minimal ffprobe, built for musl on the target platform (a static glibc one would not mind, but
 # this one is built where it runs, with the script the archives use). The layer only changes with
 # the script, so the build cache keeps it.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS ffprobe
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS ffprobe
 RUN apk add --no-cache build-base curl xz binutils
 COPY scripts/build-ffprobe.sh /src/build-ffprobe.sh
 RUN /src/build-ffprobe.sh /out /work
@@ -28,7 +28,7 @@ RUN /src/build-ffprobe.sh /out /work
 # target: SQLite is Node's own (`node:sqlite`), no native module depends on the architecture. The
 # standalone binary is made by injecting that JavaScript into the target's node (`KINOSHELF_SEA_NODE`),
 # which Node does from any platform.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 # Node 25 dropped corepack, so pnpm is installed with npm, at the version `packageManager` pins.
 WORKDIR /app
 COPY package.json ./
@@ -41,7 +41,7 @@ RUN KINOSHELF_SEA_NODE=/node/bin/node pnpm --filter @kinoshelf/sea build
 
 # Alpine alone: the node:alpine image adds npm and yarn, which the runtime does not use. The binary
 # is dynamic: it needs the C++ runtime, and `libatomic`, which is not in Alpine's base.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN apk add --no-cache libstdc++ libatomic su-exec
 COPY docker/entrypoint.sh /usr/local/bin/docker-entrypoint
 # `ffprobe` (a video's codec and audio tracks) goes beside the binary, where it looks for it;
